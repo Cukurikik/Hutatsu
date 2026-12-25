@@ -124,12 +124,31 @@ const defaultLibraryTabIds = [
 /// at boot; a missing box just means the default order).
 class LibraryTabPrefs {
   static const _key = 'libTabOrder';
-  static Box? get _box =>
-      Hive.isBoxOpen('ui_prefs') ? Hive.box('ui_prefs') : null;
+
+  /// The shared ui_prefs box, or null when closed or already open
+  /// with a foreign value type. Plain `Hive.box` throws on a
+  /// foreign type; only dynamic/Object?/Object boxes are safe to
+  /// touch. Callers fail closed on null: default order,
+  /// zero-write, the foreign box left untouched.
+  static Box? get _box {
+    if (!Hive.isBoxOpen('ui_prefs')) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>('ui_prefs'),
+      () => Hive.box<Object?>('ui_prefs'),
+      () => Hive.box<Object>('ui_prefs'),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
   static List<String> order({ProfileId profileId = kDefaultProfileId}) {
-    final ownOrder = _box?.get(profileScopedKey(profileId, _key)) as List?;
-    final saved = (ownOrder ?? (_box?.get(_key) as List?) ?? const [])
+    final ownRaw = _box?.get(profileScopedKey(profileId, _key));
+    final ownOrder = ownRaw is List ? ownRaw : null;
+    final legacyRaw = _box?.get(_key);
+    final saved = (ownOrder ?? (legacyRaw is List ? legacyRaw : null) ?? const [])
         .whereType<String>()
         .where(
           (id) =>

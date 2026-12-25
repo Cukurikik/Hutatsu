@@ -262,7 +262,6 @@
 	},
 	"activeSource": "Active source",
 	"streamingServices": "Streaming Services",
-	"streamingServicesSubtitle": "Browse what each service carries where you are",
 	"streamingServicesEmpty": "No services listed for this country",
 	"streamingServicesMetadataNote": "Browsing only — titles still play through your own sources",
 	"streamingRegion": "Streaming region",
@@ -507,19 +506,8 @@
 	"background": "Background",
 	"colourFilter": "Colour filter",
 	"orientationLock": "Orientation lock",
-	"openEpisodesIn": "Open episodes in",
-	"openingLayoutWatchPage": "Watch page",
 	"openingLayoutFullscreen": "Fullscreen",
 	"watchServer": "Server",
-	"watchUpNext": "Up next",
-	"watchAllEpisodes": "All episodes ({count})",
-	"@watchAllEpisodes": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
 	"watchComments": "Comments",
 	"watchEpisodes": "Episodes",
 	"watchComingSoon": "Coming soon",
@@ -1089,14 +1077,10 @@
 	"longPressASourceToPinItToTheTop": "Long-press a source to pin it to the top",
 	"searchSources": "Search sources",
 	"newAniListList": "New AniList list",
-	"rewatchingFavourites": "Rewatching, Favourites, …",
 	"anilistCustomLists": "AniList custom lists",
 	"savedToYourAniListAccount": "Saved to your AniList account",
-	"newList": "New list",
 	"createsItOnAniList": "Creates it on AniList",
 	"yourTrackersDisagree": "Your trackers disagree",
-	"wrongTitleChangeMatch": "Wrong title?  Change match",
-	"searchTheCorrectTitle": "Search the correct title…",
 	"noMatchesFound": "No matches found",
 	"removeFromMyList": "Remove from My List",
 	"details": "Details",
@@ -1117,7 +1101,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "No trackers connected.\\nConnect one in Settings → Connections.",
 	"syncAllAtOnce": "Sync all at once",
 	"addTracking": "Add tracking",
-	"addToYourList": "Add to your list",
 	"removeFromList": "Remove from list",
 	"customLists": "Custom lists",
 	"addToSeries": "Add to series",
@@ -1162,17 +1145,6 @@
 			}
 		}
 	},
-	"episodeAirsIn": "Ep {episode} · in {when}",
-	"@episodeAirsIn": {
-		"placeholders": {
-			"episode": {
-				"type": "int"
-			},
-			"when": {
-				"type": "String"
-			}
-		}
-	},
 	"duration": "Duration",
 	"score": "Score",
 	"popularity": "Popularity",
@@ -1196,7 +1168,6 @@
 	"navTabsOpensOn": "Opens on launch",
 	"navTabsNotShown": "Not shown",
 	"navTabsEveryTabOnBar": "Every tab is on the bar.",
-	"searchMovesToHomeInZMode": "Search moves to the top of Home in Z Mode.",
 	"navTabsHelp": "Drag to reorder. {minTabs}–{maxTabs} tabs fit on the bar, with the mode switcher taking the middle slot.\n\nProfile is pinned because it is the only way into Settings — hiding it would leave no way back to this screen. Schedule only appears in Streaming mode; there is no airing schedule to show while you are reading.",
 	"@navTabsHelp": {
 		"placeholders": {
@@ -1296,7 +1267,6 @@
 			}
 		}
 	},
-	"openInBrowserSubtitle": "Read this chapter on the source's own site",
 	"readingSettings": "Reading settings",
 	"markedAsRead": "Marked as read",
 	"markedUnread": "Marked unread",
@@ -2088,14 +2058,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, settings",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Enter the code shown on your TV.",
 	"codeNotFoundExpired": "That code wasn't found — it may have expired.",
 	"alsoSendTrackers": "Also send your trackers (AniList, MyAnimeList, Simkl)",
@@ -2219,17 +2181,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, update to v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Update → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2306,95 +2257,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, update",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, uninstall",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, install",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, settings",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, remove",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} installed",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, check updates",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, remove repo",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, apply {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2985,7 +2847,6 @@
 	"closeConfirmAskLabel": "Close confirmation — ask before leaving",
 	"closeConfirmExitImmediatelyLabel": "Close directly — exit immediately",
 	"zMode": "Z Mode",
-	"zModeSubtitle": "Browse from AniList and TMDB, play from your sources",
 	"metadata": "Metadata",
 	"metadataSubtitle": "Covers, titles and descriptions",
 	"animeMetadata": "Anime metadata",
@@ -2993,7 +2854,6 @@
 	"videoMetadata": "Movie & TV metadata",
 	"videoMetadataSubtitle": "Where movie and series info comes from",
 	"malLoginForLists": "Log in to MyAnimeList in Trackers to sync your lists",
-	"zModeExperimental": "Experimental",
 	"modeAnime": "Anime",
 	"modeMovieTv": "Movie/TV",
 	"sourceLabel": "Source: {name}",
@@ -3007,7 +2867,6 @@
 	"wrongTitle": "Wrong title?",
 	"noSourceHasThisYet": "No source has this yet",
 	"checkedTopSources": "Checked your top sources — none had this",
-	"pickTheRightTitle": "Pick the right title",
 	"searchThisSource": "Search this source",
 	"matchSaved": "Saved. Matched to {name} now.",
 	"@matchSaved": {
@@ -3032,14 +2891,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"nothingOnSource": "Nothing on {name}",
-	"@nothingOnSource": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -3177,8 +3028,6 @@
 	"mangaTranslationAppearanceFitNote": "Long text may scale down to stay inside its detected area and avoid overlap.",
 	"mangaTranslationShowOriginal": "Show original page",
 	"mangaTranslationShowTranslations": "Show translations",
-	"androidPlayerCache": "Android player cache",
-	"androidPlayerCacheSummary": "Optional memory and storage caching",
 	"androidPlayerCacheNote": "Normal buffering is automatic; extra cache is separate. Applies to direct video streams in the experimental Android player. HLS/DASH keep their current buffering. Changes apply when you open the player again.",
 	"androidNativeCache": "Android Player Native Memory (Experimental)",
 	"androidNativeCacheDescription": "Keep playback buffers in native memory instead of the Java heap, so large files can buffer further without memory pressure. Use more RAM.",
@@ -3306,8 +3155,6 @@
 		}
 	},
 	"ttsDownload": "Download",
-	"ttsNames": "Names",
-	"ttsReader": "Reader",
 	"ttsUnpacking": "Unpacking…",
 	"ttsStartingVoice": "Starting voice…",
 	"ttsDownloadingPercent": "Downloading {percent}%",
@@ -3966,14 +3813,6 @@
 	},
 	"echoFilteredCount": "{count} not supported (tracker/misc/non-music)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} hidden (18+ toggle off)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

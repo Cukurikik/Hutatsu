@@ -140,10 +140,7 @@ class EchoGaplessStore implements EchoGaplessPersistence {
 
   static String keyFor(String identity) => '$keyPrefix$identity';
 
-  Box<dynamic>? get _boxOrNull =>
-      Hive.isBoxOpen(EchoLibraryStore.boxName)
-      ? Hive.box<dynamic>(EchoLibraryStore.boxName)
-      : null;
+  _EchoGaplessBox? get _boxOrNull => _EchoGaplessBox.open();
 
   @override
   bool read() {
@@ -165,7 +162,11 @@ class EchoGaplessStore implements EchoGaplessPersistence {
     // not land the choice under the new context.
     if (incognitoOn || identity != this.identity) return false;
     var box = _boxOrNull;
+    if (box == null && Hive.isBoxOpen(EchoLibraryStore.boxName)) {
+      return false;
+    }
     if (box == null) {
+      if (Hive.isBoxOpen(EchoLibraryStore.boxName)) return false;
       await openBoxSafely<dynamic>(EchoLibraryStore.boxName);
       if (incognitoOn || identity != this.identity) return false;
       box = _boxOrNull;
@@ -174,4 +175,42 @@ class EchoGaplessStore implements EchoGaplessPersistence {
     await box.put(keyFor(identity), enabled);
     return true;
   }
+}
+
+/// Whitelist adapter: hanya box dynamic/Object?/Object yang
+/// disentuh. Box tipe asing (mis. `Box<String>` nama sama)
+/// fail-closed: baca false, tulis false dan box asing utuh,
+/// bukan throw dari `Hive.box<dynamic>`.
+final class _EchoGaplessBox {
+  _EchoGaplessBox(this._get, this._put);
+  final Object? Function(String key) _get;
+  final Future<void> Function(String key, bool value) _put;
+
+  static _EchoGaplessBox? open() {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return null;
+    for (final make in <_EchoGaplessBox Function()>[
+      () {
+        final b = Hive.box<dynamic>(EchoLibraryStore.boxName);
+        return _EchoGaplessBox(b.get, b.put);
+      },
+      () {
+        final b = Hive.box<Object?>(EchoLibraryStore.boxName);
+        return _EchoGaplessBox(b.get, b.put);
+      },
+      () {
+        final b = Hive.box<Object>(EchoLibraryStore.boxName);
+        return _EchoGaplessBox(b.get, (k, v) => b.put(k, v));
+      },
+    ]) {
+      try {
+        return make();
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Object? get(String key) => _get(key);
+  Future<void> put(String key, bool value) => _put(key, value);
 }

@@ -49,13 +49,8 @@ class SearchHistory {
   // Hive.box polos crash HiveError saat box sudah terbuka
   // sebagai tipe lain; baca kosong, tulis/hapus inert, box
   // asing utuh. Box tertutup tetap null tanpa reopen.
-  Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;

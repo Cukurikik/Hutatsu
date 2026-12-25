@@ -69,6 +69,8 @@ class StreakPrefs {
     return value is bool ? value : true;
   }
 
+
+
   static Future<void> setEnabledFor(
     String owner,
     ProfileId profileId,

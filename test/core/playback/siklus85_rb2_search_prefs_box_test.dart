@@ -76,7 +76,9 @@ void main() {
     expect(prefs.tvSearchStyle, 'new');
     for (final junk in <Object?>[123, true, 'bogus', '']) {
       await box.put('tvSearchStyle', junk);
-      expect(prefs.tvSearchStyle, 'classic', reason: '$junk');
+      // Junk tvSearchStyle -> default new (semantik siklus166),
+      // legacy youtubeTvKeyboard hanya saat tvSearchStyle absen.
+      expect(prefs.tvSearchStyle, 'new', reason: '$junk');
       await box.put('layout', junk);
       expect(prefs.layout, SearchLayout.vertical, reason: '$junk');
     }

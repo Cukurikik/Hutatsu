@@ -5,7 +5,6 @@ import 'package:hive/hive.dart';
 
 import '../../core/app_config.dart';
 import '../../core/state/active_source_cubit.dart';
-import '../../core/hive/safe_box.dart' show putDurably;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/tv/tv_focusable.dart';
@@ -15,12 +14,20 @@ import 'package:hutatsu/core/routing/app_navigator.dart';
 /// Bounded like the phone screen: a broken local-storage write must
 /// never trap the user on this page (Emuly 21 Dec Skip hang).
 Future<void> _markOnboarded() async {
-  // Durable (put + flush), still bounded like the phone screen.
-  await putDurably(
-    Hive.box(ActiveSourceCubit.boxName),
-    'onboarded',
-    true,
-  ).timeout(const Duration(seconds: 2));
+  // Whitelist like the phone screen: only a box already open as
+  // dynamic/Object?/Object is written; foreign/closed untouched.
+  // Still bounded so broken storage cannot trap the user.
+  if (!Hive.isBoxOpen(ActiveSourceCubit.boxName)) return;
+  for (final open in <Future<void> Function(String, Object) Function()>[
+    () => Hive.box<dynamic>(ActiveSourceCubit.boxName).put,
+    () => Hive.box<Object?>(ActiveSourceCubit.boxName).put,
+    () => Hive.box<Object>(ActiveSourceCubit.boxName).put,
+  ]) {
+    try {
+      await open()('onboarded', true).timeout(const Duration(seconds: 2));
+      return;
+    } catch (_) {}
+  }
 }
 
 /// TV-adapted first-run onboarding. Same no-install, "add your own sources"

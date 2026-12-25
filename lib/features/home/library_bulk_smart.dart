@@ -162,14 +162,7 @@ class SmartList {
   }
 }
 
-/// Per-identity smart-list store. The identity string is
-/// `owner:dataProfileId` (see ViewerProfileStore.torrentIdentity); only
-/// its SHA-256 lands in the Hive key, so neither owner nor profile id is
-/// readable from the box, and two accounts sharing the `default` profile
-/// id never read each other's lists. Reads and writes additionally
-/// require the gate to be open *now* — an incognito/not-loaded
-/// session sees an empty store and cannot write, even though the
-/// profile's lists stay on disk for when that profile returns.
+
 class SmartListStore {
   SmartListStore({
     required String? Function() identity,
@@ -199,16 +192,60 @@ class SmartListStore {
     return keyForIdentity(identity);
   }
 
-  Box? get _boxOrNull => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+
+  /// menyentuh box asing dan tanpa membuka box dari sini.
+  Object? _getOrNull(dynamic key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(dynamic) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(dynamic key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(dynamic, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  Future<bool> _deleteOrFalse(dynamic key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(dynamic) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        await open()(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 
   /// Saved lists for the current identity, or empty while the gate is
   /// closed / identity unknown / box unavailable (fail-closed).
   List<SmartList> all() {
     if (!_gateOpen()) return const [];
     final key = _key;
-    final box = _boxOrNull;
-    if (key == null || box == null) return const [];
-    final raw = box.get(key);
+    if (key == null || !Hive.isBoxOpen(boxName)) return const [];
+    final raw = _getOrNull(key);
     if (raw is! List) return const [];
     final seen = <String>{};
     return [
@@ -223,8 +260,7 @@ class SmartListStore {
   Future<SmartList?> create(String name, SmartListRule rule) async {
     if (!_gateOpen()) return null;
     final key = _key;
-    final box = _boxOrNull;
-    if (key == null || box == null) return null;
+    if (key == null || !Hive.isBoxOpen(boxName)) return null;
     final cleanName = sanitizeSmartListText(name);
     if (cleanName.isEmpty) return null;
     final existing = all();
@@ -255,7 +291,12 @@ class SmartListStore {
     // is async, and a profile switch mid-write must not land this list
     // in the next profile's bucket.
     if (!_gateOpen() || _key != key) return null;
-    await box.put(key, [for (final l in [...existing, list]) l.toMap()]);
+    if (!await _putOrFalse(
+      key,
+      [for (final l in [...existing, list]) l.toMap()],
+    )) {
+      return null;
+    }
     revision.value++;
     return list;
   }
@@ -263,17 +304,15 @@ class SmartListStore {
   Future<bool> delete(String id) async {
     if (!_gateOpen()) return false;
     final key = _key;
-    final box = _boxOrNull;
-    if (key == null || box == null) return false;
+    if (key == null || !Hive.isBoxOpen(boxName)) return false;
     final existing = all();
     final kept = existing.where((l) => l.id != id).toList();
     if (kept.length == existing.length) return false;
     if (!_gateOpen() || _key != key) return false;
-    if (kept.isEmpty) {
-      await box.delete(key);
-    } else {
-      await box.put(key, [for (final l in kept) l.toMap()]);
-    }
+    final wrote = kept.isEmpty
+        ? await _deleteOrFalse(key)
+        : await _putOrFalse(key, [for (final l in kept) l.toMap()]);
+    if (!wrote) return false;
     revision.value++;
     return true;
   }
@@ -282,9 +321,8 @@ class SmartListStore {
   /// while another profile is active (gate-independent on purpose —
   /// deletion must not be blocked by the current session's gate).
   Future<void> forgetIdentity(String identity) async {
-    final box = _boxOrNull;
-    if (box == null || identity.isEmpty) return;
-    await box.delete(keyForIdentity(identity));
+    if (!Hive.isBoxOpen(boxName) || identity.isEmpty) return;
+    if (!await _deleteOrFalse(keyForIdentity(identity))) return;
     revision.value++;
   }
 

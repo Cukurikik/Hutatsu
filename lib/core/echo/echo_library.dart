@@ -2160,13 +2160,33 @@ class EchoLibraryStore extends ChangeNotifier {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box<dynamic> get _box => Hive.box<dynamic>(boxName);
+  /// Whitelist adapter: a box already open as dynamic,
+  /// Object? or Object stays readable/writable; a
+  /// foreign-typed or closed box is fail-closed (null
+  /// here) instead of the plain dynamic lookup throwing
+  /// into read/write. A foreign box is never touched,
+  /// reopened or quarantined.
+  _EchoLibraryBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_EchoLibraryBox Function()>[
+      () => _EchoLibraryBox.of(Hive.box<dynamic>(boxName)),
+      () => _EchoLibraryBox.of(Hive.box<Object?>(boxName)),
+      () => _EchoLibraryBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
   String _scopedKey([ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, payloadKey);
 
   Map<String, dynamic> _read([ProfileId? profileId]) {
-    final raw = _box.get(_scopedKey(profileId));
+    final box = _boxOrNull;
+    if (box == null) return const {};
+    final raw = box.get(_scopedKey(profileId));
     if (raw is! Map || raw['v'] != payloadVersion) return const {};
     return {for (final e in raw.entries) if (e.key is String) e.key as String: e.value};
   }
@@ -2188,6 +2208,15 @@ class EchoLibraryStore extends ChangeNotifier {
     // enqueue must not land this payload under the new context.
     if (!_stillCurrent(ctx)) return false;
     if (ctx.incognito && !allowIncognito) return false;
+    var box = _boxOrNull;
+    if (box == null) {
+      if (Hive.isBoxOpen(boxName)) return false;
+      await openBoxSafely<dynamic>(boxName);
+      if (!_stillCurrent(ctx)) return false;
+      if (ctx.incognito && !allowIncognito) return false;
+      box = _boxOrNull;
+      if (box == null) return false;
+    }
     final stored = {'v': payloadVersion, ...payload};
     final bytes = _payloadBytes(stored);
     if (bytes == null) return false;
@@ -2195,10 +2224,10 @@ class EchoLibraryStore extends ChangeNotifier {
       // Refuse growth past the aggregate cap, but always allow
       // a shrinking write so deletions can recover a bucket
       // that is already oversized.
-      final existing = _payloadBytes(_box.get(_scopedKey(ctx.profileId)));
+      final existing = _payloadBytes(box.get(_scopedKey(ctx.profileId)));
       if (existing == null || bytes >= existing) return false;
     }
-    await _box.put(_scopedKey(ctx.profileId), stored);
+    await box.put(_scopedKey(ctx.profileId), stored);
     _invalidateCaches();
     notifyListeners();
     return true;
@@ -2924,8 +2953,26 @@ class EchoLibraryStore extends ChangeNotifier {
 
   Future<void> _forgetProfile(ProfileId profileId) async {
     if (profileId == kDefaultProfileId) return;
-    await _box.delete(_scopedKey(profileId));
+    await _boxOrNull?.delete(_scopedKey(profileId));
     _invalidateCaches();
     notifyListeners();
   }
+}
+
+class _EchoLibraryBox {
+  const _EchoLibraryBox({
+    required this.get,
+    required this.put,
+    required this.delete,
+  });
+
+  final Object? Function(String key) get;
+  final Future<void> Function(String key, Object? value) put;
+  final Future<void> Function(String key) delete;
+
+  static _EchoLibraryBox of<T>(Box<T> box) => _EchoLibraryBox(
+    get: (key) => box.get(key),
+    put: (key, value) => box.put(key, value as T),
+    delete: (key) => box.delete(key),
+  );
 }

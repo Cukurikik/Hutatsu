@@ -87,6 +87,15 @@ class _DiscordBox {
 /// token, profile from /users/@me. The old WebView token scraper is gone —
 /// scraping a user token breaks whenever Discord renames a webpack chunk, and
 /// user tokens are one ToS complaint away from a banned account.
+/// Fail-closed view of the `discord` box (siklus208).
+/// A closed box or one already open with a foreign value
+/// type reads as the caller's default and writes are
+/// zero-write, so damaged storage degrades to logged-out
+/// defaults instead of throwing at every getter. A stored
+/// value whose type disagrees with the caller's default is
+/// corruption and also reads as the default; the next
+/// explicit write overwrites it. Values are never logged.
+
 class DiscordRpc {
   DiscordRpc(this._dio, {AppId? applicationId})
       : _applicationId = applicationId ?? DiscordConfig.applicationId;
@@ -832,8 +841,8 @@ class DiscordRpc {
   static const presenceStatuses = {'online', 'idle', 'dnd', 'invisible'};
 
   String get presenceStatus {
-    final value = _box.get('presenceStatus', defaultValue: 'online');
-    return presenceStatuses.contains(value) ? value as String : 'online';
+    final value = _strPref('presenceStatus', 'online');
+    return presenceStatuses.contains(value) ? value : 'online';
   }
 
   String get largeImageSrc => _strPref('largeImage', 'poster');

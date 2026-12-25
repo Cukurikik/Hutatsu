@@ -28,28 +28,16 @@ class GenreCatalog {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  // Null when closed (reads never reopen) or when the open box is
-  // foreign-typed: a plain Hive.box would throw HiveError there, and
-  // genre screens reading synchronously during build must fail
-  // closed to the built-in list instead of crashing.
-  static Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
 
   /// The cached list, or empty when nothing has been fetched yet.
   static List<String> get cached {
-    final raw = _box?.get(_kGenres);
+    final raw = _getOrNull()?.call(_kGenres);
     if (raw is! List) return const [];
     return [for (final g in raw) '$g'];
   }
 
   static bool get isStale {
-    final at = _box?.get(_kFetchedAt);
+    final at = _getOrNull()?.call(_kFetchedAt);
     if (at is! int) return true;
     final age = DateTime.now().millisecondsSinceEpoch - at;
     return age < 0 || age > maxAge.inMilliseconds;
@@ -59,10 +47,13 @@ class GenreCatalog {
   /// wipe a good list and leave every genre screen on the fallback.
   static Future<void> save(List<String> genres) async {
     if (genres.isEmpty) return;
-    final box = _box;
-    if (box == null) return;
-    await box.put(_kGenres, genres);
-    await box.put(_kFetchedAt, DateTime.now().millisecondsSinceEpoch);
+    // A foreign-typed or closed box fails closed: zero write, the
+    // built-in floor stays what every screen shows.
+    if (!await _putOrFalse(_kGenres, genres)) return;
+    await _putOrFalse(
+      _kFetchedAt,
+      DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   /// The genres to show for [kind].
@@ -86,4 +77,41 @@ class GenreCatalog {
     ]..sort();
     return out;
   }
+  /// Box genre_catalog yang terbuka sebagai dynamic/Object?/Object
+  /// dari jalur lain tetap terbaca (whitelist saja); tipe
+  /// asing/tertutup fail-closed (null di pemanggil: cached kosong,
+  /// stale, built-in floor) tanpa menyentuh box asing. `Hive.box`
+  /// polos throw pada tipe asing.
+  static Object? Function(String key)? _getOrNull() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write).
+  static Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 }
+

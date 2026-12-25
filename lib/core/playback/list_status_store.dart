@@ -45,13 +45,8 @@ class ListStatusStore {
   // sebagai tipe lain; baca null, tulis/hapus inert revision
   // tidak naik, box asing utuh. Box tertutup tetap null
   // tanpa reopen, persis perilaku siklus84.
-  Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   WatchStatus? _read(String key) {

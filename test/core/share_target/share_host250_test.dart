@@ -1,0 +1,82 @@
+// Siklus250: rentang khusus v6 discard/benchmarking/ORCHID
+// fail-closed dua policy, batas publik tetap deliver.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hutatsu/core/share_target/android_share_target_policy.dart';
+import 'package:hutatsu/core/share_target/ios_share_target_policy.dart';
+
+const _androidProven = AndroidShareTargetAdoption(
+  gateOpen: true,
+  pin: '1.9.0',
+  licenceVerified: true,
+  resolveProvenOffline: true,
+  valueOverNativeProven: true,
+  deviceTestPassed: true,
+  nativeHandlerDisabled: true,
+);
+const _iosProven = IosShareTargetAdoption(
+  gateOpen: true,
+  pin: '1.9.0',
+  licenceVerified: true,
+  resolveProvenOffline: true,
+  valueOverNativeProven: true,
+  appGroupProvisionedByOwner: true,
+  deviceTestPassed: true,
+  nativeExtensionRemoved: true,
+);
+
+AndroidShareDecision _android(String url) => decideAndroidShare(
+      adoption: _androidProven,
+      payload: AndroidSharePayload(mimeType: 'text/plain', text: url),
+      context: const AndroidShareContext(identityLoaded: true),
+    );
+
+IosShareDecision _ios(String url) => decideIosShare(
+      adoption: _iosProven,
+      payload: IosSharePayload(attachment: IosShareAttachment.text, text: url),
+      context: const IosShareContext(identityLoaded: true),
+    );
+
+const _privateHosts = [
+  'http://[100::1]/x',
+  'http://[100:0:0:0:ffff::1]/x',
+  'http://[2001:2::1]/x',
+  'http://[2001:2:0:ffff::1]/x',
+  'http://[2001:20::1]/x',
+  'http://[2001:2f:ffff::1]/x',
+];
+
+const _publicHosts = [
+  'https://[100:0:0:1::1]/x',
+  'https://[100:0:1::1]/x',
+  'https://[2001:2:1::1]/x',
+  'https://[2001:1f::1]/x',
+  'https://[2001:30::1]/x',
+  'https://[2606:4700:4700::1111]/x',
+];
+
+void main() {
+  test('pin250 android v6 khusus refuse publik deliver', () {
+    for (final url in _privateHosts) {
+      expect(_android(url).action, AndroidShareTargetAction.refuse,
+          reason: url);
+      expect(_android(url).refusal,
+          AndroidShareTargetRefusal.privateHostUrl,
+          reason: url);
+    }
+    for (final url in _publicHosts) {
+      expect(_android(url).action, AndroidShareTargetAction.deliverUrl,
+          reason: url);
+    }
+  });
+
+  test('pin250 ios v6 khusus refuse publik deliver', () {
+    for (final url in _privateHosts) {
+      expect(_ios(url).action, IosShareTargetAction.refuse, reason: url);
+      expect(_ios(url).refusal, IosShareTargetRefusal.privateHostUrl,
+          reason: url);
+    }
+    for (final url in _publicHosts) {
+      expect(_ios(url).action, IosShareTargetAction.deliverUrl, reason: url);
+    }
+  });
+}

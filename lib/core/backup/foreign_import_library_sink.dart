@@ -28,9 +28,31 @@ class ForeignImportLibrarySink implements ForeignImportSink {
   static const String boxName = 'foreign_import_library';
   static const String _entryPrefix = 'entry:';
 
-  Future<Box<Map>> _box() async => Hive.isBoxOpen(boxName)
-      ? Hive.box<Map>(boxName)
-      : Hive.openBox<Map>(boxName);
+  // Siklus130: box bisa sudah terbuka Box<dynamic>/
+  // Box<Object?>/Box<Object> oleh jalur lain, atau
+  // tipe asing (Box<String>/List/skalar) — Hive.box<Map>
+  // throw HiveError dan abort add/list/purge sink
+  // (pola siklus118-129). Baca/tulis lewat tipe yang
+  // benar-benar terbuka; tipe asing fail-closed
+  // (add false, list kosong, purge 0, box utuh).
+  Future<_SinkBox> _box() async {
+    if (!Hive.isBoxOpen(boxName)) {
+      return _SinkBox.of(await Hive.openBox<Map>(boxName));
+    }
+    for (final open in <_SinkBox Function()>[
+      () => _SinkBox.of(Hive.box<Map>(boxName)),
+      () => _SinkBox.of(Hive.box<dynamic>(boxName)),
+      () => _SinkBox.of(Hive.box<Object?>(boxName)),
+      () => _SinkBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return const _SinkBox.unavailable();
+  }
 
   String _keyFor(ProfileId profileId, ForeignBackupEntry entry) =>
       profileScopedKey(profileId, '$_entryPrefix${hiveKey(entry.dedupeKey)}');
@@ -65,6 +87,7 @@ class ForeignImportLibrarySink implements ForeignImportSink {
     final profileId = _currentProfileId();
     if (profileId == kGuestProfileId) return false;
     final box = await _box();
+    if (!box.available) return false;
     final entryRefs = entry.refs.map((r) => r.key).toSet();
     for (final key in box.keys) {
       if (!_isOwnKey(profileId, key)) continue;
@@ -120,6 +143,56 @@ class ForeignImportLibrarySink implements ForeignImportSink {
     await box.deleteAll(keys);
     return keys.length;
   }
+}
+
+/// Adapter box sink: satu definisi akses untuk tipe
+/// terbuka apa pun; nilai bukan Map dilewati
+/// fail-closed oleh pemanggil lewat [get] null.
+class _SinkBox {
+  const _SinkBox._(
+    this.available,
+    this._keys,
+    this._get,
+    this._contains,
+    this._put,
+    this._deleteAll,
+  );
+
+  const _SinkBox.unavailable()
+    : available = false,
+      _keys = null,
+      _get = null,
+      _contains = null,
+      _put = null,
+      _deleteAll = null;
+
+  static _SinkBox of<T>(Box<T> box) => _SinkBox._(
+    true,
+    () => box.keys,
+    (key) => box.get(key),
+    box.containsKey,
+    (key, value) => box.put(key, value as T),
+    (keys) => box.deleteAll(keys),
+  );
+
+  final bool available;
+  final Iterable<dynamic> Function()? _keys;
+  final Object? Function(String key)? _get;
+  final bool Function(String key)? _contains;
+  final Future<void> Function(String key, Map<String, Object?> value)? _put;
+  final Future<void> Function(List<dynamic> keys)? _deleteAll;
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const [];
+  Map<dynamic, dynamic>? get(String key) {
+    final value = _get?.call(key);
+    return value is Map ? value : null;
+  }
+
+  bool containsKey(String key) => _contains?.call(key) ?? false;
+  Future<void> put(String key, Map<String, Object?> value) async =>
+      _put?.call(key, value);
+  Future<void> deleteAll(List<dynamic> keys) async =>
+      _deleteAll?.call(keys);
 }
 
 /// Bangun gate katalog dari keadaan profil saat ini. Siklus93:

@@ -345,17 +345,36 @@ PersonalTitleSummary summarizePersonalTitles(
   );
 }
 
-/// Owner+profile local store for [PersonalTitleEntry]. Own Hive box,
-/// beside the status/category stores and for the same reason: a
-/// cloud pull clears the list box, and a personal note must not be
-/// collateral damage. Nothing here syncs anywhere.
-///
-/// Identity is the owner-scoped `<owner>:<dataProfileId>` string
-/// (ViewerProfileStore.torrentIdentity): profile ids alone collide
-/// across accounts — account A's `default` profile and account B's
-/// `default` profile are different people. A null identity (profile
-/// not loaded for the current user yet) reads and writes nothing:
-/// identity unknown must never fall back to a shared bucket.
+/// Fail-closed view of the personal-title box (siklus210).
+/// When the box is already open with a foreign value type,
+/// the store reads empty and writes are zero-write, so a
+/// damaged or foreign box degrades to no personal data
+/// instead of throwing. Identity and gate checks above
+/// this layer are untouched.
+class _PersonalBox {
+  const _PersonalBox(this._raw);
+  final Box _raw;
+  static _PersonalBox? open() {
+    if (!Hive.isBoxOpen(PersonalTitleStore.boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(PersonalTitleStore.boxName),
+      () => Hive.box<Object?>(PersonalTitleStore.boxName),
+      () => Hive.box<Object>(PersonalTitleStore.boxName),
+    ]) {
+      try {
+        return _PersonalBox(open());
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+  Iterable<dynamic> get keys => _raw.keys;
+  dynamic get(dynamic key) => _raw.get(key);
+  Future<void> put(dynamic key, dynamic value) => _raw.put(key, value);
+  Future<void> delete(dynamic key) => _raw.delete(key);
+}
+
 class PersonalTitleStore {
   PersonalTitleStore({
     String? Function()? currentIdentity,
@@ -381,7 +400,7 @@ class PersonalTitleStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box? get _boxOrNull => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  _PersonalBox? get _boxOrNull => _PersonalBox.open();
 
   /// Bumped on every mutation so Detail/statistics rebuild.
   final ValueNotifier<int> revision = ValueNotifier<int>(0);

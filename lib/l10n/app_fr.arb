@@ -897,14 +897,10 @@
 	"longPressASourceToPinItToTheTop": "Appui long sur une source pour l’épingler en haut",
 	"searchSources": "Rechercher des sources",
 	"newAniListList": "Nouvelle liste AniList",
-	"rewatchingFavourites": "À revoir, Favoris, …",
 	"anilistCustomLists": "Listes perso AniList",
 	"savedToYourAniListAccount": "Enregistré sur ton compte AniList",
-	"newList": "Nouvelle liste",
 	"createsItOnAniList": "La crée sur AniList",
 	"yourTrackersDisagree": "Tes trackers ne sont pas d’accord",
-	"wrongTitleChangeMatch": "Mauvais titre ?  Changer la correspondance",
-	"searchTheCorrectTitle": "Cherche le bon titre…",
 	"noMatchesFound": "Aucune correspondance",
 	"removeFromMyList": "Retirer de Ma liste",
 	"details": "Détails",
@@ -921,7 +917,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "Aucun tracker connecté.\\nConnecte-en un dans Paramètres → Connexions.",
 	"syncAllAtOnce": "Tout synchroniser d’un coup",
 	"addTracking": "Ajouter un suivi",
-	"addToYourList": "Ajouter à ta liste",
 	"removeFromList": "Retirer de la liste",
 	"customLists": "Listes perso",
 	"status2": "Statut",
@@ -1807,14 +1802,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, paramètres",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Saisissez le code affiché sur votre téléviseur.",
 	"codeNotFoundExpired": "Ce code est introuvable — il a peut-être expiré.",
 	"alsoSendTrackers": "Veuillez également envoyer vos trackers (AniList, MyAnimeList, Simkl).",
@@ -1938,17 +1925,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, mise à jour vers v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Mise à jour → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2024,95 +2000,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, mise à jour",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, désinstaller",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, installer",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, paramètres",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, supprimer",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} installés",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, vérifier les mises à jour",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, supprimer le dépôt",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, appliquer {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2449,8 +2336,6 @@
 	"removeDownloadTooltip": "Retirer",
 	"positionLabel": "Position",
 	"relativeTomorrow": "Demain",
-	"weekView": "Semaine",
-	"monthView": "Mois",
 	"scheduleSlotMorning": "Matin",
 	"scheduleSlotAfternoon": "Après-midi",
 	"scheduleSlotEvening": "Soirée",
@@ -3133,14 +3018,6 @@
 	},
 	"echoFilteredCount": "{count} non pris en charge (tracker/divers/non-musique)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} masquées (bascule 18+ désactivée)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

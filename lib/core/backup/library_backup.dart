@@ -59,6 +59,19 @@ class _LibraryMapBox {
           box.delete,
         );
       },
+      // Siklus119: Box<Object> non-nullable sama akar
+      // Object? siklus118 — ketiga opener mismatch
+      // HiveError abort backup walau Map terbaca.
+      () {
+        final box = Hive.box<Object>(name);
+        return _LibraryMapBox._(
+          () => box.keys,
+          box.get,
+          box.containsKey,
+          (key, value) => box.put(key, value),
+          box.delete,
+        );
+      },
     ]) {
       try {
         return open();
@@ -66,12 +79,30 @@ class _LibraryMapBox {
         continue;
       }
     }
-    throw HiveError('box $name terbuka tipe tak dikenal');
+    // Siklus122: box library terbuka tipe asing
+    // (Box<String>/List/skalar jalur lain) sama akar
+    // siklus118-121 — throw di sini abort SELURUH
+    // build()/merge backup. Fail-closed: box kosong,
+    // dump []/{} merge no-op, bagian lain tetap jalan.
+    return _LibraryMapBox._(
+      () => const [],
+      (_) => null,
+      (_) => false,
+      (_, _) async {},
+      (_) async {},
+    );
   }
 
   Iterable<dynamic> get keys => _keys();
   Map? get(String key) {
     final value = _get(key);
+    return value is Map ? value : null;
+  }
+
+  Object? getRaw(dynamic key) => key is String ? _get(key) : null;
+
+  Map? getMap(dynamic key) {
+    final value = getRaw(key);
     return value is Map ? value : null;
   }
 
@@ -85,6 +116,49 @@ class _LibraryMapBox {
 /// reading progress — and merges it back in on restore. Never deletes:
 /// My List and the reading boxes merge by union (existing entries win),
 /// watch history keeps whichever side was updated more recently.
+/// Fail-closed adapter over an already-open Hive box whose
+/// value type is one of the shapes this backup can read and
+/// write (Map/dynamic/Object?/Object, or dynamic/Object?/
+/// Object for scalar-valued boxes). A foreign-typed or closed
+/// box yields no adapter: reads are empty and merges write
+/// nothing, leaving the foreign box untouched.
+class _LibBox {
+  _LibBox._(this.keys, this._get, this._put, this._delete, this._contains);
+
+  static _LibBox of<T>(Box<T> box) => _LibBox._(
+    box.keys.toList(),
+    (key) => box.get(key),
+    (key, value) => box.put(key, value as T),
+    (key) => box.delete(key),
+    (key) => box.containsKey(key),
+  );
+
+  final List<dynamic> keys;
+  final Object? Function(dynamic key) _get;
+  final Future<void> Function(dynamic key, Object? value) _put;
+  final Future<void> Function(dynamic key) _delete;
+  final bool Function(dynamic key) _contains;
+
+  Object? getRaw(dynamic key) => _get(key);
+
+  Map? getMap(dynamic key) {
+    final value = _get(key);
+    return value is Map ? value : null;
+  }
+
+  bool containsKey(dynamic key) => _contains(key);
+
+  Future<void> put(dynamic key, Object? value) async {
+    try {
+      await _put(key, value);
+    } catch (_) {
+      // A value the box type cannot hold fails closed per entry.
+    }
+  }
+
+  Future<void> delete(dynamic key) => _delete(key);
+}
+
 class LibraryBackup {
   LibraryBackup({String? Function()? currentProfileId})
     : _currentProfileId = currentProfileId;
@@ -107,6 +181,24 @@ class LibraryBackup {
   static const _readPositionsBox = 'read_positions';
   static const _listStatusBox = 'list_status';
   static const _smartBox = SmartCollectionStore.boxName;
+
+  static _LibBox? _boxFor(String name, {bool map = true}) {
+    if (!Hive.isBoxOpen(name)) return null;
+    final attempts = <_LibBox Function()>[
+      if (map) () => _LibBox.of(Hive.box<Map>(name)),
+      () => _LibBox.of(Hive.box<dynamic>(name)),
+      () => _LibBox.of(Hive.box<Object?>(name)),
+      () => _LibBox.of(Hive.box<Object>(name)),
+    ];
+    for (final attempt in attempts) {
+      try {
+        return attempt();
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
 
   Map<String, dynamic> build() => {
     'myList': _dump(_myListBox),
@@ -182,24 +274,49 @@ class LibraryBackup {
   /// opened elsewhere (Box<Map> vs the untyped Box list_status uses) — Hive
   /// throws if you reopen a box under a different type parameter.
   Map<String, dynamic> _dumpKeyed(String box, {required bool asMap}) {
-    if (!Hive.isBoxOpen(box)) return const {};
+    final b = _boxFor(box, map: asMap);
+    if (b == null) return const {};
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       return {
         for (final k in b.keys)
-          k.toString(): Map<String, dynamic>.from(b.get(k) ?? const {}),
+          if (b.getRaw(k) == null)
+            k.toString(): <String, dynamic>{}
+          else if (b.getMap(k) != null)
+            k.toString(): Map<String, dynamic>.from(b.getMap(k)!),
       };
     }
-    // list_status bisa terbuka Box<dynamic> (store) atau
-    // Box<String> (jalur lain): Hive.box polos pada yang
-    // kedua throw dan abort backup. Baca lewat tipe terbuka.
-    try {
-      final b = Hive.box<dynamic>(box);
-      return {for (final k in b.keys) k.toString(): b.get(k)};
-    } on HiveError {
-      final b = Hive.box<String>(box);
-      return {for (final k in b.keys) k.toString(): b.get(k)};
+    // list_status bisa terbuka Box<dynamic> (store),
+    // Box<String>, atau Box<Object?>/Box<Object> (jalur
+    // lain, pola library siklus118/119): opener yang
+    // salah throw dan abort backup. Baca lewat tipe
+    // yang benar-benar terbuka; tipe asing = {}
+    // fail-closed, bukan abort seluruh build().
+    for (final read in <Map<String, dynamic> Function()>[
+      () {
+        final b = Hive.box<dynamic>(box);
+        return {for (final k in b.keys) k.toString(): b.get(k)};
+      },
+      () {
+        final b = Hive.box<String>(box);
+        return {for (final k in b.keys) k.toString(): b.get(k)};
+      },
+      () {
+        final b = Hive.box<Object?>(box);
+        return {for (final k in b.keys) k.toString(): b.get(k)};
+      },
+      () {
+        final b = Hive.box<Object>(box);
+        return {for (final k in b.keys) k.toString(): b.get(k)};
+      },
+    ]) {
+      try {
+        return read();
+      } on HiveError {
+        continue;
+      }
     }
+    return const {};
   }
 
   Map<String, dynamic> _dumpSmartCollections() {
@@ -211,7 +328,9 @@ class LibraryBackup {
       profileId,
       SmartCollectionStore.payloadKey,
     );
-    final value = Hive.box(_smartBox).get(key);
+    final smart = _boxFor(_smartBox, map: false);
+    if (smart == null) return const {};
+    final value = smart.getRaw(key);
     return value == null ? const {} : {key: value};
   }
 
@@ -241,10 +360,9 @@ class LibraryBackup {
       for (final raw in (data['history'] as List? ?? const [])) {
         final h = Map<String, dynamic>.from(raw as Map);
         final key = hiveKey('${h['sourceId']}::${h['showId']}');
-        final cur = box.get(key);
-        final curTs = cur == null
-            ? -1
-            : (cur['updatedAt'] as num? ?? -1).toInt();
+        final cur = box.getMap(key);
+        final curUpdated = cur?['updatedAt'];
+        final curTs = curUpdated is num ? curUpdated.toInt() : -1;
         final newTs = (h['updatedAt'] as num? ?? 0).toInt();
         if (newTs > curTs) await box.put(key, h); // keep-newer, never delete
       }
@@ -346,7 +464,7 @@ class LibraryBackup {
         );
         continue;
       }
-      final current = box.get(key);
+      final current = box.getMap(key);
       if (current != null) {
         if (!keepNewer) {
           // My List rows: existing wins whole, except a release year
@@ -375,7 +493,7 @@ class LibraryBackup {
   ) async {
     final year = parseReleaseYearValue(incoming['releaseYear']);
     if (year == null) return;
-    final current = box.get(key);
+    final current = box.getMap(key);
     if (current == null) return;
     if (parseReleaseYearValue(current['releaseYear']) != null) return;
     await box.put(key, Map<dynamic, dynamic>.from(current)
@@ -493,7 +611,7 @@ class LibraryBackup {
     String prefix, [
     Set<String>? visited,
   ]) async {
-    final raw = box.get(key);
+    final raw = box.getMap(key);
     if (raw == null || _rowMatches(raw, sourceId, itemId)) return;
     Future<void> quarantine() async {
       var n = 0;
@@ -535,13 +653,13 @@ class LibraryBackup {
     final legacy = _legacyRowKey(prefix, occupantSource, occupantId);
     final legacyRaw = (legacy == key || legacy == home)
         ? null
-        : box.get(legacy);
+        : box.getMap(legacy);
     final hasLegacyDuplicate = _rowMatches(
       legacyRaw,
       occupantSource,
       occupantId,
     );
-    final homeRaw = box.get(home);
+    final homeRaw = box.getMap(home);
     if (homeRaw == null) {
       await box.put(
         home,
@@ -561,10 +679,10 @@ class LibraryBackup {
     // row: cross-spelling relocation can swap a different
     // title onto either key meanwhile.
     if (hasLegacyDuplicate &&
-        _rowMatches(box.get(legacy), occupantSource, occupantId)) {
+        _rowMatches(box.getMap(legacy), occupantSource, occupantId)) {
       await box.delete(legacy);
     }
-    if (_rowMatches(box.get(key), occupantSource, occupantId)) {
+    if (_rowMatches(box.getMap(key), occupantSource, occupantId)) {
       await box.delete(key);
     }
   }
@@ -581,7 +699,7 @@ class LibraryBackup {
     String exactKey,
   ) async {
     await _relocateOccupant(box, exactKey, sourceId, itemId, prefix);
-    final occupant = box.get(exactKey);
+    final occupant = box.getMap(exactKey);
     if (occupant == null) {
       await box.put(exactKey, row);
       return true;
@@ -612,8 +730,8 @@ class LibraryBackup {
   }) async {
     final legacyKey = _legacyRowKey(prefix, sourceId, itemId);
     final exactKey = _exactRowKey(prefix, sourceId, itemId);
-    final exactRaw = box.get(exactKey);
-    final legacyRaw = box.get(legacyKey);
+    final exactRaw = box.getMap(exactKey);
+    final legacyRaw = box.getMap(legacyKey);
     final exactExists = _rowMatches(exactRaw, sourceId, itemId);
     final legacyExists = _rowMatches(legacyRaw, sourceId, itemId);
     if (exactExists) {
@@ -622,7 +740,7 @@ class LibraryBackup {
       await box.put(exactKey, merged);
       if (legacyExists &&
           legacyKey != exactKey &&
-          _rowMatches(box.get(legacyKey), sourceId, itemId)) {
+          _rowMatches(box.getMap(legacyKey), sourceId, itemId)) {
         await box.delete(legacyKey);
       }
       return;
@@ -638,7 +756,7 @@ class LibraryBackup {
         exactKey,
       )) {
         if (legacyKey != exactKey &&
-            _rowMatches(box.get(legacyKey), sourceId, itemId)) {
+            _rowMatches(box.getMap(legacyKey), sourceId, itemId)) {
           await box.delete(legacyKey);
         }
       } else {
@@ -653,7 +771,7 @@ class LibraryBackup {
         return;
       }
       if (incomingKey != legacyKey && incomingKey != exactKey) {
-        final incomingRaw = box.get(incomingKey);
+        final incomingRaw = box.getMap(incomingKey);
         if (incomingRaw != null) {
           // A foreign row occupies the dumped key: it keeps
           // that key, and the restored row lands at its exact
@@ -721,7 +839,8 @@ class LibraryBackup {
     Object? raw, {
     required bool asMap,
   }) async {
-    if (!Hive.isBoxOpen(box) || raw is! Map) return;
+    final b = _boxFor(box, map: asMap);
+    if (b == null || raw is! Map) return;
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       for (final e in raw.entries) {
@@ -732,21 +851,51 @@ class LibraryBackup {
       }
       return;
     }
-    // Sama akar _dumpKeyed: tulis lewat tipe yang terbuka;
-    // nilai bukan String ke Box<String> dilewati fail-closed.
-    try {
-      final b = Hive.box<dynamic>(box);
-      for (final e in raw.entries) {
-        final key = hiveKey(e.key.toString());
-        if (!b.containsKey(key)) await b.put(key, e.value);
-      }
-    } on HiveError {
-      final b = Hive.box<String>(box);
-      for (final e in raw.entries) {
-        final key = hiveKey(e.key.toString());
-        if (!b.containsKey(key) && e.value is String) {
-          await b.put(key, e.value as String);
+    // Sama akar _dumpKeyed: tulis lewat tipe yang terbuka
+    // (dynamic/String/Object?/Object); nilai bukan String
+    // ke box bertipe String/Object dilewati fail-closed,
+    // tipe asing = no-op, bukan abort seluruh merge.
+    for (final write in <Future<void> Function()>[
+      () async {
+        final b = Hive.box<dynamic>(box);
+        for (final e in raw.entries) {
+          final key = hiveKey(e.key.toString());
+          if (!b.containsKey(key)) await b.put(key, e.value);
         }
+      },
+      () async {
+        final b = Hive.box<String>(box);
+        for (final e in raw.entries) {
+          final key = hiveKey(e.key.toString());
+          if (!b.containsKey(key) && e.value is String) {
+            await b.put(key, e.value as String);
+          }
+        }
+      },
+      () async {
+        final b = Hive.box<Object?>(box);
+        for (final e in raw.entries) {
+          final key = hiveKey(e.key.toString());
+          if (!b.containsKey(key) && e.value is String) {
+            await b.put(key, e.value as String);
+          }
+        }
+      },
+      () async {
+        final b = Hive.box<Object>(box);
+        for (final e in raw.entries) {
+          final key = hiveKey(e.key.toString());
+          if (!b.containsKey(key) && e.value is String) {
+            await b.put(key, e.value as String);
+          }
+        }
+      },
+    ]) {
+      try {
+        await write();
+        return;
+      } on HiveError {
+        continue;
       }
     }
   }

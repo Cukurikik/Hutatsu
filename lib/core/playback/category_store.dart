@@ -257,16 +257,47 @@ class CategoryStore {
   // Null when closed (reads never reopen) or foreign-typed: plain
   // Hive.box throws HiveError there, and My List / picker screens
   // reading all() in build must fail closed, not crash.
-  Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _box {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   /// Bumped on every change so My List rebuilds.
+
+  /// Adapter fail-closed box meta bersama [syncMetaBox]: tipe asing
+  /// atau tertutup tidak boleh throw; baca null/kosong, tulis
+  /// zero-write. Whitelist dynamic/Object?/Object saja, box asing utuh.
+  Object? _metaGetOrNull(dynamic key) {
+    if (!Hive.isBoxOpen(syncMetaBox)) return null;
+    for (final open in <Object? Function(dynamic) Function()>[
+      () => Hive.box<dynamic>(syncMetaBox).get,
+      () => Hive.box<Object?>(syncMetaBox).get,
+      () => Hive.box<Object>(syncMetaBox).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _metaPutOrFalse(dynamic key, Object value) async {
+    if (!Hive.isBoxOpen(syncMetaBox)) return false;
+    for (final open in <Future<void> Function(dynamic, Object) Function()>[
+      () => Hive.box<dynamic>(syncMetaBox).put,
+      () => Hive.box<Object?>(syncMetaBox).put,
+      () => Hive.box<Object>(syncMetaBox).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+
+
+
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   /// Same key shape as [ListStatusStore] so the two line up per title.
@@ -521,12 +552,11 @@ class CategoryStore {
     if (!Hive.isBoxOpen(syncMetaBox)) {
       await openBoxSafely(syncMetaBox);
     }
-    final meta = Hive.box(syncMetaBox);
     final flag = profileScopedKey(
       profileId,
       'categories_seeded_${uid}_${_backendNamespace.isEmpty ? 'c5' : _backendNamespace}',
     );
-    if (meta.get(flag) == true) return true;
+    if (_metaGetOrNull(flag) == true) return true;
     try {
       final remoteProfile = ProfileId.fromNullable(
         _remoteProfileId(EntityId(profileId)),
@@ -588,7 +618,7 @@ class CategoryStore {
       ErrorReporting.debug('cloud seed failed: $e', context: 'categories');
       return false;
     }
-    await meta.put(flag, true);
+    await _metaPutOrFalse(flag, true);
     return true;
   }
 
@@ -684,10 +714,8 @@ class CategoryStore {
   }) async {
     if (_uid == null || _remote == null) return;
     final profileId = _profileId;
-    int? last;
-    if (Hive.isBoxOpen(syncMetaBox)) {
-      last = Hive.box(syncMetaBox).get(_metaKey(profileId)) as int?;
-    }
+    final rawLast = _metaGetOrNull(_metaKey(profileId));
+    final int? last = rawLast is int ? rawLast : null;
     if (last != null) {
       final age = DateTime.now().millisecondsSinceEpoch - last;
       if (age >= 0 && age < maxAge.inMilliseconds) return; // still fresh
@@ -707,10 +735,10 @@ class CategoryStore {
       changed = true;
     }
     if (Hive.isBoxOpen(syncMetaBox)) {
-      final meta = Hive.box(syncMetaBox);
-      for (final key in meta.keys.toList()) {
+      final meta = WhitelistedBox.openOrNull(syncMetaBox);
+      for (final key in meta?.keys.toList() ?? const []) {
         if ('$key'.contains(_syncMetaKey)) {
-          await meta.delete(key);
+          await meta?.delete(key);
           changed = true;
         }
       }
@@ -719,11 +747,10 @@ class CategoryStore {
   }
 
   void _markPulled(ProfileId profileId) {
-    if (Hive.isBoxOpen(syncMetaBox)) {
-      Hive.box(
-        syncMetaBox,
-      ).put(_metaKey(profileId), DateTime.now().millisecondsSinceEpoch);
-    }
+    _metaPutOrFalse(
+      _metaKey(profileId),
+      DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   /// True when the cloud copy already matches what's on the device, so a pull

@@ -356,4 +356,102 @@ void main() {
       expect(AniListStore().scrobbledProgress(MediaId(1234)), 1); // the manga
     });
   });
+  group('pin218 box tipe asing fail-closed', () {
+    late Directory dir218;
+    setUp(() async {
+      await Hive.close();
+      dir218 = await Directory.systemTemp.createTemp('pin218plum');
+      Hive.init(dir218.path);
+    });
+    tearDown(() async {
+      await Hive.close();
+      if (dir218.existsSync()) dir218.deleteSync(recursive: true);
+    });
+    test('pin218 box Object? sah terbaca-tertulis persisten', () async {
+      final box = await Hive.openBox<Object?>(AniListStore.boxName);
+      final store = AniListStore();
+      expect(store.token, isNull);
+      expect(store.autoSync, isTrue);
+      await store.saveSession(token: 'tok218', expiresAt: 0);
+      await store.saveViewer(id: EntityNumericId(218), name: 'viewer218');
+      await store.setLastSync('sync218');
+      await store.cacheMediaId(MalId(11), MediaId(22));
+      await store.queueScrobble(malId: MalId(11), episode: 3);
+      expect(store.token, 'tok218');
+      expect(store.hasValidToken, isTrue);
+      expect(store.viewerId, EntityNumericId(218));
+      expect(store.viewerName, 'viewer218');
+      expect(store.lastSyncInfo, 'sync218');
+      expect(store.cachedMediaId(MalId(11)), MediaId(22));
+      expect(store.pendingScrobbles, hasLength(1));
+      expect(box.get('accessToken'), 'tok218');
+    });
+    test('pin218 box Object sah terbaca-tertulis', () async {
+      await Hive.openBox<Object>(AniListStore.boxName);
+      final store = AniListStore();
+      await store.saveSession(token: 'tok218o', expiresAt: 0);
+      await store.saveViewer(id: EntityNumericId(219), name: 'viewer219');
+      expect(store.token, 'tok218o');
+      expect(store.viewerName, 'viewer219');
+      await store.clearSession();
+      expect(store.token, isNull);
+      expect(store.viewerId, isNull);
+    });
+    test('pin218 box asing int default zero-write utuh', () async {
+      final box = await Hive.openBox<int>(AniListStore.boxName);
+      await box.put('sentinel', 7);
+      final store = AniListStore();
+      expect(store.token, isNull);
+      expect(store.hasValidToken, isFalse);
+      expect(store.viewerId, isNull);
+      expect(store.autoSync, isTrue);
+      expect(store.pendingScrobbles, isEmpty);
+      await store.saveSession(token: 'tok218x', expiresAt: 0);
+      await store.setLastSync('sync218x');
+      await store.cacheMediaId(MalId(11), MediaId(22));
+      await store.queueScrobble(malId: MalId(11), episode: 3);
+      await store.clearSession();
+      expect(store.token, isNull);
+      expect(box.get('sentinel'), 7);
+      expect(box.length, 1);
+    });
+    test('pin218 mistyped default lalu tertimpa', () async {
+      final box = await Hive.openBox(AniListStore.boxName);
+      await box.put('accessToken', 42);
+      await box.put('expiresAt', 'x');
+      await box.put('viewerId', 'x');
+      await box.put('viewerName', 42);
+      await box.put('autoSync', 'yes');
+      await box.put('lastSync', 42);
+      await box.put('mal2al', 'x');
+      await box.put('pending', 'x');
+      await box.put('scrobbled', 42);
+      final store = AniListStore();
+      expect(store.token, isNull);
+      expect(store.hasValidToken, isFalse);
+      expect(store.viewerId, isNull);
+      expect(store.viewerName, isNull);
+      expect(store.autoSync, isTrue);
+      expect(store.lastSyncInfo, isNull);
+      expect(store.cachedMediaId(MalId(11)), isNull);
+      expect(store.pendingScrobbles, isEmpty);
+      expect(store.scrobbledProgress(MediaId(22)), 0);
+      await store.saveSession(token: 'tok218m', expiresAt: 0);
+      await store.cacheMediaId(MalId(11), MediaId(22));
+      await store.queueScrobble(malId: MalId(11), episode: 4);
+      expect(store.token, 'tok218m');
+      expect(store.cachedMediaId(MalId(11)), MediaId(22));
+      expect(store.pendingScrobbles, hasLength(1));
+    });
+    test('pin218 box tertutup default tanpa reopen', () async {
+      final store = AniListStore();
+      expect(store.token, isNull);
+      expect(store.autoSync, isTrue);
+      expect(store.pendingScrobbles, isEmpty);
+      await store.saveSession(token: 'tok218c', expiresAt: 0);
+      expect(store.token, isNull);
+      expect(Hive.isBoxOpen(AniListStore.boxName), isFalse);
+    });
+  });
+
 }

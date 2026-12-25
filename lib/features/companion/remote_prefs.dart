@@ -27,24 +27,61 @@ class RemotePrefs extends ChangeNotifier {
   /// widgets built in tests without Hive keep the in-memory defaults.
   static bool _storage = false;
 
-  /// Returns the prefs box, or null when storage is off or it fails to open.
-  static Future<Box?> _open() async {
-    if (!_storage) return null;
+  /// Opens the prefs box when storage is on. A foreign-typed box that is
+  /// already open is left untouched: the whitelist adapters below read it
+  /// as missing and write nothing, while dynamic/Object/Object? boxes
+  /// stay readable and writable. Plain `Hive.box` throws on a foreign
+  /// type, which used to hide a stored choice in a lawful box.
+  static Future<bool> _ensureOpen() async {
+    if (!_storage) return false;
+    if (Hive.isBoxOpen(boxName)) return true;
     try {
-      return Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      await openBoxSafely(boxName);
+      return true;
     } catch (e) {
       ErrorReporting.debug('[RemotePrefs] could not open $boxName ($e)');
-      return null;
+      return false;
     }
+  }
+
+  static Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final get in <Object? Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).get(k),
+      (k) => Hive.box<Object?>(boxName).get(k),
+      (k) => Hive.box<Object>(boxName).get(k),
+    ]) {
+      try {
+        return get(key);
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  static Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final put in <Future<void> Function(String, Object?)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v!),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {
+        continue;
+      }
+    }
+    return false;
   }
 
   /// Loads stored choices; safe to call repeatedly and before Hive exists.
   static Future<void> init() async {
     _storage = true;
-    final box = await _open();
-    final stored = box?.get(_labelsKey);
+    await _ensureOpen();
+    final stored = _getOrNull(_labelsKey);
     if (stored is bool && stored != instance._showLabels) {
       instance._showLabels = stored;
       instance.notifyListeners();
@@ -58,7 +95,8 @@ class RemotePrefs extends ChangeNotifier {
     _showLabels = value;
     notifyListeners();
     try {
-      await (await _open())?.put(_labelsKey, value);
+      await _ensureOpen();
+      await _putOrFalse(_labelsKey, value);
     } catch (e) {
       ErrorReporting.debug('[RemotePrefs] could not save $_labelsKey ($e)');
     }
@@ -71,3 +109,4 @@ class RemotePrefs extends ChangeNotifier {
     notifyListeners();
   }
 }
+

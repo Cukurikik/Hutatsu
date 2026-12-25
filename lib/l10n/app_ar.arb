@@ -186,7 +186,6 @@
 	},
 	"activeSource": "المصدر النشط",
 	"streamingServices": "خدمات البث",
-	"streamingServicesSubtitle": "تصفّح ما تقدّمه كل خدمة في منطقتك",
 	"streamingServicesEmpty": "لا توجد خدمات مدرجة لهذا البلد",
 	"streamingServicesMetadataNote": "للتصفّح فقط — تظل العروض تُشغَّل عبر مصادرك",
 	"streamingRegion": "منطقة البث",
@@ -919,14 +918,10 @@
 	"longPressASourceToPinItToTheTop": "اضغط مطولًا على مصدر لتثبيته في الأعلى",
 	"searchSources": "ابحث في المصادر",
 	"newAniListList": "قائمة AniList جديدة",
-	"rewatchingFavourites": "إعادة المشاهدة، المفضلة، …",
 	"anilistCustomLists": "قوائم AniList المخصّصة",
 	"savedToYourAniListAccount": "حُفظ في حساب AniList الخاص بك",
-	"newList": "قائمة جديدة",
 	"createsItOnAniList": "ينشئها على AniList",
 	"yourTrackersDisagree": "متتبعاتك غير متفقة",
-	"wrongTitleChangeMatch": "عنوان خاطئ؟ غيّر المطابقة",
-	"searchTheCorrectTitle": "ابحث عن العنوان الصحيح…",
 	"noMatchesFound": "لم يُعثر على مطابقات",
 	"removeFromMyList": "إزالة من My List",
 	"details": "التفاصيل",
@@ -944,7 +939,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "لا يوجد متتبعات متصلة.\nوصّل واحدًا في الإعدادات ← الاتصالات.",
 	"syncAllAtOnce": "مزامنة الكل دفعة واحدة",
 	"addTracking": "إضافة تتبّع",
-	"addToYourList": "إضافة إلى قائمتك",
 	"removeFromList": "إزالة من القائمة",
 	"customLists": "قوائم مخصّصة",
 	"status2": "الحالة",
@@ -981,17 +975,6 @@
 			}
 		}
 	},
-	"episodeAirsIn": "الحلقة {episode} · {when}",
-	"@episodeAirsIn": {
-		"placeholders": {
-			"episode": {
-				"type": "int"
-			},
-			"when": {
-				"type": "String"
-			}
-		}
-	},
 	"duration": "المدة",
 	"score": "التقييم",
 	"popularity": "الشعبية",
@@ -1014,7 +997,6 @@
 	"navTabsOpensOn": "يُفتح عند بدء التشغيل",
 	"navTabsNotShown": "غير معروض",
 	"navTabsEveryTabOnBar": "كل علامات التبويب موجودة على الشريط.",
-	"searchMovesToHomeInZMode": "ينتقل البحث إلى أعلى الرئيسية في Z Mode.",
 	"navTabsHelp": "اسحب لإعادة الترتيب. تتّسع {minTabs}–{maxTabs} من علامات التبويب على الشريط، مع أخذ مبدّل الوضع المقعد الأوسط.\n\nالملف الشخصي مثبَّت لأنه المدخل الوحيد إلى الإعدادات — وإخفاؤه سيتركك دون طريق للعودة إلى هذه الشاشة. ويظهر جدول البث في وضع البث فقط؛ فليس هناك مواعيد بث تُعرض أثناء القراءة.",
 	"@navTabsHelp": {
 		"placeholders": {
@@ -1111,7 +1093,6 @@
 			}
 		}
 	},
-	"openInBrowserSubtitle": "اقرأ هذا الفصل على موقع المصدر نفسه",
 	"readingSettings": "إعدادات القراءة",
 	"markedAsRead": "وُضعت علامة «مقروء»",
 	"markedUnread": "أُزيلت علامة القراءة",
@@ -1876,14 +1857,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}، الإعدادات",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "أدخل الرمز الظاهر على تلفازك.",
 	"codeNotFoundExpired": "لم يُعثر على هذا الرمز — ربما انتهت صلاحيته.",
 	"alsoSendTrackers": "إرسال متتبعاتك أيضًا (AniList، MyAnimeList، Simkl)",
@@ -2007,17 +1980,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}، تحديث إلى v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "تحديث → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2093,95 +2055,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}، تحديث",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}، إلغاء التثبيت",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}، تثبيت",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}، الإعدادات",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}، إزالة",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}، {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}، {count} مثبَّتة",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}، التحقق من التحديثات",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}، إزالة المستودع",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}، تطبيق {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2771,7 +2644,6 @@
 	"closeConfirmAskLabel": "تأكيد قبل الخروج — اسأل قبل المغادرة",
 	"closeConfirmExitImmediatelyLabel": "إغلاق مباشر — اخرج فورًا",
 	"zMode": "Z Mode",
-	"zModeSubtitle": "تصفّح من AniList وTMDB، وشغّل من مصادرك",
 	"metadata": "البيانات الوصفية",
 	"metadataSubtitle": "الأغلفة والعناوين والأوصاف",
 	"animeMetadata": "بيانات الأنمي الوصفية",
@@ -2779,7 +2651,6 @@
 	"videoMetadata": "بيانات الأفلام والتلفاز الوصفية",
 	"videoMetadataSubtitle": "مصدر معلومات الأفلام والمسلسلات",
 	"malLoginForLists": "سجّل الدخول إلى MyAnimeList من المتتبعات لمزامنة قوائمك",
-	"zModeExperimental": "تجريبي",
 	"modeAnime": "أنمي",
 	"modeMovieTv": "فيلم/تلفاز",
 	"sourceLabel": "المصدر: {name}",
@@ -2793,7 +2664,6 @@
 	"wrongTitle": "عنوان خاطئ؟",
 	"noSourceHasThisYet": "لا يوجد مصدر يملك هذا بعد",
 	"checkedTopSources": "فحصنا أفضل مصادرك — ولم يكن أي منها يملكه",
-	"pickTheRightTitle": "اختر العنوان الصحيح",
 	"searchThisSource": "ابحث في هذا المصدر",
 	"matchSaved": "حُفظ. تمت المطابقة مع {name} الآن.",
 	"@matchSaved": {
@@ -2818,14 +2688,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"nothingOnSource": "لا شيء في {name}",
-	"@nothingOnSource": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -3340,14 +3202,6 @@
 	},
 	"echoFilteredCount": "{count} غير مدعومة (متعقب/أخرى/غير موسيقى)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} مخفية (مفتاح 18+ متوقف)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

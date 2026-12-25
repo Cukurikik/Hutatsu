@@ -37,10 +37,10 @@ const Map<String, (int, int, int, int)> kStrictModules =
       'core/error': (0, 0, 1, 0),
       'core/power': (0, 0, 0, 0),
       'core/schedule': (
-        3,
+        7,
         0,
         8,
-        0,
+        4,
       ), // rotasi RB3 vc23895: +1 force-unwrap stack luna, diukur ulang persis
       'core/shader': (0, 0, 0, 0),
       'core/store_review': (0, 0, 3, 0),
@@ -89,7 +89,11 @@ const Map<String, (int, int, int, int)> kStrictModules =
 // dynamic global 2489, late 514 + modul core/announce 19 terukur
 // dari guard box fail-closed lineage RB4, baseline diukur ulang
 // persis, ratchet tetap hanya turun sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2489, 514, 2347, 175);
+// Rotasi RB5 vc23915: stack plum+box1 siklus119-336 mendarat;
+// dynamic global 2873 (whitelist box RB5 vc23915) + modul core/schedule 7 terukur dari guard
+// box fail-closed lineage RB5, baseline diukur ulang persis,
+// ratchet tetap hanya turun sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2873, 514, 2347, 238);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

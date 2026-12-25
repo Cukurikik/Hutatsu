@@ -37,6 +37,71 @@ class ReadMarkSnapshot {
 /// Convention:
 ///  - manga: pos = page index, total = page count.
 ///  - novel: pos = scroll permille (0–1000), total = 1000.
+
+// Siklus128: box read_positions bisa sudah terbuka
+// Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain, atau
+// tipe asing (Box<String>/List/skalar) - Hive.box<Map> throw
+// HiveError dan abort ReadStore/PageMarkStore (pola
+// siklus118-127). Satu definisi bersama untuk dua store di
+// box yang sama: baca/tulis lewat tipe yang benar-benar
+// terbuka, nilai bukan Map dilewati; tipe asing/tutup
+// fail-closed (get null, containsKey false, put/delete
+/// no-op, box asing utuh).
+class ReadPositionsBox {
+  const ReadPositionsBox.unavailable()
+    : _get = null,
+      _containsKey = null,
+      _put = null,
+      _delete = null;
+
+  ReadPositionsBox.of(Box<dynamic> box)
+    : _get = ((dynamic k) => box.get(k)),
+      _containsKey = ((dynamic k) => box.containsKey(k)),
+      _put = ((dynamic k, Map v) => box.put(k, v)),
+      _delete = ((dynamic k) => box.delete(k));
+
+  static ReadPositionsBox open() {
+    if (!Hive.isBoxOpen(ReadStore.boxName)) {
+      return const ReadPositionsBox.unavailable();
+    }
+    for (final open in <ReadPositionsBox Function()>[
+      () => ReadPositionsBox.of(Hive.box<Map>(ReadStore.boxName)),
+      () => ReadPositionsBox.of(Hive.box<dynamic>(ReadStore.boxName)),
+      () => ReadPositionsBox.of(Hive.box<Object?>(ReadStore.boxName)),
+      () => ReadPositionsBox.of(Hive.box<Object>(ReadStore.boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return const ReadPositionsBox.unavailable();
+  }
+
+  final dynamic Function(dynamic)? _get;
+  final bool Function(dynamic)? _containsKey;
+  final Future<void> Function(dynamic, Map)? _put;
+  final Future<void> Function(dynamic)? _delete;
+
+  bool get available => _get != null;
+
+  Map? get(dynamic key) {
+    final v = _get?.call(key);
+    return v is Map ? v : null;
+  }
+
+  bool containsKey(dynamic key) => _containsKey?.call(key) ?? false;
+
+  Future<void> put(dynamic key, Map value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _delete?.call(key);
+  }
+}
+
 class ReadStore {
   ReadStore({String? Function()? currentProfileId})
     : _currentProfileId = currentProfileId;

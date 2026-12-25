@@ -88,7 +88,67 @@ class ReleaseSubscriptionStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely<dynamic>(boxName);
   }
 
-  Box<dynamic> get _box => Hive.box(boxName);
+  /// Adapter fail-closed: box yang terbuka dengan tipe asing atau
+  /// tertutup tidak boleh throw; baca jatuh ke null/kosong, tulis
+  /// zero-write. Whitelist dynamic/Object?/Object saja, tanpa
+  /// menyentuh box asing dan tanpa membuka box dari sini.
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  List<Object?> _valuesOrEmpty() {
+    if (!Hive.isBoxOpen(boxName)) return const [];
+    for (final open in <List<Object?> Function() Function()>[
+      () => () => Hive.box<dynamic>(boxName).values.toList(),
+      () => () => Hive.box<Object?>(boxName).values.toList(),
+      () => () => Hive.box<Object>(boxName).values.toList(),
+    ]) {
+      try {
+        return open()();
+      } catch (_) {}
+    }
+    return const [];
+  }
+
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        await open()(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   static String _key(
     String owner,
@@ -102,33 +162,32 @@ class ReleaseSubscriptionStore {
     String profileId,
     String sourceId,
     String url,
-  ) => Hive.isBoxOpen(boxName)
-      ? ReleaseSubscription.fromMap(
-          _box.get(_key(owner, profileId, sourceId, url)),
-        )
-      : null;
+  ) => ReleaseSubscription.fromMap(
+    _getOrNull(_key(owner, profileId, sourceId, url)),
+  );
 
   bool contains(String owner, String profileId, String sourceId, String url) =>
       get(owner, profileId, sourceId, url) != null;
 
-  Future<void> put(ReleaseSubscription sub) => _box.put(
-    _key(sub.owner, sub.profileId, sub.sourceId, sub.url),
-    sub.toMap(),
-  );
+  Future<void> put(ReleaseSubscription sub) async {
+    await _putOrFalse(
+      _key(sub.owner, sub.profileId, sub.sourceId, sub.url),
+      sub.toMap(),
+    );
+  }
 
   Future<void> remove(
     String owner,
     String profileId,
     String sourceId,
     String url,
-  ) => _box.delete(_key(owner, profileId, sourceId, url));
+  ) async {
+    await _deleteOrFalse(_key(owner, profileId, sourceId, url));
+  }
 
   /// Every opt-in belonging to exactly this account+profile.
-  List<ReleaseSubscription> allFor(String owner, String profileId) =>
-      !Hive.isBoxOpen(boxName)
-      ? const []
-      : [
-    for (final raw in _box.values)
+  List<ReleaseSubscription> allFor(String owner, String profileId) => [
+    for (final raw in _valuesOrEmpty())
       if (ReleaseSubscription.fromMap(raw) case final sub?
           when sub.owner == owner && sub.profileId == profileId)
         sub,

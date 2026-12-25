@@ -167,19 +167,49 @@ class EchoCrossfadeStore implements EchoCrossfadePersistence {
 
   static String keyFor(String identity) => '$keyPrefix$identity';
 
-  Box<dynamic>? get _boxOrNull =>
-      Hive.isBoxOpen(EchoLibraryStore.boxName)
-      ? Hive.box<dynamic>(EchoLibraryStore.boxName)
-      : null;
+  // Adapter whitelist: only dynamic/Object?/Object boxes are
+  // readable/writable. A foreign typed box (int/String/List)
+  // fails closed: reads default, writes are refused zero-write,
+  // the foreign box is never reopened/quarantined.
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return null;
+    for (final get in <Object? Function()>[
+      () => Hive.box<dynamic>(EchoLibraryStore.boxName).get(key),
+      () => Hive.box<Object?>(EchoLibraryStore.boxName).get(key),
+      () => Hive.box<Object>(EchoLibraryStore.boxName).get(key),
+    ]) {
+      try {
+        return get();
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return false;
+    for (final put in <Future<void> Function()>[
+      () => Hive.box<dynamic>(EchoLibraryStore.boxName).put(key, value),
+      () => Hive.box<Object?>(EchoLibraryStore.boxName).put(key, value),
+      () => Hive.box<Object>(EchoLibraryStore.boxName).put(key, value),
+    ]) {
+      try {
+        await put();
+        return true;
+      } catch (_) {
+        continue;
+      }
+    }
+    return false;
+  }
 
   @override
   int read() {
     if (incognitoOn) return 0;
     final current = identity;
     if (current == null) return 0;
-    final box = _boxOrNull;
-    if (box == null) return 0;
-    return echoSanitizeCrossfadeSeconds(box.get(keyFor(current)));
+    return echoSanitizeCrossfadeSeconds(_getOrNull(keyFor(current)));
   }
 
   @override
@@ -191,17 +221,14 @@ class EchoCrossfadeStore implements EchoCrossfadePersistence {
     // an incognito flip between the tap and the write must
     // not land the choice under the new context.
     if (incognitoOn || identity != this.identity) return false;
-    var box = _boxOrNull;
-    if (box == null) {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) {
       await openBoxSafely<dynamic>(EchoLibraryStore.boxName);
       if (incognitoOn || identity != this.identity) return false;
-      box = _boxOrNull;
-      if (box == null) return false;
     }
-    await box.put(
+    return _putOrFalse(
       keyFor(identity),
       echoSanitizeCrossfadeSeconds(seconds),
     );
-    return true;
   }
 }
+

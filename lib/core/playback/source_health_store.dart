@@ -177,18 +177,13 @@ class SourceHealthStore extends ChangeNotifier {
   /// Null when the box is closed or already open with a foreign type;
   /// callers fail closed (unknown = healthy, writes inert) instead of
   /// crashing search ordering with a HiveError.
-  Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _box {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   /// The current record for [id], or null if the source was never checked.
   SourceHealthRecord? recordOf(EntityId id) =>
-      SourceHealthRecord.fromMap(_box?.get(id));
+      SourceHealthRecord.fromMap(_getOrNull(id));
 
   /// The last-known status for [id]. Unknown → [SourceHealth.ok] (treat as
   /// healthy when unsure). A stale "dead" mark (past [recheckWindow]) also reads
@@ -224,8 +219,7 @@ class SourceHealthStore extends ChangeNotifier {
   /// Mapping: ok/empty → ok (empty is NOT a strike); slow → slow; timeout →
   /// dead("timeout"); blocked → dead("blocked"); error → dead("error").
   Future<void> record(EntityId id, SourceOutcome outcome, {int? responseMs}) async {
-    final box = _box;
-    if (box == null) return;
+    if (!Hive.isBoxOpen(boxName)) await init();
     // Only a hard error is "dead" (and thus skippable in search). slow / timeout
     // (just slow — e.g. Stremio's addon search) / Cloudflare-blocked / empty all
     // mean the source is ALIVE, so they read as ok.
@@ -249,7 +243,7 @@ class SourceHealthStore extends ChangeNotifier {
       SourceOutcome.ok || SourceOutcome.empty || SourceOutcome.slow => true,
       _ => false,
     };
-    await box.put(
+    final written = await _putOrFalse(
       id,
       SourceHealthRecord(
         status: status,
@@ -262,7 +256,7 @@ class SourceHealthStore extends ChangeNotifier {
             : recordOf(id)?.lastSuccessAtMs,
       ).toMap(),
     );
-    notifyListeners();
+    if (written) notifyListeners();
   }
 
   // ── Playback health ────────────────────────────────────────────────────────
@@ -309,22 +303,20 @@ class SourceHealthStore extends ChangeNotifier {
     if (box == null) return;
     final key = _playKey(id);
     if (ok) {
-      if (box.get(key) == null) return;
-      await box.delete(key);
-      notifyListeners();
+      if (_getOrNull(key) == null) return;
+      if (await _deleteOrFalse(key)) notifyListeners();
       return;
     }
     final now = _clock.now().millisecondsSinceEpoch;
     final cutoff = now - playbackWindow.inMilliseconds;
     final titles = _playbackEvidence(box.get(key), cutoff, now);
     titles[titleKey] = now;
-    await box.put(key, titles);
-    notifyListeners();
+    if (await _putOrFalse(key, titles)) notifyListeners();
   }
 
   /// Distinct titles that failed to produce a playable link recently.
   int playbackFailures(EntityId id) {
-    final raw = _box?.get(_playKey(id));
+    final raw = _getOrNull(_playKey(id));
     if (raw is! Map) return 0;
     final cutoff =
         _clock.now().millisecondsSinceEpoch - playbackWindow.inMilliseconds;
@@ -370,8 +362,7 @@ class SourceHealthStore extends ChangeNotifier {
   /// Forgets playback evidence for [id] — after a reinstall, or when the user
   /// decides to keep the source anyway.
   Future<void> clearPlayback(EntityId id) async {
-    await _box?.delete(_playKey(id));
-    notifyListeners();
+    if (await _deleteOrFalse(_playKey(id))) notifyListeners();
   }
 
   /// Drops the SEARCH record for [id] so it's treated as healthy/unknown again.
@@ -382,7 +373,33 @@ class SourceHealthStore extends ChangeNotifier {
   /// quietly reset the evidence for anyone who ever hits retry, and the
   /// playback signal would never accumulate. [clearPlayback] is the other half.
   Future<void> clear(EntityId id) async {
-    await _box?.delete(id);
-    notifyListeners();
+    if (await _deleteOrFalse(id)) notifyListeners();
   }
+  // Siklus200: box source_health bisa sudah terbuka jalur
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain, atau
+  // tipe asing (Box<int>/Box<bool>) - Hive.box polos throw
+  // HiveError dan bocor lewat read/write/delete. Baca/tulis/hapus
+  // lewat tipe benar-benar; tipe asing fail-closed (default,
+  // tulis ditolak zero-write box asing utuh tanpa
+  // reopen/quarantine, tanpa notify), tertutup dibuka lagi
+  // seperti semula lewat init/openBoxSafely.
+  Object? _getOrNull(String key) =>
+      WhitelistedBox.openOrNull(boxName)?.get(key);
+
+  Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) await init();
+    final box = WhitelistedBox.openOrNull(boxName);
+    if (box == null) return false;
+    await box.put(key, value);
+    return true;
+  }
+
+  Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) await init();
+    final box = WhitelistedBox.openOrNull(boxName);
+    if (box == null) return false;
+    await box.delete(key);
+    return true;
+  }
+
 }

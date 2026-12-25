@@ -1083,12 +1083,6 @@ abstract class AppLocalizations {
   /// **'Streaming Services'**
   String get streamingServices;
 
-  /// No description provided for @streamingServicesSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse what each service carries where you are'**
-  String get streamingServicesSubtitle;
-
   /// No description provided for @streamingServicesEmpty.
   ///
   /// In en, this message translates to:
@@ -2091,18 +2085,6 @@ abstract class AppLocalizations {
   /// **'Orientation lock'**
   String get orientationLock;
 
-  /// No description provided for @openEpisodesIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Open episodes in'**
-  String get openEpisodesIn;
-
-  /// No description provided for @openingLayoutWatchPage.
-  ///
-  /// In en, this message translates to:
-  /// **'Watch page'**
-  String get openingLayoutWatchPage;
-
   /// No description provided for @openingLayoutFullscreen.
   ///
   /// In en, this message translates to:
@@ -2114,18 +2096,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server'**
   String get watchServer;
-
-  /// No description provided for @watchUpNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Up next'**
-  String get watchUpNext;
-
-  /// No description provided for @watchAllEpisodes.
-  ///
-  /// In en, this message translates to:
-  /// **'All episodes ({count})'**
-  String watchAllEpisodes(int count);
 
   /// No description provided for @watchComments.
   ///
@@ -5356,12 +5326,6 @@ abstract class AppLocalizations {
   /// **'New AniList list'**
   String get newAniListList;
 
-  /// No description provided for @rewatchingFavourites.
-  ///
-  /// In en, this message translates to:
-  /// **'Rewatching, Favourites, …'**
-  String get rewatchingFavourites;
-
   /// No description provided for @anilistCustomLists.
   ///
   /// In en, this message translates to:
@@ -5374,12 +5338,6 @@ abstract class AppLocalizations {
   /// **'Saved to your AniList account'**
   String get savedToYourAniListAccount;
 
-  /// No description provided for @newList.
-  ///
-  /// In en, this message translates to:
-  /// **'New list'**
-  String get newList;
-
   /// No description provided for @createsItOnAniList.
   ///
   /// In en, this message translates to:
@@ -5391,18 +5349,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your trackers disagree'**
   String get yourTrackersDisagree;
-
-  /// No description provided for @wrongTitleChangeMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Wrong title?  Change match'**
-  String get wrongTitleChangeMatch;
-
-  /// No description provided for @searchTheCorrectTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Search the correct title…'**
-  String get searchTheCorrectTitle;
 
   /// No description provided for @noMatchesFound.
   ///
@@ -5524,12 +5470,6 @@ abstract class AppLocalizations {
   /// **'Add tracking'**
   String get addTracking;
 
-  /// No description provided for @addToYourList.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to your list'**
-  String get addToYourList;
-
   /// No description provided for @removeFromList.
   ///
   /// In en, this message translates to:
@@ -5632,12 +5572,6 @@ abstract class AppLocalizations {
   /// **'On the bar · {count}/{max}'**
   String navTabsOnBar(int count, int max);
 
-  /// No description provided for @episodeAirsIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Ep {episode} · in {when}'**
-  String episodeAirsIn(int episode, String when);
-
   /// No description provided for @duration.
   ///
   /// In en, this message translates to:
@@ -5733,12 +5667,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every tab is on the bar.'**
   String get navTabsEveryTabOnBar;
-
-  /// No description provided for @searchMovesToHomeInZMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Search moves to the top of Home in Z Mode.'**
-  String get searchMovesToHomeInZMode;
 
   /// No description provided for @navTabsHelp.
   ///
@@ -5937,12 +5865,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Marked {count} episodes as watched'**
   String markedEpisodesAsWatched(int count);
-
-  /// No description provided for @openInBrowserSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Read this chapter on the source\'s own site'**
-  String get openInBrowserSubtitle;
 
   /// No description provided for @readingSettings.
   ///
@@ -7468,12 +7390,6 @@ abstract class AppLocalizations {
   /// **'Active source: {name}'**
   String activeSourceColon(String name);
 
-  /// No description provided for @settingsSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, settings'**
-  String settingsSemantic(String name);
-
   /// No description provided for @enterTheCodeShownOnTV.
   ///
   /// In en, this message translates to:
@@ -7665,12 +7581,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {name}?'**
   String removeNameQuestion(String name);
-
-  /// No description provided for @updateNameToVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, update to v{version}'**
-  String updateNameToVersion(String name, String version);
 
   /// No description provided for @updateArrowVersion.
   ///
@@ -7875,66 +7785,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} sources'**
   String sourcesCount(int count);
-
-  /// No description provided for @sourceUpdateSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, update'**
-  String sourceUpdateSemantic(String name);
-
-  /// No description provided for @sourceUninstallSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, uninstall'**
-  String sourceUninstallSemantic(String name);
-
-  /// No description provided for @sourceInstallSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, install'**
-  String sourceInstallSemantic(String name);
-
-  /// No description provided for @sourceSettingsSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, settings'**
-  String sourceSettingsSemantic(String name);
-
-  /// No description provided for @sourceRemoveSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, remove'**
-  String sourceRemoveSemantic(String name);
-
-  /// No description provided for @sourceEnabledSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, {state}'**
-  String sourceEnabledSemantic(String name, String state);
-
-  /// No description provided for @titleInstalledCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, {count} installed'**
-  String titleInstalledCount(String title, int count);
-
-  /// No description provided for @titleCheckUpdatesSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, check updates'**
-  String titleCheckUpdatesSemantic(String title);
-
-  /// No description provided for @titleRemoveRepoSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, remove repo'**
-  String titleRemoveRepoSemantic(String title);
-
-  /// No description provided for @titleApplyUpdatesSemantic.
-  ///
-  /// In en, this message translates to:
-  /// **'{title}, apply {what}'**
-  String titleApplyUpdatesSemantic(String title, String what);
 
   /// No description provided for @oneUpdate.
   ///
@@ -9016,12 +8866,6 @@ abstract class AppLocalizations {
   /// **'Z Mode'**
   String get zMode;
 
-  /// No description provided for @zModeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Browse from AniList and TMDB, play from your sources'**
-  String get zModeSubtitle;
-
   /// No description provided for @metadata.
   ///
   /// In en, this message translates to:
@@ -9064,12 +8908,6 @@ abstract class AppLocalizations {
   /// **'Log in to MyAnimeList in Trackers to sync your lists'**
   String get malLoginForLists;
 
-  /// No description provided for @zModeExperimental.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental'**
-  String get zModeExperimental;
-
   /// No description provided for @modeAnime.
   ///
   /// In en, this message translates to:
@@ -9106,12 +8944,6 @@ abstract class AppLocalizations {
   /// **'Checked your top sources — none had this'**
   String get checkedTopSources;
 
-  /// No description provided for @pickTheRightTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the right title'**
-  String get pickTheRightTitle;
-
   /// No description provided for @searchThisSource.
   ///
   /// In en, this message translates to:
@@ -9147,12 +8979,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 result} other{{count} results}}'**
   String matchResultCount(int count);
-
-  /// No description provided for @nothingOnSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing on {name}'**
-  String nothingOnSource(String name);
 
   /// No description provided for @sourceMayNotCarryIt.
   ///
@@ -9754,18 +9580,6 @@ abstract class AppLocalizations {
   /// **'Show translations'**
   String get mangaTranslationShowTranslations;
 
-  /// No description provided for @androidPlayerCache.
-  ///
-  /// In en, this message translates to:
-  /// **'Android player cache'**
-  String get androidPlayerCache;
-
-  /// No description provided for @androidPlayerCacheSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional memory and storage caching'**
-  String get androidPlayerCacheSummary;
-
   /// No description provided for @androidPlayerCacheNote.
   ///
   /// In en, this message translates to:
@@ -10221,18 +10035,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download'**
   String get ttsDownload;
-
-  /// No description provided for @ttsNames.
-  ///
-  /// In en, this message translates to:
-  /// **'Names'**
-  String get ttsNames;
-
-  /// No description provided for @ttsReader.
-  ///
-  /// In en, this message translates to:
-  /// **'Reader'**
-  String get ttsReader;
 
   /// No description provided for @ttsUnpacking.
   ///
@@ -12102,12 +11904,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} not supported (tracker/misc/non-music)'**
   String echoFilteredCount(int count);
-
-  /// No description provided for @echoHiddenNsfwCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} hidden (18+ toggle off)'**
-  String echoHiddenNsfwCount(int count);
 
   /// No description provided for @echoAndroidOnly.
   ///

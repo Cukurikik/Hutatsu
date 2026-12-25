@@ -30,9 +30,60 @@ class HomeCataloguePrefs {
   /// reloads the rows it should actually be showing.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
+
+  /// Adapter baca fail-closed: box bersama `app_prefs` yang terbuka
+  /// dengan tipe asing (mis. `Box<List>`) atau tertutup tidak boleh throw
+  /// dan membatalkan Home; baca jatuh ke metadata/null. Whitelist
+  /// dynamic/Object?/Object saja, tanpa menyentuh box asing dan tanpa
+  /// membuka box bersama dari sini (dibuka saat boot).
+  static Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write).
+  static Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  static Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        await open()(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   static String _savedKind() {
-    if (!Hive.isBoxOpen(boxName)) return 'metadata';
-    final value = Hive.box(boxName).get(_modeKey);
+    final value = _getOrNull(_modeKey);
     return value is String && value.isNotEmpty ? value : 'metadata';
   }
 
@@ -71,18 +122,15 @@ class HomeCataloguePrefs {
   /// Stremio stays selected even if the previous content mode was reading.
   /// Per-mode source choices remain saved for when source catalogue is selected.
   static String? sourceIdFor(ContentMode mode) {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    final box = Hive.box(boxName);
     if (stremioSelected) return 'stremio';
-    final id = box.get(_keyFor(mode));
+    final id = _getOrNull(_keyFor(mode));
     if (id is String && id.isNotEmpty) return id;
     return sourceId;
   }
 
   /// Legacy single slot: pre-split installs only. New code uses [sourceIdFor].
   static SourceId? get sourceId {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    final id = Hive.box(boxName).get(_sourceIdKey);
+    final id = _getOrNull(_sourceIdKey);
     return SourceId.fromNullable(id is String && id.isNotEmpty ? id : null);
   }
 
@@ -90,43 +138,40 @@ class HomeCataloguePrefs {
     ContentMode mode,
     HomeCatalogueKind kind,
   ) async {
-    if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_modeKey, kind.name);
-    _changed();
+    if (await _putOrFalse(_modeKey, kind.name)) _changed();
   }
 
   static Future<void> setSourceSelected(bool selected) async {
-    if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_modeKey, selected ? 'source' : 'metadata');
-    _changed();
+    if (await _putOrFalse(_modeKey, selected ? 'source' : 'metadata')) {
+      _changed();
+    }
   }
 
   static Future<void> setSourceIdFor(ContentMode mode, EntityId id) async {
-    if (!Hive.isBoxOpen(boxName) || id.isEmpty) return;
+    if (id.isEmpty) return;
     if (id == 'stremio') {
-      await Hive.box(boxName).put(_modeKey, 'stremio');
-      _changed();
+      if (await _putOrFalse(_modeKey, 'stremio')) _changed();
       return;
     }
-    await _putSourceId(mode, id);
+    if (!await _putSourceId(mode, id)) return;
     if (stremioSelected) {
-      await Hive.box(boxName).put(_modeKey, 'source');
+      await _putOrFalse(_modeKey, 'source');
     }
     _changed();
   }
 
   /// Legacy single-slot write (pre-split installs). Prefer [setSourceIdFor].
   static Future<void> setSourceId(EntityId id) async {
-    if (!Hive.isBoxOpen(boxName) || id.isEmpty) return;
-    await Hive.box(boxName).put(_sourceIdKey, id);
+    if (id.isEmpty) return;
+    await _putOrFalse(_sourceIdKey, id);
   }
 
-  static Future<void> _putSourceId(ContentMode mode, EntityId id) async {
-    final box = Hive.box(boxName);
-    await box.put(_keyFor(mode), id);
+  static Future<bool> _putSourceId(ContentMode mode, EntityId id) async {
+    if (!await _putOrFalse(_keyFor(mode), id)) return false;
     // The split supersedes the shared slot; drop it so a stale value can
     // never shadow a per-mode pick again.
-    await box.delete(_sourceIdKey);
+    await _deleteOrFalse(_sourceIdKey);
+    return true;
   }
 
   static void _changed() {
@@ -134,3 +179,4 @@ class HomeCataloguePrefs {
     revision.value++;
   }
 }
+

@@ -35,8 +35,28 @@ class DataSaverPrefs {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Siklus159: box bisa sudah terbuka Box<dynamic>/
+  // Box<Object?>/Box<Object> oleh jalur lain, atau tipe
+  // asing (Box<String>/skalar) - Hive.box polos throw
+  // HiveError dan abort baca/tulis data saver. Baca/tulis
+  // lewat tipe yang benar-benar terbuka; tipe asing/
+  // tertutup fail-closed (enabled OFF, setEnabled no-op
+  // tanpa bump revision, box asing utuh zero-write).
+  static _DataSaverBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_DataSaverBox Function()>[
+      () => _DataSaverBox.of(Hive.box<dynamic>(boxName)),
+      () => _DataSaverBox.of(Hive.box<Object?>(boxName)),
+      () => _DataSaverBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   /// Junk or missing storage reads OFF: Data Saver is opt-in, and a
   /// corrupt value must not silently degrade every stream.
@@ -93,4 +113,16 @@ class DataSaverPrefs {
       _ => size,
     };
   }
+}
+
+class _DataSaverBox {
+  _DataSaverBox.of(Box<dynamic> box)
+    : _get = ((dynamic k) => box.get(k)),
+      _put = ((dynamic k, Object v) => box.put(k, v));
+
+  final dynamic Function(dynamic) _get;
+  final Future<void> Function(dynamic, Object) _put;
+
+  dynamic get(dynamic key) => _get(key);
+  Future<void> put(dynamic key, Object value) => _put(key, value);
 }

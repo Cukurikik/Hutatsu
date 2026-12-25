@@ -897,14 +897,10 @@
 	"longPressASourceToPinItToTheTop": "Quelle gedrückt halten, um sie oben anzuheften",
 	"searchSources": "Quellen suchen",
 	"newAniListList": "Neue AniList-Liste",
-	"rewatchingFavourites": "Erneut ansehen, Favoriten, …",
 	"anilistCustomLists": "AniList-eigene Listen",
 	"savedToYourAniListAccount": "Auf deinem AniList-Konto gespeichert",
-	"newList": "Neue Liste",
 	"createsItOnAniList": "Erstellt sie auf AniList",
 	"yourTrackersDisagree": "Deine Tracker sind uneins",
-	"wrongTitleChangeMatch": "Falscher Titel?  Treffer ändern",
-	"searchTheCorrectTitle": "Richtigen Titel suchen…",
 	"noMatchesFound": "Keine Treffer",
 	"removeFromMyList": "Aus Meine Liste entfernen",
 	"details": "Einzelheiten",
@@ -921,7 +917,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "Keine Tracker verbunden.\\nEinen in Einstellungen → Verbindungen verbinden.",
 	"syncAllAtOnce": "Alles auf einmal syncen",
 	"addTracking": "Tracking hinzufügen",
-	"addToYourList": "Zu deiner Liste",
 	"removeFromList": "Von der Liste entfernen",
 	"customLists": "Eigene Listen",
 	"status2": "Status",
@@ -1807,14 +1802,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, Einstellungen",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Geben Sie den auf Ihrem Fernseher angezeigten Code ein.",
 	"codeNotFoundExpired": "Dieser Code wurde nicht gefunden – er ist möglicherweise abgelaufen.",
 	"alsoSendTrackers": "Senden Sie bitte auch Ihre Tracker (AniList, MyAnimeList, Simkl).",
@@ -1938,17 +1925,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, Aktualisierung auf v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Update → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2024,95 +2000,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, Aktualisierung",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, Deinstallieren",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, installieren",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, Einstellungen",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, entfernen",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} installiert",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, Aktualisierungen prüfen",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, Repository entfernen",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, wende {what}an",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2449,8 +2336,6 @@
 	"removeDownloadTooltip": "Entfernen",
 	"positionLabel": "Position",
 	"relativeTomorrow": "Morgen",
-	"weekView": "Woche",
-	"monthView": "Monat",
 	"scheduleSlotMorning": "Morgen",
 	"scheduleSlotAfternoon": "Nachmittag",
 	"scheduleSlotEvening": "Abend",
@@ -3133,14 +3018,6 @@
 	},
 	"echoFilteredCount": "{count} nicht unterstützt (Tracker/Sonstiges/Nicht-Musik)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} ausgeblendet (18+-Schalter aus)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

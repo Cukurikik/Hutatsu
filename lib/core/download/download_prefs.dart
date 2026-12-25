@@ -22,6 +22,8 @@ String downloadDestinationLabel({
 }) =>
     keepPrivate ? 'Private (app storage)' : (locationLabel ?? publicFallback);
 
+
+
 /// Persists the user's chosen download folder (a SAF tree URI) for MP4
 /// downloads. Null = the default Downloads/Hutatsu location.
 class DownloadPrefs {
@@ -347,3 +349,4 @@ class DownloadPrefs {
     await box.put(_smartKey('deleteFinished'), value.deleteFinished);
   }
 }
+

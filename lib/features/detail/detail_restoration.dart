@@ -190,8 +190,27 @@ class DetailRestorationStore {
     }
   }
 
-  Box<Map>? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box<Map>(boxName) : null;
+  // Siklus242: box bisa terbuka Map/dynamic/Object?/Object oleh
+  // jalur lain; Hive.box<Map> polos throw dan catch-all di bawah
+  // membuat snapshot tak terbaca + write/clear hilang senyap.
+  // Whitelist tipe yang benar-benar terbuka; asing/tertutup =
+  // null inert zero-write, box asing utuh tanpa reopen.
+  _DetailBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_DetailBox Function()>[
+      () => _DetailBox.of(Hive.box<Map>(boxName)),
+      () => _DetailBox.of(Hive.box<dynamic>(boxName)),
+      () => _DetailBox.of(Hive.box<Object?>(boxName)),
+      () => _DetailBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   String _key(String? profileId, SourceId sourceId, WebUrl url) =>
       hiveKey('${profileId ?? ''}::$sourceId::$url');
@@ -242,12 +261,12 @@ class DetailRestorationStore {
   /// Drops expired entries, then oldest-first until the cap
   /// holds. Bounded by the cap itself: the scan only runs the
   /// sort when the box is already over it.
-  Future<void> _prune(Box<Map> box, int nowMs) async {
+  Future<void> _prune(_DetailBox box, int nowMs) async {
     if (box.length <= kDetailRestorationMaxEntries) return;
     final stamped = <(Object, int)>[];
     for (final key in box.keys) {
       final raw = box.get(key);
-      final at = raw?['updated_at_ms'];
+      final at = raw is Map ? raw['updated_at_ms'] : null;
       stamped.add((key, at is num ? at.toInt() : 0));
     }
     stamped.sort((a, b) => a.$2.compareTo(b.$2));
@@ -264,3 +283,29 @@ class DetailRestorationStore {
   }
 }
 
+
+/// Fail-closed adapter over an already-open Hive box whose
+/// Map/dynamic/Object?/Object shape is whitelisted by the
+/// caller (siklus242, cermin _MyListBox).
+class _DetailBox {
+  _DetailBox(this._raw);
+  final Box _raw;
+  static _DetailBox of<E>(Box<E> box) => _DetailBox(box);
+  dynamic Function(dynamic) get _get => _raw.get;
+  Future<void> Function(dynamic, Map) get _put =>
+      (k, v) => _raw.put(k, v);
+  Future<void> Function(dynamic) get _delete => _raw.delete;
+  Iterable<dynamic> Function() get _keys => () => _raw.keys;
+  int Function() get _length => () => _raw.length;
+
+
+  Map? get(dynamic key) {
+    final v = _get(key);
+    return v is Map ? v : null;
+  }
+
+  Future<void> put(dynamic key, Map value) => _put(key, value);
+  Future<void> delete(dynamic key) => _delete(key);
+  Iterable<dynamic> get keys => _keys();
+  int get length => _length();
+}

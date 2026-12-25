@@ -11,7 +11,6 @@ import 'package:hive/hive.dart';
 import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/state/active_source_cubit.dart';
-import '../../core/hive/safe_box.dart' show putDurably;
 import '../../core/theme/app_colors.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
@@ -21,13 +20,40 @@ import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// First-run flag, stored in the shared 'app_prefs' Hive box (opened during
 /// [initDependencies]). True once the user has completed onboarding.
+/// Siklus231: app_prefs bisa terbuka dynamic/Object?/Object jalur lain
+/// atau tipe asing (String/int); Hive.box polos throw saat boot/shell.
+/// Whitelist tiga tipe sah; asing/tertutup fail-closed inert zero-write,
+/// box asing utuh tanpa reopen.
+class _OnboardedBox {
+  _OnboardedBox(this.get, this.put);
+  static _OnboardedBox of<E>(Box<E> box) => _OnboardedBox(
+        (key) => box.get(key as E),
+        (key, value) => box.put(key as E, value as E),
+      );
+  final Object? Function(String key) get;
+  final Future<void> Function(String key, Object? value) put;
+}
+
+_OnboardedBox? _onboardedBox() {
+  if (!Hive.isBoxOpen(ActiveSourceCubit.boxName)) return null;
+  for (final open in <_OnboardedBox Function()>[
+    () => _OnboardedBox.of(Hive.box<dynamic>(ActiveSourceCubit.boxName)),
+    () => _OnboardedBox.of(Hive.box<Object?>(ActiveSourceCubit.boxName)),
+    () => _OnboardedBox.of(Hive.box<Object>(ActiveSourceCubit.boxName)),
+  ]) {
+    try {
+      return open();
+    } on HiveError {
+      continue;
+    }
+  }
+  return null;
+}
+
 bool isOnboarded() {
-  if (!Hive.isBoxOpen(ActiveSourceCubit.boxName)) return false;
   // R3: a pref stored under the wrong type is "not onboarded", not a
   // boot crash from a cast in _run / shell build.
-  final value = Hive.box(
-    ActiveSourceCubit.boxName,
-  ).get('onboarded', defaultValue: false);
+  final value = _onboardedBox()?.get('onboarded');
   return value is bool && value;
 }
 
@@ -40,14 +66,26 @@ bool isOnboarded() {
 const Duration kOnboardingPersistTimeout = Duration(seconds: 2);
 
 Future<void> _markOnboarded() async {
-  // Durable (put + flush) so a phone stop cannot lose the flag,
-  // still bounded so broken storage cannot trap Skip.
-  await putDurably(
-    Hive.box(ActiveSourceCubit.boxName),
-    'onboarded',
-    true,
-  ).timeout(kOnboardingPersistTimeout);
+  // Siklus236: only a box already open as dynamic/Object?/Object
+  // is written (whitelist, same as the isOnboarded read side);
+  // a foreign-typed or closed box is left untouched instead of
+  // throwing into _complete. Still bounded so broken storage
+  // cannot trap Skip.
+  if (!Hive.isBoxOpen(ActiveSourceCubit.boxName)) return;
+  for (final open in <Future<void> Function(String, Object) Function()>[
+    () => Hive.box<dynamic>(ActiveSourceCubit.boxName).put,
+    () => Hive.box<Object?>(ActiveSourceCubit.boxName).put,
+    () => Hive.box<Object>(ActiveSourceCubit.boxName).put,
+  ]) {
+    try {
+      await open()('onboarded', true).timeout(kOnboardingPersistTimeout);
+      return;
+    } catch (_) {}
+  }
 }
+
+@visibleForTesting
+Future<void> markOnboardedForTest() => _markOnboarded();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Splash — shown while initDependencies() runs.

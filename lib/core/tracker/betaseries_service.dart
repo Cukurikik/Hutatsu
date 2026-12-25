@@ -1729,3 +1729,4 @@ class BetaSeriesService extends ChangeNotifier implements Tracker {
     super.dispose();
   }
 }
+

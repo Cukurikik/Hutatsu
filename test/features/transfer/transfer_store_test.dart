@@ -252,4 +252,62 @@ void main() {
     await TransferHiveStore().commitPlan(plan);
     expect(Hive.box<Map>('my_list').length, 3);
   });
+  group('pin217 box tipe asing fail-closed', () {
+    late Directory dir217;
+
+    setUp(() async {
+      await Hive.close();
+      dir217 = await Directory.systemTemp.createTemp('pin217box1');
+      Hive.init(dir217.path);
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      if (dir217.existsSync()) dir217.deleteSync(recursive: true);
+    });
+
+    TransferSnapshot snap217() => TransferHiveStore().snapshot(
+          profile: const {'id': 'default', 'name': 'Home'},
+          profiles: const [
+            {'id': 'default', 'name': 'Home'},
+          ],
+          profilesKey: 'profiles:local',
+        );
+
+    test('pin217 box Object? sah terbaca snapshot gate profil utuh',
+        () async {
+      final box = await Hive.openBox<Object?>('my_list');
+      await box.put('s::1', {'sourceId': 's', 'id': '1', 'title': 'Mine'});
+      await box.put('p:other::s::2', {
+        'sourceId': 's',
+        'id': '2',
+        'title': 'Other profile',
+      });
+      await box.put('s::3', 'mistyped-row');
+      final snap = snap217();
+      expect(snap.myList.length, 1);
+      expect(snap.myList.single['title'], 'Mine');
+    });
+
+    test('pin217 box Object sah terbaca snapshot', () async {
+      final box = await Hive.openBox<Object>('my_list');
+      await box.put('s::1', {'sourceId': 's', 'id': '1', 'title': 'Mine'});
+      expect(snap217().myList.length, 1);
+    });
+
+    test('pin217 box asing int snapshot kosong zero-write utuh', () async {
+      final box = await Hive.openBox<int>('my_list');
+      await box.put('sentinel', 7);
+      expect(snap217().myList, isEmpty);
+      expect(box.get('sentinel'), 7);
+      expect(box.length, 1);
+    });
+
+    test('pin217 journal Object? alreadyApplied tidak abort', () async {
+      final journal = await Hive.openBox<Object?>('transfer_journal');
+      await journal.put('applied:abc', true);
+      expect(await TransferHiveStore().alreadyApplied('abc'), isTrue);
+      expect(await TransferHiveStore().alreadyApplied('xyz'), isFalse);
+    });
+  });
 }

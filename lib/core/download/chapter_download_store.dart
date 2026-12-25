@@ -197,7 +197,7 @@ class ChapterDownloadStore {
     final box = _openBoxOrNull;
     if (box == null) return false;
     try {
-      await box.put(d.id, d.toJson());
+      if (!await box.put(d.id, d.toJson())) return false;
     } on HiveError {
       if (!Hive.isBoxOpen(boxName)) return false;
       rethrow;
@@ -217,7 +217,9 @@ class ChapterDownloadStore {
     final box = _openBoxOrNull;
     if (box == null) return false;
     try {
-      await box.putAll({for (final d in ds) d.id: d.toJson()});
+      if (!await box.putAll({for (final d in ds) d.id: d.toJson()})) {
+        return false;
+      }
     } on HiveError {
       if (!Hive.isBoxOpen(boxName)) return false;
       rethrow;
@@ -266,7 +268,7 @@ class ChapterDownloadStore {
     if (box == null) return false;
     final d = get(id);
     try {
-      await box.delete(id);
+      if (!await box.delete(id)) return false;
     } on HiveError {
       if (!Hive.isBoxOpen(boxName)) return false;
       rethrow;
@@ -539,9 +541,30 @@ class _ChapterBox {
 
   Object? get(Object key) => _box.get(key);
 
-  Future<void> put(Object key, Map value) => _box.put(key, value);
+  Future<bool> put(Object key, Map value) async {
+    try {
+      await _box.put(key, value);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
-  Future<void> putAll(Map<dynamic, Map> entries) => _box.putAll(entries);
+  Future<bool> putAll(Map<dynamic, Map> entries) async {
+    try {
+      await _box.putAll(entries);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
-  Future<void> delete(Object key) => _box.delete(key);
+  Future<bool> delete(Object key) async {
+    try {
+      await _box.delete(key);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }

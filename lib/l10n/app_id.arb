@@ -245,7 +245,6 @@
 	},
 	"activeSource": "Sumber aktif",
 	"streamingServices": "Layanan Streaming",
-	"streamingServicesSubtitle": "Jelajahi apa saja yang tersedia di tiap layanan di tempatmu",
 	"streamingServicesEmpty": "Tidak ada layanan untuk negara ini",
 	"streamingServicesMetadataNote": "Hanya menjelajah — judul tetap diputar dari sumbermu",
 	"streamingRegion": "Wilayah streaming",
@@ -985,14 +984,10 @@
 	"longPressASourceToPinItToTheTop": "Tekan lama sumber untuk menyematkannya di atas",
 	"searchSources": "Cari sumber",
 	"newAniListList": "Daftar AniList baru",
-	"rewatchingFavourites": "Menonton Ulang, Favorit, …",
 	"anilistCustomLists": "Daftar kustom AniList",
 	"savedToYourAniListAccount": "Disimpan ke akun AniList-mu",
-	"newList": "Daftar baru",
 	"createsItOnAniList": "Membuatnya di AniList",
 	"yourTrackersDisagree": "Pelacakmu tidak cocok",
-	"wrongTitleChangeMatch": "Judul salah? Ubah pencocokan",
-	"searchTheCorrectTitle": "Cari judul yang tepat…",
 	"noMatchesFound": "Tidak ada yang cocok",
 	"removeFromMyList": "Buang dari My List",
 	"details": "Detail",
@@ -1010,7 +1005,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "Belum ada pelacak terhubung.\\nHubungkan di Pengaturan → Koneksi.",
 	"syncAllAtOnce": "Sinkronkan sekaligus",
 	"addTracking": "Tambahkan pelacakan",
-	"addToYourList": "Tambahkan ke daftarmu",
 	"removeFromList": "Buang dari daftar",
 	"customLists": "Daftar kustom",
 	"status2": "STATUS",
@@ -1047,17 +1041,6 @@
 			}
 		}
 	},
-	"episodeAirsIn": "Ep {episode} · dalam {when}",
-	"@episodeAirsIn": {
-		"placeholders": {
-			"episode": {
-				"type": "int"
-			},
-			"when": {
-				"type": "String"
-			}
-		}
-	},
 	"duration": "Durasi",
 	"score": "Skor",
 	"popularity": "Populeritas",
@@ -1080,7 +1063,6 @@
 	"navTabsOpensOn": "Dibuka saat aplikasi dijalankan",
 	"navTabsNotShown": "Tidak ditampilkan",
 	"navTabsEveryTabOnBar": "Semua tab ada di bilah.",
-	"searchMovesToHomeInZMode": "Pencarian pindah ke atas Beranda di Z Mode.",
 	"navTabsHelp": "Seret untuk mengurutkan. {minTabs}–{maxTabs} tab muat di bilah, dengan pemilih mode mengambil slot tengah.\n\nProfil disematkan karena itu satu-satunya jalan ke Pengaturan — menyembunyikannya akan membuat tidak ada jalan kembali ke layar ini. Jadwal hanya muncul di mode Streaming; tidak ada tayangan yang bisa ditampilkan saat kamu membaca.",
 	"@navTabsHelp": {
 		"placeholders": {
@@ -1177,7 +1159,6 @@
 			}
 		}
 	},
-	"openInBrowserSubtitle": "Baca bab ini di situs milik sumber",
 	"readingSettings": "Pengaturan baca",
 	"markedAsRead": "Ditandai sudah dibaca",
 	"markedUnread": "Ditandai belum dibaca",
@@ -1942,14 +1923,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, pengaturan",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Masukkan kode yang tampil di TV-mu.",
 	"codeNotFoundExpired": "Kode itu tidak ditemukan — mungkin sudah kedaluwarsa.",
 	"alsoSendTrackers": "Kirim juga pelacakmu (AniList, MyAnimeList, Simkl)",
@@ -2073,17 +2046,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, perbarui ke v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Perbarui → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2159,95 +2121,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, perbarui",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, copot",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, pasang",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, pengaturan",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, buang",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} terpasang",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, periksa pembaruan",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, copot repo",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, terapkan {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2837,7 +2710,6 @@
 	"closeConfirmAskLabel": "Konfirmasi keluar — tanya sebelum meninggalkan",
 	"closeConfirmExitImmediatelyLabel": "Tutup langsung — keluar seketika",
 	"zMode": "Z Mode",
-	"zModeSubtitle": "Jelajahi dari AniList dan TMDb, putar dari sumbermu",
 	"metadata": "Metadata",
 	"metadataSubtitle": "Cover, judul, dan deskripsi",
 	"animeMetadata": "Metadata anime",
@@ -2845,7 +2717,6 @@
 	"videoMetadata": "Metadata film & TV",
 	"videoMetadataSubtitle": "Asal informasi film dan series",
 	"malLoginForLists": "Masuk ke MyAnimeList di Pelacak untuk menyinkronkan daftarmu",
-	"zModeExperimental": "Eksperimental",
 	"modeAnime": "Anime",
 	"modeMovieTv": "Film/TV",
 	"sourceLabel": "Sumber: {name}",
@@ -2859,7 +2730,6 @@
 	"wrongTitle": "Judul salah?",
 	"noSourceHasThisYet": "Belum ada sumber yang punya ini",
 	"checkedTopSources": "Sumber teratasmu sudah dicek — tidak satu pun punya ini",
-	"pickTheRightTitle": "Pilih judul yang tepat",
 	"searchThisSource": "Cari di sumber ini",
 	"matchSaved": "Tersimpan. Sekarang cocok dengan {name}.",
 	"@matchSaved": {
@@ -2884,14 +2754,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"nothingOnSource": "Tidak ada di {name}",
-	"@nothingOnSource": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -3428,14 +3290,6 @@
 	},
 	"echoFilteredCount": "{count} tidak didukung (tracker/lainnya/bukan musik)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} disembunyikan (toggle 18+ mati)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

@@ -136,6 +136,7 @@ abstract final class SpoilerShieldPrefs {
   static void debugResetSession() => _sessionValue = null;
 }
 
+
 /// Current shield state resolved from the live stores, fail-closed:
 /// no profile store / identity not loaded reads disabled + cannot
 /// toggle + cannot reveal (old behaviour, nothing leaks by guessing).

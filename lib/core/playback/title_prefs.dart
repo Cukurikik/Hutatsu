@@ -42,22 +42,18 @@ class TitlePrefsStore {
 
   static const String boxName = 'title_prefs';
   static Future<void> init() async {
-    if (!Hive.isBoxOpen(boxName)) {
-      await openBoxSafely<Map>(boxName);
-    }
+    // Box asing yang sudah terbuka tidak di-quarantine/delete:
+    // adapter fail-closed, box asing utuh.
+    if (Hive.isBoxOpen(boxName)) return;
+    await openBoxSafely<Map>(boxName);
   }
 
   /// Null when the box is closed or was opened under a foreign type
   /// (corrupt/foreign writer, backup transfer): every read then fails
   /// closed and every write is inert instead of throwing HiveError
   /// into player/detail callers.
-  Box<Map>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box<Map>(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName, mapFirst: true);
   }
 
   /// The stored row with only its string keys kept: a junk row with
@@ -65,7 +61,7 @@ class TitlePrefsStore {
   /// its readable fields survive.
   Map<String, dynamic>? _fields(String key) {
     final row = _boxOrNull?.get(key);
-    if (row == null) return null;
+    if (row is! Map) return null;
     return <String, dynamic>{
       for (final e in row.entries)
         if (e.key is String) e.key as String: e.value,
@@ -337,3 +333,4 @@ class TitlePrefsStore {
     return next;
   }
 }
+

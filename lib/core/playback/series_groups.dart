@@ -183,13 +183,8 @@ class SeriesGroupStore {
   // foreign-typed: a plain Hive.box would throw HiveError there, and
   // My List / series screens reading all()/groupOf() synchronously
   // during build must fail closed to no groups instead of crashing.
-  Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _box {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   final ValueNotifier<int> revision = ValueNotifier<int>(0);
@@ -490,10 +485,10 @@ class SeriesGroupStore {
     if (!Hive.isBoxOpen(syncMetaBox)) {
       await openBoxSafely(syncMetaBox);
     }
-    final meta = _metaBox;
-    if (meta == null) return false;
+    // Meta foreign-typed: seed tetap jalan, flag write inert
+    // (semantik plum siklus212), box asing zero-write.
     final flag = 'series_groups_seeded_c5_$uid';
-    if (meta.get(flag) == true) return true;
+    if (_metaGetOrNull(flag) == true) return true;
     try {
       final cloudIds = {
         for (final row in await r.groupsFor(uid)) '${row['id']}',
@@ -509,7 +504,7 @@ class SeriesGroupStore {
       );
       return false;
     }
-    await meta.put(flag, true);
+    await _metaPutOrFalse(flag, true);
     return true;
   }
 
@@ -560,4 +555,36 @@ class SeriesGroupStore {
     await _metaBox?.delete(_lastPullKey);
     revision.value++;
   }
+  /// Adapter fail-closed box meta bersama [syncMetaBox]: tipe asing
+  /// atau tertutup tidak boleh throw; baca null, tulis zero-write.
+  /// Whitelist dynamic/Object?/Object saja, box asing utuh.
+  Object? _metaGetOrNull(dynamic key) {
+    if (!Hive.isBoxOpen(syncMetaBox)) return null;
+    for (final open in <Object? Function(dynamic) Function()>[
+      () => Hive.box<dynamic>(syncMetaBox).get,
+      () => Hive.box<Object?>(syncMetaBox).get,
+      () => Hive.box<Object>(syncMetaBox).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _metaPutOrFalse(dynamic key, Object value) async {
+    if (!Hive.isBoxOpen(syncMetaBox)) return false;
+    for (final open in <Future<void> Function(dynamic, Object) Function()>[
+      () => Hive.box<dynamic>(syncMetaBox).put,
+      () => Hive.box<Object?>(syncMetaBox).put,
+      () => Hive.box<Object>(syncMetaBox).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 }

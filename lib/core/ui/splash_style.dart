@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -52,16 +54,40 @@ class SplashStyle {
   /// store exists — `Hive.box()` throws there, and a throw inside the splash's
   /// build is a blank screen on every cold start. Same guard `isOnboarded()`
   /// uses, for the same reason.
+  // Siklus160: box bisa sudah terbuka Box<dynamic>/
+  // Box<Object?>/Box<Object> oleh jalur lain, atau tipe
+  // asing (Box<String>/skalar) - Hive.box polos throw
+  // HiveError dan abort baca/tulis splash. Baca/tulis
+  // lewat tipe yang benar-benar terbuka; tipe asing/
+  // tertutup fail-closed ke defaultId (select no-op,
+  // box asing utuh zero-write).
+  static _SplashBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_SplashBox Function()>[
+      () => _SplashBox.of(Hive.box<dynamic>(boxName)),
+      () => _SplashBox.of(Hive.box<Object?>(boxName)),
+      () => _SplashBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+
   static EntityId get selectedId {
-    if (!Hive.isBoxOpen(boxName)) return defaultId;
-    final v = Hive.box(boxName).get(_key);
+    final box = _boxOrNull;
+    if (box == null) return defaultId;
+    final v = box.get(_key);
     if (v is String) {
       // Migration (ronde 11, completed R-B1): the animation used to be
       // stored under the legacy id. Same animation, new id — the saved
       // choice survives the rename, and the stored value itself is
       // rewritten so no legacy id is left in the pref.
       if (v == _legacyBankaiId) {
-        Hive.box(boxName).put(_key, hutatsuId).ignore();
+        unawaited(box.put(_key, hutatsuId));
         return hutatsuId;
       }
       if (options.any((o) => o.id == v)) return EntityId(v);
@@ -74,7 +100,20 @@ class SplashStyle {
     // animation instead of silently doing nothing.
     final effectiveId = id == _legacyBankaiId ? hutatsuId : id;
     if (!options.any((o) => o.id == effectiveId)) return;
-    if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_key, effectiveId);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.put(_key, effectiveId);
   }
+}
+
+class _SplashBox {
+  _SplashBox.of(Box<dynamic> box)
+    : _get = ((dynamic k) => box.get(k)),
+      _put = ((dynamic k, Object v) => box.put(k, v));
+
+  final dynamic Function(dynamic) _get;
+  final Future<void> Function(dynamic, Object) _put;
+
+  dynamic get(dynamic key) => _get(key);
+  Future<void> put(dynamic key, Object value) => _put(key, value);
 }

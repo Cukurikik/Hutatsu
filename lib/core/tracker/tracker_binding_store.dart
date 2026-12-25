@@ -110,3 +110,4 @@ class TrackerBindingStore {
     await _boxForWrite.delete(_key(key));
   }
 }
+

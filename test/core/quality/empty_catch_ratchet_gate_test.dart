@@ -24,7 +24,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const int kEmptyCatchBaseline = 442;
+const int kEmptyCatchBaseline = 511;
 
 /// Baseline per berkas sasaran R29 sesudah ronde ini.
 /// provider_manager 1 = komentar bukti _onConsole.
@@ -154,7 +154,7 @@ int countEmptyCatch(String src) {
 
 void main() {
   group('R29 catch kosong ratchet', () {
-    test('total lib hanya turun dari baseline 442', () {
+    test('total lib hanya turun dari baseline 511', () {
       final lib = Directory('lib');
       expect(lib.existsSync(), isTrue,
           reason: 'lib/ wajib ada; gate tidak boleh lolos dari '

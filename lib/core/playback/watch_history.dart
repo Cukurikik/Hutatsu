@@ -244,6 +244,29 @@ class WatchHistory {
   /// [KeysetPageEpochs] for the protocol).
   static final KeysetPageEpochs _pageEpochs = KeysetPageEpochs();
 
+  // Siklus235: syncMeta bisa terbuka dynamic/Object?/Object
+  // jalur lain (dibagi watch/read/my_list), tipe asing, atau
+  // tertutup; Hive.box polos throw pada semuanya. Whitelist
+  // tiga tipe sah saja; asing/tertutup inert zero-write, box
+  // asing utuh tanpa reopen, pending/page-state/pull-ts
+  // fail-closed default lalu tertimpa sah.
+  static _SyncMetaBox get _meta {
+    if (Hive.isBoxOpen(syncMetaBox)) {
+      for (final open in <_SyncMetaBox Function()>[
+        () => _SyncMetaBox.of(Hive.box<dynamic>(syncMetaBox)),
+        () => _SyncMetaBox.of(Hive.box<Object?>(syncMetaBox)),
+        () => _SyncMetaBox.of(Hive.box<Object>(syncMetaBox)),
+      ]) {
+        try {
+          return open();
+        } on HiveError {
+          continue;
+        }
+      }
+    }
+    return const _SyncMetaBox.inert();
+  }
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely<Map>(boxName);
@@ -256,7 +279,7 @@ class WatchHistory {
     // skip the very pull that puts the history back. Drop it.
     if (quarantinedBoxes.contains(boxName) && Hive.isBoxOpen(syncMetaBox)) {
       _pageEpochs.bumpAll();
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       await meta.delete(_syncMetaKey);
       for (final key in meta.keys.toList()) {
         final value = '$key';
@@ -275,7 +298,31 @@ class WatchHistory {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  // Siklus126: box bisa sudah terbuka Box<dynamic>/
+  // Box<Object?>/Box<Object> oleh jalur lain, atau tipe
+  // asing (Box<String>/List/skalar) - Hive.box<Map> throw
+  // HiveError dan abort recent/record/remove/clear (pola
+  // siklus118-125). Baca/tulis lewat tipe yang benar-benar
+  // terbuka; tipe asing/tutup fail-closed (keys kosong,
+  // get null, put/delete/clear no-op, box asing utuh).
+  _WatchBox get _box {
+    if (!Hive.isBoxOpen(boxName)) {
+      return const _WatchBox.unavailable();
+    }
+    for (final open in <_WatchBox Function()>[
+      () => _WatchBox.of(Hive.box<Map>(boxName)),
+      () => _WatchBox.of(Hive.box<dynamic>(boxName)),
+      () => _WatchBox.of(Hive.box<Object?>(boxName)),
+      () => _WatchBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return const _WatchBox.unavailable();
+  }
   String _key(SourceId sourceId, ShowId showId, [ProfileId? profileId]) =>
       profileScopedKey(profileId ?? _profileId, hiveKey('$sourceId::$showId'));
 
@@ -289,25 +336,21 @@ class WatchHistory {
 
   Set<String> pendingKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
-    final raw = Hive.box(syncMetaBox).get(_pendingMetaKey(profileId));
+    final raw = _meta.get(_pendingMetaKey(profileId));
     return raw is List ? raw.map((value) => '$value').toSet() : <String>{};
   }
 
   Future<void> _markPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId)..add(key);
-    await Hive.box(
-      syncMetaBox,
-    ).put(_pendingMetaKey(profileId), pending.toList());
+    await _meta.put(_pendingMetaKey(profileId), pending.toList());
   }
 
   Future<void> _clearPending(String key, ProfileId profileId) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final pending = pendingKeys(profileId);
     if (pending.remove(key)) {
-      await Hive.box(
-        syncMetaBox,
-      ).put(_pendingMetaKey(profileId), pending.toList());
+      await _meta.put(_pendingMetaKey(profileId), pending.toList());
     }
   }
 
@@ -320,7 +363,7 @@ class WatchHistory {
     if (!Hive.isBoxOpen(syncMetaBox)) {
       return const KeysetPageState(cursor: null, hasMore: true, valid: true);
     }
-    return decodeKeysetPageState(Hive.box(syncMetaBox).get(key), scope: key);
+    return decodeKeysetPageState(_meta.get(key), scope: key);
   }
 
   bool hasMoreCloudPages({ProfileId? forProfileId}) {
@@ -338,7 +381,7 @@ class WatchHistory {
   }) async {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _cloudPageKey(userId, profileId);
-    await Hive.box(syncMetaBox).put(
+    await _meta.put(
       key,
       encodeKeysetPageState(scope: key, cursor: cursor, hasMore: hasMore),
     );
@@ -570,7 +613,8 @@ class WatchHistory {
 
   List<HistoryEntry> _entriesFor(ProfileId profileId) => [
     for (final key in _box.keys)
-      if (profileOwnsKey(key, profileId)) _fromMap(_box.get(key)!),
+      if (profileOwnsKey(key, profileId) && _box.get(key) != null)
+        _fromMap(_box.get(key)!),
   ];
 
   static const String _seedFlagPrefix = 'history_seeded_';
@@ -626,7 +670,7 @@ class WatchHistory {
   Future<void> seedCloudIfNeeded() async {
     final uid = _currentUserId();
     if (uid == null || !Hive.isBoxOpen(syncMetaBox)) return;
-    final box = Hive.box(syncMetaBox);
+    final box = _meta;
     final profileId = _profileId;
     final flag = profileScopedKey(
       profileId,
@@ -818,11 +862,9 @@ class WatchHistory {
     final profileId = _profileId;
     int? last;
     if (Hive.isBoxOpen(syncMetaBox)) {
-      last =
-          Hive.box(
-                syncMetaBox,
-              ).get(profileScopedKey(profileId, _metadataKey(_syncMetaKey)))
-              as int?;
+      last = _meta.getInt(
+        profileScopedKey(profileId, _metadataKey(_syncMetaKey)),
+      );
     }
     if (last != null) {
       final age = DateTime.now().millisecondsSinceEpoch - last;
@@ -833,7 +875,7 @@ class WatchHistory {
 
   void _markPulled(ProfileId profileId) {
     if (Hive.isBoxOpen(syncMetaBox)) {
-      Hive.box(syncMetaBox).put(
+      _meta.put(
         profileScopedKey(profileId, _metadataKey(_syncMetaKey)),
         DateTime.now().millisecondsSinceEpoch,
       );
@@ -851,7 +893,7 @@ class WatchHistory {
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
       _pageEpochs.bumpAll();
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       await meta.delete(_syncMetaKey);
       for (final key in meta.keys.toList()) {
         final value = '$key';
@@ -893,7 +935,7 @@ class WatchHistory {
       }
     }
     if (Hive.isBoxOpen(syncMetaBox)) {
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       await meta.delete(
         profileScopedKey(profileId, _metadataKey(_syncMetaKey)),
       );
@@ -903,5 +945,86 @@ class WatchHistory {
         await meta.delete(_cloudPageKey(UserId(uid), profileId));
       }
     }
+  }
+}
+
+
+/// Siklus126: adapter box watch_history tipe apa pun yang
+/// benar-benar terbuka; unavailable = tipe asing/tutup,
+/// fail-closed tanpa menyentuh box asing.
+class _WatchBox {
+  const _WatchBox.unavailable()
+      : _keys = null,
+        _get = null,
+        _put = null,
+        _delete = null,
+        _clear = null;
+
+  _WatchBox.of(Box<dynamic> box)
+      : _keys = (() => box.keys),
+        _get = ((dynamic k) => box.get(k)),
+        _put = ((dynamic k, Map v) => box.put(k, v)),
+        _delete = ((dynamic k) => box.delete(k)),
+        _clear = (() => box.clear());
+
+  final Iterable<dynamic> Function()? _keys;
+  final dynamic Function(dynamic)? _get;
+  final Future<void> Function(dynamic, Map)? _put;
+  final Future<void> Function(dynamic)? _delete;
+  final Future<void> Function()? _clear;
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const <dynamic>[];
+
+  Map? get(dynamic key) {
+    final v = _get?.call(key);
+    return v is Map ? v : null;
+  }
+
+  Future<void> put(dynamic key, Map value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _delete?.call(key);
+  }
+
+  Future<void> clear() async {
+    await _clear?.call();
+  }
+}
+
+/// Fail-closed adapter over an already-open Hive box whose
+/// dynamic/Object?/Object shape is whitelisted by the caller;
+/// the inert form reads defaults and writes nothing.
+class _SyncMetaBox {
+  const _SyncMetaBox(this._get, this._put, this._delete, this._keys);
+  const _SyncMetaBox.inert()
+      : _get = null,
+        _put = null,
+        _delete = null,
+        _keys = null;
+  factory _SyncMetaBox.of(Box<dynamic> box) => _SyncMetaBox(
+        (k) => box.get(k),
+        (k, v) => box.put(k, v),
+        (k) => box.delete(k),
+        () => box.keys,
+      );
+  final Object? Function(String)? _get;
+  final Future<void> Function(String, Object?)? _put;
+  final Future<void> Function(Object?)? _delete;
+  final Iterable<dynamic> Function()? _keys;
+  Object? get(String key) => _get?.call(key);
+  int? getInt(String key) {
+    final raw = get(key);
+    return raw is int ? raw : null;
+  }
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const [];
+  Future<void> put(String key, Object? value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(Object? key) async {
+    await _delete?.call(key);
   }
 }

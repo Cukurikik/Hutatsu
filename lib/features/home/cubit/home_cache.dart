@@ -9,26 +9,7 @@ import '../../../core/models/home_section.dart';
 import '../../../core/models/media_item.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-/// Last good Home rows, persisted per source so launch shows real content
-/// instantly and refreshes silently underneath.
-///
-/// The provider hands all rows over in one call, so per-row lazy loading is
-/// impossible — this is the equivalent win: yesterday's rows paint on the
-/// first frame, today's replace them when they arrive. Same rows, same order,
-/// same screen; only the wait is gone.
-///
-/// Never worse than no cache: a miss/expired/corrupt entry simply shows the
-/// normal loading state, and fresh rows overwrite the cache on every
-/// successful load.
-///
-/// Entries are partitioned by profile scope (owner + data profile
-/// + Kids flag, supplied by the injector): rows remembered under
-/// one profile are never read under another, an unloaded
-/// identity reads and writes nothing, and incognito neither
-/// reads nor writes. Legacy unscoped entries are never read and
-/// are removed by [purgeAll]. While a profile-cache purge is
-/// pending or has failed, reads and writes are blocked too, so
-/// a load racing the purge cannot paint the previous profile.
+
 class HomeCache {
   static String? Function()? _scopeProvider;
 
@@ -69,7 +50,26 @@ class HomeCache {
   static String _key(String scope, SourceId sourceId, String kind) =>
       'v2|${_scopeHash(scope)}|$sourceId|$kind';
 
-  static Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Siklus221: box home_cache bisa terbuka dynamic/Object?/Object
+  // jalur lain atau tipe asing; Hive.box polos throw pada keduanya
+  // (purgeAll tak tertangkap, read/write senyap gagal). Whitelist
+  // tiga tipe sah saja; asing/tertutup inert zero-write, box asing
+  // utuh tanpa reopen, gate scope/incognito/profil tidak berubah.
+  static _HomeCacheBox? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_HomeCacheBox Function()>[
+      () => _HomeCacheBox.of(Hive.box<dynamic>(boxName)),
+      () => _HomeCacheBox.of(Hive.box<Object?>(boxName)),
+      () => _HomeCacheBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   /// Drops all Home snapshots for [sourceId] after its catalogue visibility
   /// policy changes, across every profile scope and legacy keys.
@@ -98,8 +98,11 @@ class HomeCache {
   /// that was never opened holds nothing readable in this
   /// process (the injector opens it before any Home load).
   static Future<void> purgeAll() async {
+    if (!Hive.isBoxOpen(boxName)) return;
     final box = _box;
-    if (box == null) return;
+    if (box == null) {
+      throw StateError('home_cache box has a foreign value type');
+    }
     await box.clear();
   }
 
@@ -208,4 +211,27 @@ class HomeCache {
       // Cache must never break a load.
     }
   }
+}
+
+/// Adapter sempit box home_cache tipe sah (siklus221).
+class _HomeCacheBox {
+  const _HomeCacheBox(this._keys, this._get, this._put, this._delete,
+      this._clear);
+  factory _HomeCacheBox.of(Box<dynamic> box) => _HomeCacheBox(
+        () => box.keys,
+        (k) => box.get(k),
+        (k, v) => box.put(k, v),
+        (k) => box.delete(k),
+        () => box.clear(),
+      );
+  final Iterable<dynamic> Function() _keys;
+  final Object? Function(String) _get;
+  final Future<void> Function(String, Object) _put;
+  final Future<void> Function(String) _delete;
+  final Future<void> Function() _clear;
+  Iterable<dynamic> get keys => _keys();
+  Object? get(String key) => _get(key);
+  Future<void> put(String key, Object value) => _put(key, value);
+  Future<void> delete(String key) => _delete(key);
+  Future<void> clear() => _clear();
 }

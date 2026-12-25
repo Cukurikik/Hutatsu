@@ -77,6 +77,7 @@ class ProfileSyncLeaseGate implements SyncLeaseGate {
     return id;
   }
 
+
   @override
   Future<T> withLease<T>(String profileId, Future<T> Function() body) async {
     final ProfileSyncLease lease;
@@ -109,3 +110,4 @@ class ProfileSyncLeaseGate implements SyncLeaseGate {
     }
   }
 }
+

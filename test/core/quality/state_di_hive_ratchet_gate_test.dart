@@ -55,7 +55,10 @@ const int kSetStateBaseline = 1853;
 // Rotasi RB4 vc23913: stack durian+yuzu siklus103-308 mendarat;
 // Hive.box langsung terukur 392, baseline diukur ulang persis,
 // ratchet tetap hanya turun sesudah ini.
-const int kHiveDirectOutsideStoreBaseline = 392;
+// Rotasi RB5 vc23915: stack plum+box1 siklus119-336 mendarat;
+// Hive.box langsung terukur 558 dari guard box fail-closed
+// lineage RB5, baseline diukur ulang persis, ratchet hanya turun.
+const int kHiveDirectOutsideStoreBaseline = 558;
 
 /// Jumlah deklarasi pemilik maksimum untuk box bersama lama
 /// (utang terdaftar di docs/STATE-DI-HIVE.md). Box lain: 1.

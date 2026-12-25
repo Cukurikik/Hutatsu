@@ -94,6 +94,29 @@ const Duration _kRowGlideTime = Duration(milliseconds: 260);
 /// edge, so left and right walk the focus across what is on screen.
 const double _kRowEdge = 124;
 
+/// Siklus240: box watch_history bisa terbuka tipe dynamic/
+/// Object?/Object jalur lain atau tipe asing - Hive.box<Map>
+/// polos throw HiveError saat build body TV. Listenable lewat
+/// tipe yang benar-benar terbuka (cermin continue_section
+/// siklus126); asing/tertutup null (historyBody kosong,
+/// fail-closed, zero-write, box asing utuh tanpa reopen).
+ValueListenable<dynamic>? _watchHistoryListenable() {
+  if (!Hive.isBoxOpen(WatchHistory.boxName)) return null;
+  for (final open in <ValueListenable<dynamic> Function()>[
+    () => Hive.box<Map>(WatchHistory.boxName).listenable(),
+    () => Hive.box<dynamic>(WatchHistory.boxName).listenable(),
+    () => Hive.box<Object?>(WatchHistory.boxName).listenable(),
+    () => Hive.box<Object>(WatchHistory.boxName).listenable(),
+  ]) {
+    try {
+      return open();
+    } on HiveError {
+      continue;
+    }
+  }
+  return null;
+}
+
 class HomeScreenTv extends StatefulWidget {
   const HomeScreenTv({super.key});
 
@@ -1044,9 +1067,12 @@ section.more == null
       );
     }
 
-    final body = (_historyLive && Hive.isBoxOpen(WatchHistory.boxName))
-        ? ValueListenableBuilder(
-            valueListenable: Hive.box<Map>(WatchHistory.boxName).listenable(),
+    final historyListenable = _historyLive
+        ? _watchHistoryListenable()
+        : null;
+    final body = historyListenable != null
+        ? ValueListenableBuilder<dynamic>(
+            valueListenable: historyListenable,
             builder: (context, _, _) =>
                 historyBody(sl<WatchHistory>().recent()),
           )

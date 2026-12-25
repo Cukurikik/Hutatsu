@@ -513,10 +513,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get streamingServices => 'Streaming Services';
 
   @override
-  String get streamingServicesSubtitle =>
-      'Browse what each service carries where you are';
-
-  @override
   String get streamingServicesEmpty => 'No services listed for this country';
 
   @override
@@ -1068,24 +1064,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get orientationLock => '锁定方向';
 
   @override
-  String get openEpisodesIn => 'Open episodes in';
-
-  @override
-  String get openingLayoutWatchPage => 'Watch page';
-
-  @override
   String get openingLayoutFullscreen => 'Fullscreen';
 
   @override
   String get watchServer => 'Server';
-
-  @override
-  String get watchUpNext => 'Up next';
-
-  @override
-  String watchAllEpisodes(int count) {
-    return 'All episodes ($count)';
-  }
 
   @override
   String get watchComments => 'Comments';
@@ -2748,28 +2730,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get newAniListList => '新建 AniList 列表';
 
   @override
-  String get rewatchingFavourites => '重看、收藏、…';
-
-  @override
   String get anilistCustomLists => 'AniList 自定义列表';
 
   @override
   String get savedToYourAniListAccount => '已保存到你的 AniList 账号';
 
   @override
-  String get newList => '新建列表';
-
-  @override
   String get createsItOnAniList => '会在 AniList 上创建';
 
   @override
   String get yourTrackersDisagree => '各追番记录不一致';
-
-  @override
-  String get wrongTitleChangeMatch => '标题不对？  更改匹配';
-
-  @override
-  String get searchTheCorrectTitle => '搜索正确的标题…';
 
   @override
   String get noMatchesFound => '未找到匹配项';
@@ -2834,9 +2804,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addTracking => '添加追番';
 
   @override
-  String get addToYourList => '加入列表';
-
-  @override
   String get removeFromList => '从列表移除';
 
   @override
@@ -2896,11 +2863,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String episodeAirsIn(int episode, String when) {
-    return 'Ep $episode · in $when';
-  }
-
-  @override
   String get duration => 'Duration';
 
   @override
@@ -2955,10 +2917,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get navTabsEveryTabOnBar => '所有标签页都在工具栏上。';
-
-  @override
-  String get searchMovesToHomeInZMode =>
-      'Search moves to the top of Home in Z Mode.';
 
   @override
   String navTabsHelp(int minTabs, int maxTabs) {
@@ -3088,10 +3046,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String markedEpisodesAsWatched(int count) {
     return '已观看 $count 集';
   }
-
-  @override
-  String get openInBrowserSubtitle =>
-      'Read this chapter on the source\'s own site';
 
   @override
   String get readingSettings => 'Reading settings';
@@ -4047,11 +4001,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String settingsSemantic(String name) {
-    return '$name，设置';
-  }
-
-  @override
   String get enterTheCodeShownOnTV => '输入电视屏幕上显示的代码。';
 
   @override
@@ -4175,11 +4124,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String updateNameToVersion(String name, String version) {
-    return '$name，更新至 v$version';
-  }
-
-  @override
   String updateArrowVersion(String version) {
     return '更新 → v$version';
   }
@@ -4291,56 +4235,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String sourcesCount(int count) {
     return '$count 个来源';
-  }
-
-  @override
-  String sourceUpdateSemantic(String name) {
-    return '$name，更新';
-  }
-
-  @override
-  String sourceUninstallSemantic(String name) {
-    return '$name，卸载';
-  }
-
-  @override
-  String sourceInstallSemantic(String name) {
-    return '$name，安装';
-  }
-
-  @override
-  String sourceSettingsSemantic(String name) {
-    return '$name，设置';
-  }
-
-  @override
-  String sourceRemoveSemantic(String name) {
-    return '$name，移除';
-  }
-
-  @override
-  String sourceEnabledSemantic(String name, String state) {
-    return '$name， $state';
-  }
-
-  @override
-  String titleInstalledCount(String title, int count) {
-    return '已安装$title、 $count ';
-  }
-
-  @override
-  String titleCheckUpdatesSemantic(String title) {
-    return '$title，检查更新';
-  }
-
-  @override
-  String titleRemoveRepoSemantic(String title) {
-    return '$title，移除仓库';
-  }
-
-  @override
-  String titleApplyUpdatesSemantic(String title, String what) {
-    return '$title，应用 $what';
   }
 
   @override
@@ -5061,10 +4955,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get zMode => 'Z Mode';
 
   @override
-  String get zModeSubtitle =>
-      'Browse from AniList and TMDB, play from your sources';
-
-  @override
   String get metadata => 'Metadata';
 
   @override
@@ -5087,9 +4977,6 @@ class AppLocalizationsZh extends AppLocalizations {
       'Log in to MyAnimeList in Trackers to sync your lists';
 
   @override
-  String get zModeExperimental => 'Experimental';
-
-  @override
   String get modeAnime => 'Anime';
 
   @override
@@ -5108,9 +4995,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get checkedTopSources => 'Checked your top sources — none had this';
-
-  @override
-  String get pickTheRightTitle => 'Pick the right title';
 
   @override
   String get searchThisSource => 'Search this source';
@@ -5140,11 +5024,6 @@ class AppLocalizationsZh extends AppLocalizations {
       one: '1 result',
     );
     return '$_temp0';
-  }
-
-  @override
-  String nothingOnSource(String name) {
-    return 'Nothing on $name';
   }
 
   @override
@@ -5476,12 +5355,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mangaTranslationShowTranslations => 'Show translations';
 
   @override
-  String get androidPlayerCache => 'Android player cache';
-
-  @override
-  String get androidPlayerCacheSummary => 'Optional memory and storage caching';
-
-  @override
   String get androidPlayerCacheNote =>
       'Normal buffering is automatic; extra cache is separate. Applies to direct video streams in the experimental Android player. HLS/DASH keep their current buffering. Changes apply when you open the player again.';
 
@@ -5738,12 +5611,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ttsDownload => 'Download';
-
-  @override
-  String get ttsNames => 'Names';
-
-  @override
-  String get ttsReader => 'Reader';
 
   @override
   String get ttsUnpacking => 'Unpacking…';
@@ -6796,11 +6663,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String echoFilteredCount(int count) {
     return '$count 个不受支持（跟踪器/其他/非音乐）';
-  }
-
-  @override
-  String echoHiddenNsfwCount(int count) {
-    return '$count 个已隐藏（18+ 开关关闭）';
   }
 
   @override
@@ -14268,28 +14130,16 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get newAniListList => '新增 AniList 清單';
 
   @override
-  String get rewatchingFavourites => '重看、收藏、…';
-
-  @override
   String get anilistCustomLists => 'AniList 自訂清單';
 
   @override
   String get savedToYourAniListAccount => '已儲存到你的 AniList 帳號';
 
   @override
-  String get newList => '新增清單';
-
-  @override
   String get createsItOnAniList => '會在 AniList 上建立';
 
   @override
   String get yourTrackersDisagree => '各追蹤紀錄不一致';
-
-  @override
-  String get wrongTitleChangeMatch => '標題不對？  變更配對';
-
-  @override
-  String get searchTheCorrectTitle => '搜尋正確的標題…';
 
   @override
   String get noMatchesFound => '找不到相符項目';
@@ -14339,9 +14189,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get addTracking => '新增追蹤';
-
-  @override
-  String get addToYourList => '加入清單';
 
   @override
   String get removeFromList => '從清單移除';
@@ -15409,11 +15256,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String settingsSemantic(String name) {
-    return '$name，設定';
-  }
-
-  @override
   String get enterTheCodeShownOnTV => '輸入電視螢幕上顯示的代碼。';
 
   @override
@@ -15537,11 +15379,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
-  String updateNameToVersion(String name, String version) {
-    return '$name，更新至 v$version';
-  }
-
-  @override
   String updateArrowVersion(String version) {
     return '更新 → v$version';
   }
@@ -15650,56 +15487,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String sourcesCount(int count) {
     return '$count 個來源';
-  }
-
-  @override
-  String sourceUpdateSemantic(String name) {
-    return '$name，更新';
-  }
-
-  @override
-  String sourceUninstallSemantic(String name) {
-    return '$name，卸載';
-  }
-
-  @override
-  String sourceInstallSemantic(String name) {
-    return '$name，安裝';
-  }
-
-  @override
-  String sourceSettingsSemantic(String name) {
-    return '$name，設定';
-  }
-
-  @override
-  String sourceRemoveSemantic(String name) {
-    return '$name，移除';
-  }
-
-  @override
-  String sourceEnabledSemantic(String name, String state) {
-    return '$name， $state';
-  }
-
-  @override
-  String titleInstalledCount(String title, int count) {
-    return '已安裝$title、 $count ';
-  }
-
-  @override
-  String titleCheckUpdatesSemantic(String title) {
-    return '$title，檢查更新';
-  }
-
-  @override
-  String titleRemoveRepoSemantic(String title) {
-    return '$title，移除倉庫';
-  }
-
-  @override
-  String titleApplyUpdatesSemantic(String title, String what) {
-    return '$title，應用 $what';
   }
 
   @override
@@ -17446,11 +17233,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String echoFilteredCount(int count) {
     return '$count 個不受支援（追蹤器/其他/非音樂）';
-  }
-
-  @override
-  String echoHiddenNsfwCount(int count) {
-    return '$count 個已隱藏（18+ 開關關閉）';
   }
 
   @override

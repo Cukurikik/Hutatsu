@@ -364,7 +364,7 @@ class ViewerProfileStore {
   String get torrentIdentity => '$ownerKey:$dataProfileId';
   bool get adultMetadataAllowed => !activeProfile.isKids;
   bool get isLoadedForCurrentUser => _loadedOwner == _owner;
-  bool get askOnLaunch => _box.get(askOnLaunchKey, defaultValue: true) as bool;
+  bool get askOnLaunch => _box.get(askOnLaunchKey) != false;
 
   Future<void> setAskOnLaunch(bool value) async {
     await _box.put(askOnLaunchKey, value);
@@ -375,7 +375,30 @@ class ViewerProfileStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Whitelist adapter: only a box opened as dynamic/Object?/Object is
+  /// touched. A foreign-typed or closed box yields the inert sink, so
+  /// reads fail closed (ask-on-launch default, no recoverable profile,
+  /// guest isolation unread) and writes never reopen or mutate the
+  /// foreign box. Plain `Hive.box` (dynamic) throws on
+  /// Object?/Object/foreign, which used to abort profile load and
+  /// every gate read here.
+  _ProfileBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_ProfileBox Function()>[
+      () => _ProfileBox.of(Hive.box<dynamic>(boxName)),
+      () => _ProfileBox.of(Hive.box<Object?>(boxName)),
+      () => _ProfileBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {
+        // Wrong box type; try the next whitelisted type.
+      }
+    }
+    return null;
+  }
+
+  _ProfileBox get _box => _boxOrNull ?? _ProfileBox.inert;
 
   String get _owner => _currentUserId?.call() ?? 'local';
   String _profilesKey(String owner) => 'profiles:$owner';
@@ -661,7 +684,8 @@ class ViewerProfileStore {
     final previousActiveIsKids = active.value?.isKids;
     _loadedOwner = owner;
     _profiles = result;
-    final storedId = _box.get(_activeKey(owner)) as String?;
+    final rawStoredId = _box.get(_activeKey(owner));
+    final storedId = rawStoredId is String ? rawStoredId : null;
     final chosen =
         result.where((p) => p.id == storedId).firstOrNull ??
         result.firstWhere((p) => p.id == EntityId(kDefaultProfileId));
@@ -1148,4 +1172,24 @@ String _uuidV4() {
       .map((b) => b.toRadixString(16).padLeft(2, '0'))
       .join();
   return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
+}
+
+class _ProfileBox {
+  _ProfileBox(this.get, this.put, this.keys);
+
+  static _ProfileBox of<E>(Box<E> box) => _ProfileBox(
+    (key) => box.get(key),
+    (key, value) => box.put(key, value as E),
+    box.keys,
+  );
+
+  static final _ProfileBox inert = _ProfileBox(
+    (_) => null,
+    (_, _) async {},
+    const [],
+  );
+
+  final Object? Function(String key) get;
+  final Future<void> Function(String key, Object? value) put;
+  final Iterable<dynamic> keys;
 }

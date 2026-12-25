@@ -196,13 +196,8 @@ class SessionSnapshotStore {
   /// (legacy/hand-edited): a plain Hive.box<Map> call crashes
   /// with HiveError there, and a session snapshot must fail
   /// closed instead of taking down restore/persist callers.
-  Box<Map>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box<Map>(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName, mapFirst: true);
   }
 
   /// Writes are serialized in call order: an explicit-exit clear
@@ -324,3 +319,4 @@ class SessionSnapshotStore {
     return existed ? 1 : 0;
   }
 }
+

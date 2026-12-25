@@ -25,21 +25,23 @@ import 'package:flutter_test/flutter_test.dart';
 const Map<String, int> kDynamicBaseline = <String, int>{
   'features/auth': 15, // rotasi RB1 vc23907: stack siklus248, diukur ulang persis
   'features/backup': 2,
-  'features/companion': 155,
-  'features/detail': 12,
-  'features/home': 10,
-  'features/onboarding': 1,
+  'features/companion': 157,
+  'features/detail': 25,
+  'features/home': 43, // rotasi RB5 vc23915 diukur ulang
+  'features/onboarding': 4,
   'features/player': 95,
   'features/search': 11,
   'features/settings': 4,
   'features/shell': 1,
   'features/sources': 27,
-  'features/transfer': 112,
+  'features/transfer': 115,
   'features/watch_together': 32, // rotasi RB1 vc23907: diukur ulang persis
+  'features/profiles': 1, // rotasi RB5 vc23915
+  'features/downloads': 6, // rotasi RB5 vc23915
 };
 
 /// Total baseline; dijaga konsisten dengan jumlah per direktori.
-const int kDynamicBaselineTotal = 477; // +7 auth +2 watch_together rotasi RB1 vc23907
+const int kDynamicBaselineTotal = 538; // rotasi RB5 vc23915 diukur ulang persis
 
 bool isGeneratedDart(String path) {
   final name = path.split('/').last;

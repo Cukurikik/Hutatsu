@@ -196,3 +196,69 @@ Future<void> _quarantine(String name) async {
     );
   }
 }
+
+/// Adapter over an already-open Hive box whose dynamic/Object?/Object
+/// (and optionally Map) shape is whitelisted. A foreign-typed or closed
+/// box yields null from [WhitelistedBox.openOrNull]: reads fail closed,
+/// writes are inert, and the foreign box is left exactly as found
+/// (rotasi RB5 vc23915: pin box siklus119-336 menuntut whitelist ini
+/// di store playback/state/zmode yang sebelumnya hanya dynamic).
+class WhitelistedBox {
+  const WhitelistedBox._(this._get, this._put, this._delete, this._clear,
+      this._keys, this._values, this._containsKey, this._length);
+
+  final Object? Function(Object? key) _get;
+  final Future<void> Function(Object? key, Object? value) _put;
+  final Future<void> Function(Object? key) _delete;
+  final Future<void> Function() _clear;
+  final Iterable<dynamic> Function() _keys;
+  final Iterable<dynamic> Function() _values;
+  final bool Function(Object? key) _containsKey;
+  final int Function() _length;
+
+  static WhitelistedBox? openOrNull(String name, {bool mapFirst = false}) {
+    if (!Hive.isBoxOpen(name)) return null;
+    WhitelistedBox wrap(Box<dynamic> box) => WhitelistedBox._(
+          (k) => box.get(k),
+          (k, v) => box.put(k, v),
+          (k) => box.delete(k),
+          () => box.clear(),
+          () => box.keys,
+          () => box.values,
+          (k) => box.containsKey(k),
+          () => box.length,
+        );
+    final openers = <Box<dynamic> Function()>[
+      if (mapFirst) () => Hive.box<Map>(name),
+      () => Hive.box<dynamic>(name),
+      () => Hive.box<Object?>(name),
+      () => Hive.box<Object>(name),
+    ];
+    for (final open in openers) {
+      try {
+        final box = open();
+        // Box<String> lolos cast Box<dynamic> (kovarians) dan put
+        // String akan bocor ke box asing; tipe persis wajib cocok.
+        final type = box.runtimeType.toString();
+        if (type.contains('<dynamic>') ||
+            type.contains('<Object?>') ||
+            type.contains('<Object>') ||
+            (mapFirst && type.contains('<Map'))) {
+          return wrap(box);
+        }
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  dynamic get(Object? key, {Object? defaultValue}) => _get(key) ?? defaultValue;
+  Future<void> put(Object? key, Object? value) => _put(key, value);
+  Future<void> delete(Object? key) => _delete(key);
+  Future<void> clear() => _clear();
+  Iterable<dynamic> get keys => _keys();
+  Iterable<dynamic> get values => _values();
+  bool containsKey(Object? key) => _containsKey(key);
+  int get length => _length();
+}

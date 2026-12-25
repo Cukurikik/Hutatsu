@@ -190,7 +190,59 @@ class MusicLibraryStore extends ChangeNotifier {
     }
   }
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Siklus201: box music_library bisa sudah terbuka jalur
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain, atau
+  // tipe asing (Box<int>/Box<bool>) - Hive.box polos throw
+  // HiveError dan bocor lewat favorites/history/playlists.
+  // Baca/tulis lewat tipe benar-benar; tipe asing fail-closed
+  // (default kosong, tulis ditolak zero-write box asing utuh
+  // tanpa reopen/quarantine, tanpa notify), tertutup dibuka
+  // lagi seperti semula lewat init/openBoxSafely pada jalur
+  // tulis. Gate profil/incognito di atas lapisan ini utuh.
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final get in <Object? Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).get(k),
+      (k) => Hive.box<Object?>(boxName).get(k),
+      (k) => Hive.box<Object>(boxName).get(k),
+    ]) {
+      try {
+        return get(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) await init();
+    for (final put in <Future<void> Function(String, Object)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+
+  Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final delete in <Future<void> Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).delete(k),
+      (k) => Hive.box<Object?>(boxName).delete(k),
+      (k) => Hive.box<Object>(boxName).delete(k),
+    ]) {
+      try {
+        await delete(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   String _key(String kind) => '$kind:${_profileId()}';
 
@@ -200,8 +252,7 @@ class MusicLibraryStore extends ChangeNotifier {
   /// Exact kind keys only — other profiles (including ids that
   /// merely share a prefix) and unknown keys are untouched.
   Future<void> forgetProfile(String profileId) async {
-    final box = _box;
-    if (box == null || profileId.isEmpty) return;
+    if (profileId.isEmpty) return;
     var removed = false;
     for (final kind in const [
       'favorites',
@@ -210,8 +261,7 @@ class MusicLibraryStore extends ChangeNotifier {
       'downloads',
     ]) {
       final key = '$kind:$profileId';
-      if (box.containsKey(key)) {
-        await box.delete(key);
+      if (_getOrNull(key) != null && await _deleteOrFalse(key)) {
         removed = true;
       }
     }
@@ -219,7 +269,7 @@ class MusicLibraryStore extends ChangeNotifier {
   }
 
   List<MusicTrackRef> _readRefs(String kind) {
-    final raw = _box?.get(_key(kind));
+    final raw = _getOrNull(_key(kind));
     if (raw is! String || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw);
@@ -234,11 +284,11 @@ class MusicLibraryStore extends ChangeNotifier {
   }
 
   Future<void> _writeRefs(String kind, List<MusicTrackRef> refs) async {
-    await _box?.put(
+    final written = await _putOrFalse(
       _key(kind),
       jsonEncode([for (final r in refs) r.toJson()]),
     );
-    notifyListeners();
+    if (written) notifyListeners();
   }
 
   List<MusicTrackRef> get favorites => _readRefs('favorites');
@@ -310,7 +360,7 @@ class MusicLibraryStore extends ChangeNotifier {
   Future<void> clearHistory() => _writeRefs('history', const []);
 
   List<MusicPlaylist> get playlists {
-    final raw = _box?.get(_key('playlists'));
+    final raw = _getOrNull(_key('playlists'));
     if (raw is! String || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw);
@@ -325,11 +375,11 @@ class MusicLibraryStore extends ChangeNotifier {
   }
 
   Future<void> _writePlaylists(List<MusicPlaylist> playlists) async {
-    await _box?.put(
+    final written = await _putOrFalse(
       _key('playlists'),
       jsonEncode([for (final p in playlists) p.toJson()]),
     );
-    notifyListeners();
+    if (written) notifyListeners();
   }
 
   Future<MusicPlaylist?> createPlaylist(String name) async {

@@ -1641,3 +1641,4 @@ class MangaBakaService extends ChangeNotifier implements Tracker {
     notifyListeners();
   }
 }
+

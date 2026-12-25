@@ -128,7 +128,11 @@ class SettingsBackup {
             !profileOwnsKey(e.key, _profileId)) {
           continue;
         }
-        await box.put(e.key, e.value);
+        try {
+          await box.put(e.key, e.value);
+        } catch (_) {
+          /* mistyped entry for this box type: fail closed per entry */
+        }
       }
     }
     return rejected;
@@ -136,7 +140,7 @@ class SettingsBackup {
 
   /// The already-open box for [name] regardless of the type it was opened with:
   /// some prefs boxes are `Box<Map>` (e.g. `title_prefs`), some `Box<String>`
-  /// (e.g. `source_domain_overrides`), others `Box<dynamic>`, and a mismatched
+  /// (e.g. `source_domain_overrides`), others `Box<dynamic>`/`Box<Object?>`/`Box<Object>`, and a mismatched
   /// `Hive.box<E>(name)` throws. Null when the box isn't open (or is an
   /// unexpected type) — a listed box that lands here saves NOTHING while still
   /// looking backed up, which is why every type in [boxNames] needs a case.
@@ -178,6 +182,16 @@ class SettingsBackup {
       } catch (_) {
         /* not this box type */
       }
+    }
+    try {
+      return Hive.box<Object?>(name);
+    } catch (_) {
+      /* not a Box<Object?> either */
+    }
+    try {
+      return Hive.box<Object>(name);
+    } catch (_) {
+      /* not a Box<Object> either */
     }
     return null;
   }

@@ -69,7 +69,29 @@ class SearchPrefs extends ChangeNotifier {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Box search_view_prefs terbuka sebagai dynamic/Object?/Object
+  /// dari jalur lain tetap terbaca (whitelist saja); tipe
+  /// asing/tertutup fail-closed tanpa menyentuh box asing.
+  /// `Hive.box` polos throw pada tipe asing/tertutup.
+  Object? Function(String key)? _getOrNull() {
+    final box = WhitelistedBox.openOrNull(boxName);
+    if (box == null) return null;
+    return (key) => box.get(key);
+  }
+
+  Future<bool> _putOrFalse(String key, Object value) async {
+    final box = WhitelistedBox.openOrNull(boxName);
+    if (box == null) return false;
+    await box.put(key, value);
+    return true;
+  }
+
+  Future<bool> _deleteOrFalse(String key) async {
+    final box = WhitelistedBox.openOrNull(boxName);
+    if (box == null) return false;
+    await box.delete(key);
+    return true;
+  }
 
   // Siklus85 RB2 lime: leg device-global (layout/TV style)
   // fail-closed saat box tertutup, sama seperti leg filter
@@ -99,31 +121,31 @@ class SearchPrefs extends ChangeNotifier {
   /// the search bloc's restored state.
   String? _string(String legacyKey) {
     if (_sealed || !Hive.isBoxOpen(boxName)) return null;
-    final raw = _box.get(_key(legacyKey));
+    final raw = _getOrNull()?.call(_key(legacyKey));
     return raw is String && raw.isNotEmpty ? raw : null;
   }
 
-  Future<void> _put(String legacyKey, Object value) async {
-    if (_sealed || !Hive.isBoxOpen(boxName)) return;
-    await _box.put(_key(legacyKey), value);
+  Future<bool> _put(String legacyKey, Object value) async {
+    if (_sealed || !Hive.isBoxOpen(boxName)) return false;
+    return _putOrFalse(_key(legacyKey), value);
   }
 
   /// Classic retains the original system keyboard; New uses the compact grid.
   /// New is the default; Classic only when the user picked it.
   String get tvSearchStyle {
     if (!_open) return 'new';
-    final saved = _box.get('tvSearchStyle');
-    if (saved != null) return saved == 'new' ? 'new' : 'classic';
+    final saved = _getOrNull()?.call('tvSearchStyle');
+    if (saved == 'new' || saved == 'classic') return saved as String;
+    if (saved != null) return 'new'; // junk -> default (siklus166)
     // Preserve an explicit opt-out from the earlier test build's toggle.
-    return _box.get('youtubeTvKeyboard') == false ? 'classic' : 'new';
+    return _getOrNull()?.call('youtubeTvKeyboard') == false ? 'classic' : 'new';
   }
 
   /// Persists the selected search experience and rebuilds listening screens.
   Future<void> setTvSearchStyle(String style) async {
     if (!_open) return;
     final value = style == 'new' ? 'new' : 'classic';
-    await _box.put('tvSearchStyle', value);
-    notifyListeners();
+    if (await _putOrFalse('tvSearchStyle', value)) notifyListeners();
   }
 
   // ── Layout (the one Settings exposes) ─────────────────────────────────────
@@ -131,7 +153,7 @@ class SearchPrefs extends ChangeNotifier {
   /// densest way to scan many results.
   SearchLayout get layout {
     if (!_open) return SearchLayout.vertical;
-    final raw = _box.get(_layoutKey);
+    final raw = _getOrNull()?.call(_layoutKey);
     return SearchLayout.values.firstWhere(
       (l) => l.name == raw,
       orElse: () => SearchLayout.vertical,
@@ -140,8 +162,7 @@ class SearchPrefs extends ChangeNotifier {
 
   Future<void> setLayout(SearchLayout layout) async {
     if (!_open || layout == this.layout) return;
-    await _box.put(_layoutKey, layout.name);
-    notifyListeners();
+    if (await _putOrFalse(_layoutKey, layout.name)) notifyListeners();
   }
 
   // ── Search scope (CloudStream-style "current source only") ────────────────
@@ -149,14 +170,15 @@ class SearchPrefs extends ChangeNotifier {
   /// fanning out to every enabled source. Defaults to true — the product pick.
   bool get currentSourceOnly {
     if (_sealed || !Hive.isBoxOpen(boxName)) return true;
-    final raw = _box.get(_key(_currentSourceOnlyKey));
+    final raw = _getOrNull()?.call(_key(_currentSourceOnlyKey));
     return raw is bool ? raw : true;
   }
 
   Future<void> setCurrentSourceOnly(bool value) async {
     if (value == currentSourceOnly) return;
-    await _put(_currentSourceOnlyKey, value);
-    if (!_sealed) notifyListeners();
+    if (await _put(_currentSourceOnlyKey, value) && !_sealed) {
+      notifyListeners();
+    }
   }
 
   // ── Remembered filter/sort state (read once when a search runs) ───────────
@@ -198,16 +220,16 @@ class SearchPrefs extends ChangeNotifier {
   /// existing test doubles that still override this don't need touching.
   int? get decade {
     if (_sealed || !Hive.isBoxOpen(boxName)) return null;
-    final raw = _box.get(_key(_decadeKey));
+    final raw = _getOrNull()?.call(_key(_decadeKey));
     return raw is int ? raw : null;
   }
 
   Future<void> setDecade(int? decade) async {
     if (_sealed || !Hive.isBoxOpen(boxName)) return;
     if (decade == null) {
-      await _box.delete(_key(_decadeKey));
+      await _deleteOrFalse(_key(_decadeKey));
     } else {
-      await _box.put(_key(_decadeKey), decade);
+      await _putOrFalse(_key(_decadeKey), decade);
     }
   }
 }

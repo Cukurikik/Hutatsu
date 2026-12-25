@@ -181,10 +181,17 @@ class BecauseYouFeedbackStore {
     if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) {
       return const BecauseYouFeedback();
     }
-    return decode(
-      Hive.box(HomeRowsPrefs.boxName).get(keyFor(profileId)),
-      now: now,
-    );
+    for (final open in <Object? Function() Function()>[
+      () => () => Hive.box<dynamic>(HomeRowsPrefs.boxName).get(keyFor(profileId)),
+      () => () => Hive.box<Object?>(HomeRowsPrefs.boxName).get(keyFor(profileId)),
+      () => () => Hive.box<Object>(HomeRowsPrefs.boxName).get(keyFor(profileId)),
+      () => () => Hive.box<Map>(HomeRowsPrefs.boxName).get(keyFor(profileId)),
+    ]) {
+      try {
+        return decode(open()(), now: now);
+      } catch (_) {}
+    }
+    return const BecauseYouFeedback();
   }
 
   /// Defensive decode: anything that is not exactly the shape
@@ -300,13 +307,31 @@ class BecauseYouFeedbackStore {
         _session[profileId] = reject(read(profileId, mode), item);
         return true;
       case BecauseYouFeedbackMode.persistent:
-        if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return false;
+        final put = _putter();
+        if (put == null) return false;
         final next = reject(_readPersisted(profileId), item);
-        await Hive.box(
-          HomeRowsPrefs.boxName,
-        ).put(keyFor(profileId), encode(next));
+        await put(keyFor(profileId), encode(next));
         HomeRowsPrefs.revision.value++;
         return true;
     }
   }
+  static Future<void> Function(String key, Object value)? _putter() {
+    if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return null;
+    for (final open
+        in <Future<void> Function(String, Object) Function()>[
+          () => Hive.box<dynamic>(HomeRowsPrefs.boxName).put,
+          () => Hive.box<Object?>(HomeRowsPrefs.boxName).put,
+          () => Hive.box<Object>(HomeRowsPrefs.boxName).put,
+          () {
+            final box = Hive.box<Map>(HomeRowsPrefs.boxName);
+            return (k, v) => box.put(k, v as Map);
+          },
+        ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
 }

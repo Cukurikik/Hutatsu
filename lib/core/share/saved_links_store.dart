@@ -209,3 +209,4 @@ class SavedLinksStore {
     revision.value++;
   }
 }
+

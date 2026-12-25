@@ -41,6 +41,8 @@ abstract final class CoachMarkRegistry {
 /// Persisted in the shared `ui_prefs` Hive box like [AnimationPrefs]. While
 /// incognito is on, dismissing a hint is session-only: nothing is written,
 /// matching the incognito promise to stop recording.
+
+
 abstract final class CoachMarks {
   static const String boxName = 'ui_prefs';
   static const String _enabledKey = 'coachMarksEnabled';

@@ -98,8 +98,7 @@ bool savedQueryNamesAdult(String query) {
   // bare "adult" token is judged by the phrase check above only:
   // "young adult" is an innocent genre, while "adult animation"
   // and a lone "adult" already fail the phrase check.
-  return searchTokens(query)
-      .any((t) => t != 'adult' && isAdultGenreName(t));
+  return searchTokens(query).any((t) => t != 'adult' && isAdultGenreName(t));
 }
 
 /// Saved searches visible under the current gate. When adult is
@@ -111,9 +110,7 @@ List<SavedSearch> visibleSavedSearches(
   required bool adultAllowed,
 }) {
   if (adultAllowed) return List.unmodifiable(all);
-  return List.unmodifiable(
-    all.where((s) => !savedQueryNamesAdult(s.query)),
-  );
+  return List.unmodifiable(all.where((s) => !savedQueryNamesAdult(s.query)));
 }
 
 /// New typo-tolerant matches for [saved] among [candidates]:
@@ -173,8 +170,7 @@ class SavedSearchStore {
   final ProfileId Function()? _currentProfileId;
   final List<SavedSearch> _session = [];
 
-  ProfileId get _profileId =>
-      _currentProfileId?.call() ?? kDefaultProfileId;
+  ProfileId get _profileId => _currentProfileId?.call() ?? kDefaultProfileId;
 
   String get _scopedKey => profileScopedKey(_profileId, _key);
 
@@ -184,13 +180,47 @@ class SavedSearchStore {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  /// Adapter baca fail-closed: box saved_searches yang terbuka
+  /// dengan tipe asing (mis. Box of List) atau tertutup tidak boleh
+  /// throw dan membatalkan pencarian; baca jatuh ke kosong.
+  /// Whitelist dynamic/Object?/Object saja, tanpa menyentuh box
+  /// asing dan tanpa membuka box dari sini (dibuka saat boot).
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write).
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   /// Saved searches for the active profile, newest first. In
   /// incognito, only this session's in-memory saves.
   List<SavedSearch> all() {
     if (IncognitoMode.on) return List.unmodifiable(_session);
-    final raw = _box.get(_scopedKey);
+    final raw = _getOrNull(_scopedKey);
     if (raw is! List) return const [];
     final out = <SavedSearch>[];
     for (final entry in raw) {
@@ -234,8 +264,10 @@ class SavedSearchStore {
       _session
         ..clear()
         ..addAll(next);
-    } else {
-      await _box.put(_scopedKey, [for (final s in next) s.toMap()]);
+    } else if (!await _putOrFalse(_scopedKey, [
+      for (final s in next) s.toMap(),
+    ])) {
+      return null;
     }
     return record;
   }
@@ -250,7 +282,7 @@ class SavedSearchStore {
         ..clear()
         ..addAll(next);
     } else {
-      await _box.put(_scopedKey, [for (final s in next) s.toMap()]);
+      await _putOrFalse(_scopedKey, [for (final s in next) s.toMap()]);
     }
   }
 
@@ -284,7 +316,7 @@ class SavedSearchStore {
         ..clear()
         ..addAll(next);
     } else {
-      await _box.put(_scopedKey, [for (final s in next) s.toMap()]);
+      await _putOrFalse(_scopedKey, [for (final s in next) s.toMap()]);
     }
   }
 

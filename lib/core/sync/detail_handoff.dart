@@ -386,21 +386,60 @@ abstract interface class DetailHandoffDismissals {
 String _dismissalKey(DetailHandoff h) =>
     '${h.profileId ?? ''}|${h.originDeviceId}|${h.updatedAtMs}';
 
+/// Fail-closed view of the dismissal box (siklus191).
+/// When the box is already open with a foreign value type,
+/// dismissals read as not dismissed and writes are
+/// zero-write, so a damaged or foreign box degrades to
+/// showing the offer again instead of throwing. A stored
+/// non-bool value is corruption and also reads as not
+/// dismissed; the next explicit dismiss overwrites it.
+class _DismissalBox {
+  const _DismissalBox(this._raw);
+  final Box _raw;
+  static _DismissalBox of<E>(Box<E> box) => _DismissalBox(box);
+  dynamic get(dynamic key) => _raw.get(key);
+  Future<void> put(dynamic key, dynamic value) => _raw.put(key, value);
+}
+
 class HiveDetailHandoffDismissals implements DetailHandoffDismissals {
   static const String boxName = 'detail_handoff_local';
 
-  Future<Box> _box() async {
+  /// Whitelist adapter: only a box opened as dynamic/Object?/Object is
+  /// touched. A foreign-typed box yields null, so reads fail closed to
+  /// not-dismissed and writes are skipped without reopening or mutating
+  /// the foreign box. `Hive.box` plain (dynamic) throws on
+  /// Object?/Object/foreign.
+  Future<_DismissalBox?> _boxOrNull() async {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
-    return Hive.box(boxName);
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_DismissalBox Function()>[
+      () => _DismissalBox.of(Hive.box<dynamic>(boxName)),
+      () => _DismissalBox.of(Hive.box<Object?>(boxName)),
+      () => _DismissalBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {
+        // Wrong box type; try the next whitelisted type.
+      }
+    }
+    return null;
   }
 
   @override
   Future<bool> isDismissed(DetailHandoff handoff) async =>
-      (await _box()).get(_dismissalKey(handoff)) == true;
+      (await _boxOrNull())?.get(_dismissalKey(handoff)) == true;
 
   @override
-  Future<void> dismiss(DetailHandoff handoff) async =>
-      (await _box()).put(_dismissalKey(handoff), true);
+  Future<void> dismiss(DetailHandoff handoff) async {
+    final box = await _boxOrNull();
+    if (box == null) return;
+    try {
+      await box.put(_dismissalKey(handoff), true);
+    } catch (_) {
+      // Dismissal memory is local-only and optional; never abort.
+    }
+  }
 }
 
 class MemoryDetailHandoffDismissals implements DetailHandoffDismissals {

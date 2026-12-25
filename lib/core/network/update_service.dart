@@ -339,24 +339,49 @@ class UpdateService {
   }
 
   /// Remember a version the user chose to skip (so auto-check won't re-prompt).
+  /// Zero-write when the box is foreign-typed/unavailable.
   Future<void> skipVersion(String version) async {
-    (await _box()).put(_skipKey, version);
+    await (await _boxOrNull())?.put(_skipKey, version);
   }
 
-  Future<String?> _skippedVersion() async =>
-      (await _box()).get(_skipKey) as String?;
+  Future<String?> _skippedVersion() async {
+    final value = (await _boxOrNull())?.get(_skipKey);
+    return value is String ? value : null;
+  }
 
-  /// Whether the user opted into pre-release (beta) updates. Defaults to false.
+  /// Whether the user opted into pre-release (beta) updates. Defaults to
+  /// false, including a foreign-typed box or a wrong-typed stored value.
   Future<bool> betaOptIn() async =>
-      (await _box()).get(_betaKey, defaultValue: false) as bool;
+      (await _boxOrNull())?.get(_betaKey) == true;
 
-  /// Persist the beta opt-in choice.
+  /// Persist the beta opt-in choice. Zero-write when the box is
+  /// foreign-typed/unavailable.
   Future<void> setBetaOptIn(bool value) async =>
-      (await _box()).put(_betaKey, value);
+      (await _boxOrNull())?.put(_betaKey, value);
 
-  Future<Box> _box() async => Hive.isBoxOpen(_boxName)
-      ? Hive.box(_boxName)
-      : await openBoxSafely(_boxName);
+  /// The updates box, or null when already open with a foreign value
+  /// type. Plain `Hive.box` throws on a foreign type; only
+  /// dynamic/Object?/Object boxes are safe to touch. A closed box is
+  /// opened as before; an open failure fails closed on null.
+  Future<Box?> _boxOrNull() async {
+    if (!Hive.isBoxOpen(_boxName)) {
+      try {
+        return await openBoxSafely(_boxName);
+      } catch (_) {
+        return null;
+      }
+    }
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(_boxName),
+      () => Hive.box<Object?>(_boxName),
+      () => Hive.box<Object>(_boxName),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
   /// This device's supported ABIs, best-first (e.g. ["arm64-v8a","armeabi-v7a"]).
   /// Empty on non-Android or any error — callers fall back to the universal APK.

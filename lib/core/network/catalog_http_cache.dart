@@ -165,7 +165,25 @@ class CatalogHttpCache extends Interceptor {
 
   bool get isOpen => Hive.isBoxOpen(_boxName);
 
-  Box<dynamic> get _box => Hive.box<dynamic>(_boxName);
+  /// Whitelist adapter: a box already open as dynamic,
+  /// Object? or Object stays readable/writable; a
+  /// foreign-typed or closed box is fail-closed (null
+  /// here) instead of the plain dynamic lookup throwing
+  /// into read/write/purge. A foreign box is never
+  /// touched, reopened or quarantined.
+  _CatalogBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(_boxName)) return null;
+    for (final open in <_CatalogBox Function()>[
+      () => _CatalogBox.of(Hive.box<dynamic>(_boxName)),
+      () => _CatalogBox.of(Hive.box<Object?>(_boxName)),
+      () => _CatalogBox.of(Hive.box<Object>(_boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
   /// Storage key for [uri] under [scope], or null when the URI
   /// is not an eligible public catalogue address. The app
@@ -224,17 +242,18 @@ class CatalogHttpCache extends Interceptor {
   }
 
   _Entry? _read(String key) {
-    if (!isOpen) return null;
-    final raw = _box.get(key);
+    final box = _boxOrNull;
+    if (box == null) return null;
+    final raw = box.get(key);
     if (raw == null) return null;
     final entry = _Entry.tryParse(raw);
     if (entry == null) {
-      unawaited(_box.delete(key).catchError((_) {}));
+      unawaited(box.delete(key).catchError((_) {}));
       return null;
     }
     if (_clock.now().millisecondsSinceEpoch - entry.fetchedAtMs >
         staleMax.inMilliseconds) {
-      unawaited(_box.delete(key).catchError((_) {}));
+      unawaited(box.delete(key).catchError((_) {}));
       return null;
     }
     return entry;
@@ -382,7 +401,7 @@ class CatalogHttpCache extends Interceptor {
       fetchedAtMs: _clock.now().millisecondsSinceEpoch,
     );
     try {
-      await _box.put(options.extra[_keyExtra] as String, refreshed.toMap());
+      await _boxOrNull?.put(options.extra[_keyExtra] as String, refreshed.toMap());
     } catch (_) {
       // Serving the proven body matters more than persisting
       // the refreshed timestamp.
@@ -436,7 +455,7 @@ class CatalogHttpCache extends Interceptor {
       etag: response.headers.value('etag'),
     );
     try {
-      await _box.put(key, entry.toMap());
+      await _boxOrNull?.put(key, entry.toMap());
       await _evict(keep: key);
     } catch (_) {
       // Cache writes never break a successful response.
@@ -444,13 +463,15 @@ class CatalogHttpCache extends Interceptor {
   }
 
   Future<void> _evict({required String keep}) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final rows = <({String key, int fetchedAtMs, int bytes})>[];
     var total = 0;
-    for (final key in _box.keys) {
+    for (final key in box.keys) {
       if (key is! String) continue;
-      final entry = _Entry.tryParse(_box.get(key));
+      final entry = _Entry.tryParse(box.get(key));
       if (entry == null) {
-        await _box.delete(key);
+        await box.delete(key);
         continue;
       }
       final bytes = utf8.encode(entry.body).length;
@@ -462,7 +483,7 @@ class CatalogHttpCache extends Interceptor {
     for (final row in rows) {
       if (count <= maxEntries && total <= maxTotalBytes) break;
       if (row.key == keep) continue;
-      await _box.delete(row.key);
+      await box.delete(row.key);
       count--;
       total -= row.bytes;
     }
@@ -482,19 +503,19 @@ class CatalogHttpCache extends Interceptor {
   /// Removes every entry belonging to [scope] (profile switch,
   /// identity change, incognito on). Other scopes are untouched.
   Future<void> purgeScope(String scope) async {
-    if (!isOpen) return;
+    final box = _boxOrNull;
+    if (box == null) return;
     final hash = scopeHash(scope);
-    for (final key in _box.keys.toList()) {
-      final entry = _Entry.tryParse(_box.get(key));
+    for (final key in box.keys.toList()) {
+      final entry = _Entry.tryParse(box.get(key));
       if (entry != null && entry.scopeHash == hash) {
-        await _box.delete(key);
+        await box.delete(key);
       }
     }
   }
 
   Future<void> purgeAll() async {
-    if (!isOpen) return;
-    await _box.clear();
+    await _boxOrNull?.clear();
   }
 }
 
@@ -561,4 +582,30 @@ class _Entry {
       etag: etag as String?,
     );
   }
+}
+
+class _CatalogBox {
+  const _CatalogBox({
+    required this.get,
+    required this.put,
+    required this.delete,
+    required this.keys,
+    required this.clear,
+  });
+
+  final Object? Function(String key) get;
+  final Future<void> Function(String key, Object? value) put;
+  final Future<void> Function(String key) delete;
+  final Iterable<dynamic> keys;
+  final Future<void> Function() clear;
+
+  static _CatalogBox of<T>(Box<T> box) => _CatalogBox(
+    get: (key) => box.get(key),
+    put: (key, value) => box.put(key, value as T),
+    delete: (key) => box.delete(key),
+    keys: box.keys,
+    clear: () async {
+      await box.clear();
+    },
+  );
 }

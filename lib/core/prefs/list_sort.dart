@@ -183,13 +183,20 @@ class ListSortPrefs {
   // with HiveError. The foreign box is left untouched and never
   // reopened here; boot owns opening. Junk-typed stored values
   // likewise read as the default.
-  static Box<dynamic>? get _box {
+  static Box? get _box {
     if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(boxName),
+      () => Hive.box<Object?>(boxName),
+      () => Hive.box<Object>(boxName),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
     }
+    return null;
   }
 
   static ListSort? get sortBy {
@@ -208,9 +215,25 @@ class ListSortPrefs {
   }
 
   static Future<void> save(ListSort by, bool desc) async {
-    final b = _box;
-    if (b == null) return; // box not open (tests) — the sort still works
-    await b.put(_byKey, by.name);
-    await b.put(_descKey, desc);
+    // Box not open or foreign-typed — the sort still works, nothing lands.
+    if (!await _putOrFalse(_byKey, by.name)) return;
+    await _putOrFalse(_descKey, desc);
   }
+  /// False when the box is closed or foreign-typed: zero-write, the
+  /// foreign box stays untouched.
+  static Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final put in <Future<void> Function(String, Object?)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v as Object),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 }

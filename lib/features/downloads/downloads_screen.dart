@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/cache/app_image_cache.dart';
@@ -1538,6 +1539,32 @@ class _TileThumb extends StatelessWidget {
   }
 }
 
+/// Siklus241: box resume_positions bisa terbuka tipe dynamic/
+/// Object?/Object jalur lain atau tipe asing - Hive.box<Map>
+/// polos throw HiveError saat build tile. Listenable lewat tipe
+/// yang benar-benar terbuka (cermin home_screen_tv siklus240);
+/// asing/tertutup inert fail-closed, zero-write, box asing utuh
+/// tanpa reopen.
+ValueListenable<dynamic> _resumeListenable() {
+  if (Hive.isBoxOpen(ResumeStore.boxName)) {
+    for (final open in <ValueListenable<dynamic> Function()>[
+      () => Hive.box<Map>(ResumeStore.boxName).listenable(),
+      () => Hive.box<dynamic>(ResumeStore.boxName).listenable(),
+      () => Hive.box<Object?>(ResumeStore.boxName).listenable(),
+      () => Hive.box<Object>(ResumeStore.boxName).listenable(),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+  }
+  return _inertResumeListenable;
+}
+
+final ValueNotifier<int> _inertResumeListenable = ValueNotifier<int>(0);
+
 /// Watch state on a finished thumbnail: red check when done, white play ring
 /// when resumed mid-episode. Reads the same resume box [_WatchMeta] does.
 class _ThumbWatchBadge extends StatelessWidget {
@@ -1550,8 +1577,8 @@ class _ThumbWatchBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final resume = this.resume;
     if (resume == null) return const SizedBox.shrink();
-    return ValueListenableBuilder<Box<Map>>(
-      valueListenable: Hive.box<Map>(ResumeStore.boxName).listenable(),
+    return ValueListenableBuilder<dynamic>(
+      valueListenable: _resumeListenable(),
       builder: (context, _, _) {
         final mark = resume.get(
           record.sourceId,
@@ -1615,8 +1642,8 @@ class _ThumbDuration extends StatelessWidget {
   Widget build(BuildContext context) {
     final resume = this.resume;
     if (resume == null) return const SizedBox.shrink();
-    return ValueListenableBuilder<Box<Map>>(
-      valueListenable: Hive.box<Map>(ResumeStore.boxName).listenable(),
+    return ValueListenableBuilder<dynamic>(
+      valueListenable: _resumeListenable(),
       builder: (context, _, _) {
         final total = resume
             .get(record.sourceId, ShowId(record.showUrl), record.episodeId)
@@ -1669,8 +1696,8 @@ class _WatchMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     final resume = this.resume;
     if (resume == null) return _line(context, null);
-    return ValueListenableBuilder<Box<Map>>(
-      valueListenable: Hive.box<Map>(ResumeStore.boxName).listenable(),
+    return ValueListenableBuilder<dynamic>(
+      valueListenable: _resumeListenable(),
       builder: (context, _, _) => _line(
         context,
         resume.get(record.sourceId, ShowId(record.showUrl), record.episodeId),

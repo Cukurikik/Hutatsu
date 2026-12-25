@@ -319,6 +319,29 @@ class MyListStore {
   static bool _isMyListSyncMetaKey(String key) =>
       key.contains(_syncMetaKey) || key.contains(_syncCursorPrefix);
 
+  // Siklus236: syncMeta bisa terbuka dynamic/Object?/Object
+  // jalur lain (dibagi watch/read/my_list), tipe asing, atau
+  // tertutup; Hive.box polos throw pada semuanya. Whitelist
+  // tiga tipe sah saja; asing/tertutup inert zero-write, box
+  // asing utuh tanpa reopen, pending/cursor/pull-ts
+  // fail-closed default lalu tertimpa sah.
+  static _SyncMetaBox get _meta {
+    if (Hive.isBoxOpen(syncMetaBox)) {
+      for (final open in <_SyncMetaBox Function()>[
+        () => _SyncMetaBox.of(Hive.box<dynamic>(syncMetaBox)),
+        () => _SyncMetaBox.of(Hive.box<Object?>(syncMetaBox)),
+        () => _SyncMetaBox.of(Hive.box<Object>(syncMetaBox)),
+      ]) {
+        try {
+          return open();
+        } on HiveError {
+          continue;
+        }
+      }
+    }
+    return const _SyncMetaBox.inert();
+  }
+
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {
       await openBoxSafely<Map>(boxName);
@@ -332,7 +355,7 @@ class MyListStore {
     // even though the cloud still has every item. Drop the timestamp so the
     // next [pullFromCloudIfStale] actually pulls.
     if (quarantinedBoxes.contains(boxName) && Hive.isBoxOpen(syncMetaBox)) {
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       for (final key in meta.keys.toList()) {
         final value = '$key';
         if (_isMyListSyncMetaKey(value)) {
@@ -342,7 +365,32 @@ class MyListStore {
     }
   }
 
-  Box<Map> get _box => Hive.box<Map>(boxName);
+  // Siklus131: box bisa sudah terbuka Box<dynamic>/
+  // Box<Object?>/Box<Object> oleh jalur lain, atau tipe
+  // asing (Box<String>/List/skalar) - Hive.box<Map> throw
+  // HiveError dan abort all/contains/toggle/remove/
+  // clearLocal (pola siklus118-130). Baca/tulis lewat tipe
+  // yang benar-benar terbuka; tipe asing/tutup fail-closed
+  // (keys kosong, get null, put/delete/clear no-op, box
+  // asing utuh).
+  _MyListBox get _box {
+    if (!Hive.isBoxOpen(boxName)) {
+      return const _MyListBox.unavailable();
+    }
+    for (final open in <_MyListBox Function()>[
+      () => _MyListBox.of(Hive.box<Map>(boxName)),
+      () => _MyListBox.of(Hive.box<dynamic>(boxName)),
+      () => _MyListBox.of(Hive.box<Object?>(boxName)),
+      () => _MyListBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return const _MyListBox.unavailable();
+  }
 
   /// Storage key: length-prefixed anti-forge spelling, profile
   /// scoped. Rows saved by older builds sit under the legacy
@@ -906,7 +954,7 @@ class MyListStore {
   Future<void> seedCloudIfNeeded() async {
     final uid = _currentUserId();
     if (uid == null || !Hive.isBoxOpen(syncMetaBox)) return;
-    final box = Hive.box(syncMetaBox);
+    final box = _meta;
     final profileId = _profileId;
     final flag = profileScopedKey(
       profileId,
@@ -1407,7 +1455,7 @@ class MyListStore {
 
   Set<String> pendingKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
-    final raw = Hive.box(syncMetaBox).get(_metaKey(_pendingKey, profileId));
+    final raw = _meta.get(_metaKey(_pendingKey, profileId));
     return raw is List ? raw.map((e) => '$e').toSet() : <String>{};
   }
 
@@ -1415,14 +1463,14 @@ class MyListStore {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingKey, profileId);
     final s = pendingKeys(profileId)..add(k);
-    Hive.box(syncMetaBox).put(key, s.toList());
+    _meta.put(key, s.toList());
   }
 
   void _clearPending(String k, [ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingKey, profileId);
     final s = pendingKeys(profileId);
-    if (s.remove(k)) Hive.box(syncMetaBox).put(key, s.toList());
+    if (s.remove(k)) _meta.put(key, s.toList());
   }
 
   /// Titles whose cloud DELETE failed. A later pull must not
@@ -1437,9 +1485,7 @@ class MyListStore {
   /// it — its inherent ambiguity is not reinterpreted.
   Set<String> pendingDeleteKeys([ProfileId? profileId]) {
     if (!Hive.isBoxOpen(syncMetaBox)) return <String>{};
-    final raw = Hive.box(
-      syncMetaBox,
-    ).get(_metaKey(_pendingDeleteKey, profileId));
+    final raw = _meta.get(_metaKey(_pendingDeleteKey, profileId));
     return raw is List ? raw.map((e) => '$e').toSet() : <String>{};
   }
 
@@ -1497,7 +1543,7 @@ class MyListStore {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingDeleteKey, profileId);
     final s = pendingDeleteKeys(profileId)..add(_deleteKey(sourceId, itemId));
-    Hive.box(syncMetaBox).put(key, s.toList());
+    _meta.put(key, s.toList());
   }
 
   /// A successful automatic upsert (backfill/heal/status/
@@ -1518,7 +1564,7 @@ class MyListStore {
     if (!Hive.isBoxOpen(syncMetaBox)) return;
     final key = _metaKey(_pendingDeleteKey, profileId);
     final s = pendingDeleteKeys(profileId);
-    if (s.remove(raw)) Hive.box(syncMetaBox).put(key, s.toList());
+    if (s.remove(raw)) _meta.put(key, s.toList());
   }
 
   /// The title is synced again (re-added or delete landed):
@@ -1539,7 +1585,7 @@ class MyListStore {
         !_legacyIsExactOfOther(sourceId, itemId) &&
         s.remove(_legacyDeleteKey(sourceId, itemId));
     if (removedExact || removedLegacy) {
-      Hive.box(syncMetaBox).put(key, s.toList());
+      _meta.put(key, s.toList());
     }
   }
 
@@ -1652,9 +1698,9 @@ class MyListStore {
     final profileId = forProfileId ?? _profileId;
     final remoteProfileId = _remoteProfileId(EntityId(profileId));
     try {
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       final cursorKey = _cursorKey(UserId(uid), profileId);
-      final cursor = meta.get(cursorKey) as int?;
+      final cursor = meta.getInt(cursorKey);
       final currentVersion = await _remote.currentVersion(
         uid,
         profileId: ProfileId.fromNullable(remoteProfileId),
@@ -1992,11 +2038,9 @@ class MyListStore {
     final profileId = _profileId;
     int? last;
     if (Hive.isBoxOpen(syncMetaBox)) {
-      last =
-          Hive.box(
-                syncMetaBox,
-              ).get(_userSyncMetaKey(_syncMetaKey, UserId(uid), profileId))
-              as int?;
+      last = _meta.getInt(
+        _userSyncMetaKey(_syncMetaKey, UserId(uid), profileId),
+      );
     }
     if (last != null) {
       final age = DateTime.now().millisecondsSinceEpoch - last;
@@ -2017,7 +2061,7 @@ class MyListStore {
 
   bool _seededFor(String uid, ProfileId profileId) {
     if (!Hive.isBoxOpen(syncMetaBox)) return false;
-    return Hive.box(syncMetaBox).get(
+    return _meta.get(
           profileScopedKey(profileId, _metadataKey('$_seedFlagPrefix$uid')),
         ) ==
         true;
@@ -2025,7 +2069,7 @@ class MyListStore {
 
   void _markPulled(ProfileId profileId, String uid) {
     if (Hive.isBoxOpen(syncMetaBox)) {
-      Hive.box(syncMetaBox).put(
+      _meta.put(
         _userSyncMetaKey(_syncMetaKey, UserId(uid), profileId),
         DateTime.now().millisecondsSinceEpoch,
       );
@@ -2036,7 +2080,7 @@ class MyListStore {
   Future<void> clearLocal() async {
     await _box.clear();
     if (Hive.isBoxOpen(syncMetaBox)) {
-      final meta = Hive.box(syncMetaBox);
+      final meta = _meta;
       for (final key in meta.keys.toList()) {
         final value = '$key';
         // Pending queues are profile-scoped
@@ -2053,5 +2097,87 @@ class MyListStore {
       }
     }
     revision.value++;
+  }
+}
+
+class _MyListBox {
+  const _MyListBox.unavailable()
+    : _keys = null,
+      _get = null,
+      _put = null,
+      _delete = null,
+      _clear = null,
+      _containsKey = null;
+
+  _MyListBox.of(Box<dynamic> box)
+    : _keys = (() => box.keys),
+      _get = ((dynamic k) => box.get(k)),
+      _put = ((dynamic k, Map v) => box.put(k, v)),
+      _delete = ((dynamic k) => box.delete(k)),
+      _clear = (() => box.clear()),
+      _containsKey = ((dynamic k) => box.containsKey(k));
+
+  final Iterable<dynamic> Function()? _keys;
+  final dynamic Function(dynamic)? _get;
+  final Future<void> Function(dynamic, Map)? _put;
+  final Future<void> Function(dynamic)? _delete;
+  final Future<void> Function()? _clear;
+  final bool Function(dynamic)? _containsKey;
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const <dynamic>[];
+
+  Map? get(dynamic key) {
+    final v = _get?.call(key);
+    return v is Map ? v : null;
+  }
+
+  bool containsKey(dynamic key) => _containsKey?.call(key) ?? false;
+
+  Future<void> put(dynamic key, Map value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _delete?.call(key);
+  }
+
+  Future<void> clear() async {
+    await _clear?.call();
+  }
+}
+
+/// Fail-closed adapter over an already-open Hive box whose
+/// dynamic/Object?/Object shape is whitelisted by the caller;
+/// the inert form reads defaults and writes nothing.
+class _SyncMetaBox {
+  const _SyncMetaBox(this._get, this._put, this._delete, this._keys);
+  const _SyncMetaBox.inert()
+      : _get = null,
+        _put = null,
+        _delete = null,
+        _keys = null;
+  factory _SyncMetaBox.of(Box<dynamic> box) => _SyncMetaBox(
+        (k) => box.get(k),
+        (k, v) => box.put(k, v),
+        (k) => box.delete(k),
+        () => box.keys,
+      );
+  final Object? Function(String)? _get;
+  final Future<void> Function(String, Object?)? _put;
+  final Future<void> Function(Object?)? _delete;
+  final Iterable<dynamic> Function()? _keys;
+  Object? get(String key) => _get?.call(key);
+  int? getInt(String key) {
+    final raw = get(key);
+    return raw is int ? raw : null;
+  }
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const [];
+  Future<void> put(String key, Object? value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(Object? key) async {
+    await _delete?.call(key);
   }
 }

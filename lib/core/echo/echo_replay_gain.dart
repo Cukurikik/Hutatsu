@@ -98,10 +98,33 @@ class EchoReplayGainStore implements EchoReplayGainPersistence {
 
   static String keyFor(String identity) => '$keyPrefix$identity';
 
-  Box<dynamic>? get _boxOrNull =>
-      Hive.isBoxOpen(EchoLibraryStore.boxName)
-      ? Hive.box<dynamic>(EchoLibraryStore.boxName)
-      : null;
+  // Siklus199: echo_library bersama bisa sudah terbuka jalur
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain, atau
+  // tipe asing (Box<int>/skalar) - Hive.box<dynamic> polos throw
+  // HiveError dan bocor lewat read/write. Baca/tulis lewat tipe
+  // benar-benar; tipe asing fail-closed (default, tulis ditolak,
+  // box asing utuh zero-write), tertutup dibuka lagi seperti semula.
+  _ReplayGainBox? get _boxOrNull {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return null;
+    for (final open in <_ReplayGainBox Function()>[
+      () => _ReplayGainBox.of(
+        Hive.box<dynamic>(EchoLibraryStore.boxName),
+      ),
+      () => _ReplayGainBox.of(
+        Hive.box<Object?>(EchoLibraryStore.boxName),
+      ),
+      () => _ReplayGainBox.of(
+        Hive.box<Object>(EchoLibraryStore.boxName),
+      ),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   @override
   bool read() {
@@ -123,7 +146,12 @@ class EchoReplayGainStore implements EchoReplayGainPersistence {
     // not land the choice under the new context.
     if (incognitoOn || identity != this.identity) return false;
     var box = _boxOrNull;
+    if (box == null && Hive.isBoxOpen(EchoLibraryStore.boxName)) {
+      return false;
+    }
     if (box == null) {
+      // Open but foreign-typed: fail closed, never reopen/quarantine it.
+      if (Hive.isBoxOpen(EchoLibraryStore.boxName)) return false;
       await openBoxSafely<dynamic>(EchoLibraryStore.boxName);
       if (incognitoOn || identity != this.identity) return false;
       box = _boxOrNull;
@@ -132,4 +160,16 @@ class EchoReplayGainStore implements EchoReplayGainPersistence {
     await box.put(keyFor(identity), enabled);
     return true;
   }
+}
+
+class _ReplayGainBox {
+  _ReplayGainBox.of(Box<dynamic> box)
+    : _get = ((dynamic k) => box.get(k)),
+      _put = ((dynamic k, Object v) => box.put(k, v));
+
+  final dynamic Function(dynamic) _get;
+  final Future<void> Function(dynamic, Object) _put;
+
+  dynamic get(dynamic key) => _get(key);
+  Future<void> put(dynamic key, Object value) => _put(key, value);
 }

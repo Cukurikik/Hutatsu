@@ -74,15 +74,15 @@ class ReaderOverrideStore {
     ShowId showId,
     String field,
     String? value,
-  ) {
+  ) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     final entry = _entry(sourceId, showId);
     if (value == null) {
       entry.remove(field);
     } else {
       entry[field] = value;
     }
-    final box = _boxOrNull;
-    if (box == null) return Future<void>.value();
     if (entry.isEmpty) return box.delete(_key(sourceId, showId));
     return box.put(_key(sourceId, showId), entry);
   }
@@ -114,3 +114,4 @@ class ReaderOverrideStore {
   String effectiveFit(SourceId sourceId, ShowId showId, ReaderPrefs prefs) =>
       fitOverride(sourceId, showId) ?? prefs.fitMode;
 }
+

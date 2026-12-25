@@ -28,6 +28,41 @@ typedef EpisodeMeta = ({
 /// use one TMDB season call. Results are cached in memory for the session AND
 /// on disk (Hive) so a re-opened title fills in instantly instead of popping
 /// in again.
+/// Fail-closed view of the episode-meta box (siklus193).
+/// When the box is already open with a foreign value type,
+/// reads miss and writes are zero-write, so a damaged or
+/// foreign box degrades to a network fetch instead of
+/// throwing or touching foreign data. Whitelist is only
+/// dynamic/Object?/Object, the types this store can hold.
+class _EpisodeBox {
+  const _EpisodeBox(this._raw);
+  final Box _raw;
+  static _EpisodeBox? _open() {
+    if (!Hive.isBoxOpen(EpisodeMetadataService.boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(EpisodeMetadataService.boxName),
+      () => Hive.box<Object?>(EpisodeMetadataService.boxName),
+      () => Hive.box<Object>(EpisodeMetadataService.boxName),
+    ]) {
+      try {
+        return _EpisodeBox(open());
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  static Future<_EpisodeBox?> open() async {
+    if (!Hive.isBoxOpen(EpisodeMetadataService.boxName)) {
+      await openBoxSafely(EpisodeMetadataService.boxName);
+    }
+    return _open();
+  }
+  dynamic get(dynamic key) => _raw.get(key);
+  Future<void> put(dynamic key, dynamic value) => _raw.put(key, value);
+}
+
 class EpisodeMetadataService {
   EpisodeMetadataService(this._dio);
 
@@ -259,11 +294,9 @@ class EpisodeMetadataService {
   // Stores the raw API response JSON and re-parses it on read, so there's no
   // separate serialization to keep in sync with EpisodeMeta.
 
-  Future<Box?> _box() async {
+  Future<_EpisodeBox?> _box() async {
     try {
-      return Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      return await _EpisodeBox.open();
     } catch (_) {
       return null;
     }
@@ -271,7 +304,8 @@ class EpisodeMetadataService {
 
   Future<Object?> _readDisk(String key) async {
     try {
-      final s = (await _box())?.get(key) as String?;
+      final raw = (await _box())?.get(key);
+      final s = raw is String ? raw : null;
       return s == null ? null : jsonDecode(s);
     } catch (_) {
       return null;

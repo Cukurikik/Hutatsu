@@ -97,12 +97,12 @@ class AnimationPrefs {
   }
 
   static Future<void> setListAnimations(bool value) async {
+    final box = await _openOrNull();
+    if (box == null) return;
     // An explicit persisted choice replaces any session override.
     sessionReduceMotion = null;
     _listAnimations = value;
     revision.value++;
-    final box = await _openOrNull();
-    if (box == null) return;
     try {
       await box.put(_key, value);
     } on HiveError {
@@ -111,10 +111,10 @@ class AnimationPrefs {
   }
 
   static Future<void> setStyle(ListAnimStyle value) async {
-    style = value;
-    revision.value++;
     final box = await _openOrNull();
     if (box == null) return;
+    style = value;
+    revision.value++;
     try {
       await box.put(_styleKey, value.name);
     } on HiveError {

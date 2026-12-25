@@ -666,4 +666,79 @@ void main() {
       );
     });
   });
+
+  group('pin216 box tipe asing fail-closed', () {
+    late Directory dir;
+    late SyncGateState currentGate;
+    late PersonalAnnotationStore store;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('pin216plum');
+      Hive.init(dir.path);
+      currentGate = gate();
+      store = PersonalAnnotationStore(
+        gate: () => currentGate,
+        currentProfileId: () => 'default',
+        now: () => DateTime.fromMillisecondsSinceEpoch(100000),
+      );
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    test('pin216 box Object? sah terbaca-tertulis persisten', () async {
+      await Hive.openBox<Object?>(PersonalAnnotationStore.boxName);
+      await store.setOptIn('mylist', true);
+      expect(store.isOptedIn('mylist'), isTrue);
+      await store.setNote('mylist', 'item-1', 'halo');
+      expect((await store.annotation('mylist', 'item-1'))?.visibleNote,
+          'halo');
+      final origin = store.originId;
+      expect(origin, isNot('unopened'));
+      expect(store.originId, origin);
+    });
+
+    test('pin216 box Object sah terbaca-tertulis', () async {
+      await Hive.openBox<Object>(PersonalAnnotationStore.boxName);
+      await store.setOptIn('mylist', true);
+      expect(store.isOptedIn('mylist'), isTrue);
+    });
+
+    test('pin216 box asing int default zero-write utuh', () async {
+      final box =
+          await Hive.openBox<int>(PersonalAnnotationStore.boxName);
+      await box.put('sentinel', 7);
+      expect(store.isOptedIn('mylist'), isFalse);
+      expect(store.originId, 'unopened');
+      await expectLater(store.setOptIn('mylist', true), throwsA(isA<SyncException>()));
+      expect(store.isOptedIn('mylist'), isFalse);
+      await expectLater(store.setNote('mylist', 'item-1', 'halo'), throwsA(isA<SyncException>()));
+      await expectLater(store.annotation('mylist', 'item-1'), throwsA(isA<SyncException>()));
+      await expectLater(store.exportWire('mylist', 'item-1'), throwsA(isA<SyncException>()));
+      await expectLater(store.purgeProfile('user-1', 'default'), throwsA(isA<SyncException>()));
+      expect(box.get('sentinel'), 7);
+      expect(box.length, 1);
+    });
+
+    test('pin216 mistyped default lalu tertimpa', () async {
+      final box = await Hive.openBox(PersonalAnnotationStore.boxName);
+      await box.put('pa1:last_identity', 'user-1|default');
+      await box.put('pa1:opt:6:user-1:7:default:6:mylist', 'yes');
+      expect(store.isOptedIn('mylist'), isFalse);
+      await store.setOptIn('mylist', true);
+      expect(store.isOptedIn('mylist'), isTrue);
+    });
+
+    test('pin216 gate incognito utuh di box Object?', () async {
+      await Hive.openBox<Object?>(PersonalAnnotationStore.boxName);
+      currentGate = gate(incognito: true);
+      expect(store.isOptedIn('mylist'), isFalse);
+      await expectLater(
+        store.setOptIn('mylist', true),
+        throwsA(isA<SyncException>()),
+      );
+    });
+  });
 }

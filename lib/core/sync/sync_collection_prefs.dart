@@ -58,11 +58,19 @@ class SyncCollectionPrefs {
 
   /// Production prefs over the shared sync-meta box. DI opens the
   /// box before constructing the engine so the callback can read.
+  // Siklus197: library_sync_meta bersama bisa sudah terbuka
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain,
+  // atau tipe asing (Box<int>/skalar) - Hive.box polos throw
+  // HiveError dan abort baca/tulis opt-out. Baca/tulis lewat
+  // tipe yang benar-benar terbuka; tipe asing fail-closed
+  // (default enabled, tulis no-op, box asing utuh
+  // zero-write); tertutup dibuka lagi seperti semula.
+
   factory SyncCollectionPrefs.hive() => SyncCollectionPrefs(
     read: (key) => _hiveBox()?.get(key),
     write: (key, value) async {
       if (!Hive.isBoxOpen(boxName)) {
-        await Hive.openBox(boxName);
+        await Hive.openBox<dynamic>(boxName);
       }
       final box = _hiveBox();
       if (box == null) {
@@ -146,3 +154,5 @@ class SyncCollectionPrefs {
     await _write(keyFor(userId, collection), enabled ? null : true);
   }
 }
+
+

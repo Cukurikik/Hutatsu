@@ -1217,4 +1217,84 @@ void main() {
       expect(cancelledCalls, callsAtReturn);
     });
   });
+
+  group('pin216 last source box tipe asing fail-closed', () {
+    late Directory tmp;
+    late LastSuccessfulSourceStore store;
+
+    LastSuccessfulSource value() => LastSuccessfulSource(
+          sourceId: EntityId('a'),
+          name: 'Source A',
+          quality: '1080p',
+          at: DateTime(2026, 12, 18, 11),
+        );
+
+    setUp(() async {
+      tmp = await Directory.systemTemp.createTemp('pin216box1');
+      Hive.init(tmp.path);
+      store = LastSuccessfulSourceStore(
+        clock: FakeClock(DateTime(2026, 12, 18, 12)),
+      );
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+
+    test('pin216 box Object? sah terbaca-tertulis persisten', () async {
+      await Hive.openBox<Object?>(LastSuccessfulSourceStore.boxName);
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+      final read =
+          store.read('ownerA:default', const ProfileId('default'), 't1');
+      expect(read?.name, 'Source A');
+      expect(read?.quality, '1080p');
+    });
+
+    test('pin216 box Object sah terbaca-tertulis', () async {
+      await Hive.openBox<Object>(LastSuccessfulSourceStore.boxName);
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+      expect(
+          store.read('ownerA:default', const ProfileId('default'), 't1')
+              ?.name,
+          'Source A');
+    });
+
+    test('pin216 box asing int default zero-write utuh', () async {
+      final box =
+          await Hive.openBox<int>(LastSuccessfulSourceStore.boxName);
+      await box.put('sentinel', 7);
+      expect(store.read('ownerA:default', const ProfileId('default'), 't1'),
+          isNull);
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+      expect(box.get('sentinel'), 7);
+      expect(box.length, 1);
+    });
+
+    test('pin216 box tertutup default tanpa throw', () async {
+      expect(store.read('ownerA:default', const ProfileId('default'), 't1'),
+          isNull);
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+    });
+
+    test('pin216 mistyped default lalu tertimpa', () async {
+      await LastSuccessfulSourceStore.init();
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+      final box = Hive.box(LastSuccessfulSourceStore.boxName);
+      await box.put(box.keys.single, 'junk');
+      expect(store.read('ownerA:default', const ProfileId('default'), 't1'),
+          isNull);
+      await store.record(
+          'ownerA:default', const ProfileId('default'), 't1', value());
+      expect(
+          store.read('ownerA:default', const ProfileId('default'), 't1')
+              ?.name,
+          'Source A');
+    });
+  });
 }

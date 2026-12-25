@@ -16,13 +16,44 @@ abstract final class HapticsPrefs {
 
   static bool enabled = true;
 
-  static Future<Box> _open() async => Hive.isBoxOpen(boxName)
-      ? Hive.box(boxName)
-      : await openBoxSafely(boxName);
+  /// Box ui_prefs yang terbuka sebagai dynamic/Object?/Object dari
+  /// jalur lain tetap terbaca (whitelist saja); tipe asing/tertutup
+  /// fail-closed (null di pemanggil) tanpa menyentuh box asing.
+  /// `Hive.box` polos throw pada tipe asing.
+  static Object? Function(String key)? _getOrNull() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write).
+  static bool _putOrFalse(String key, bool value) {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, bool) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   static Future<void> init() async {
-    final box = await _open();
-    enabled = sanitize(box.get(_key));
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    enabled = sanitize(_getOrNull()?.call(_key));
   }
 
   /// Only an explicit `false` opts out; anything else (absent, a
@@ -32,7 +63,10 @@ abstract final class HapticsPrefs {
 
   static Future<void> setEnabled(bool value) async {
     enabled = value;
-    await (await _open()).put(_key, value);
+    if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
+    // A foreign-typed ui_prefs fails closed: zero write, the
+    // in-memory choice holds for this session only.
+    _putOrFalse(_key, value);
   }
 }
 

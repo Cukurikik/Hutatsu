@@ -897,14 +897,10 @@
 	"longPressASourceToPinItToTheTop": "长按来源可将其固定到顶部",
 	"searchSources": "搜索来源",
 	"newAniListList": "新建 AniList 列表",
-	"rewatchingFavourites": "重看、收藏、…",
 	"anilistCustomLists": "AniList 自定义列表",
 	"savedToYourAniListAccount": "已保存到你的 AniList 账号",
-	"newList": "新建列表",
 	"createsItOnAniList": "会在 AniList 上创建",
 	"yourTrackersDisagree": "各追番记录不一致",
-	"wrongTitleChangeMatch": "标题不对？  更改匹配",
-	"searchTheCorrectTitle": "搜索正确的标题…",
 	"noMatchesFound": "未找到匹配项",
 	"removeFromMyList": "从我的列表移除",
 	"details": "细节",
@@ -921,7 +917,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "尚未关联追番。\\n请到设置 → 关联账号 中连接。",
 	"syncAllAtOnce": "一次性全部同步",
 	"addTracking": "添加追番",
-	"addToYourList": "加入列表",
 	"removeFromList": "从列表移除",
 	"customLists": "自定义列表",
 	"status2": "地位",
@@ -1807,14 +1802,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}，设置",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "输入电视屏幕上显示的代码。",
 	"codeNotFoundExpired": "未找到该代码——它可能已过期。",
 	"alsoSendTrackers": "也请发送您的追踪器（AniList、MyAnimeList、Simkl）",
@@ -1938,17 +1925,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}，更新至 v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "更新 → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2024,95 +2000,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}，更新",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}，卸载",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}，安装",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}，设置",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}，移除",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}， {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "已安装{title}、 {count} ",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}，检查更新",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}，移除仓库",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}，应用 {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2449,8 +2336,6 @@
 	"removeDownloadTooltip": "消除",
 	"positionLabel": "位置",
 	"relativeTomorrow": "明天",
-	"weekView": "星期",
-	"monthView": "月",
 	"scheduleSlotMorning": "早晨",
 	"scheduleSlotAfternoon": "下午",
 	"scheduleSlotEvening": "晚上",
@@ -3133,14 +3018,6 @@
 	},
 	"echoFilteredCount": "{count} 个不受支持（跟踪器/其他/非音乐）",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} 个已隐藏（18+ 开关关闭）",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

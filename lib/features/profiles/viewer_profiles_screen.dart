@@ -165,9 +165,28 @@ class _ViewerProfilesScreenState extends State<ViewerProfilesScreen>
     );
     if (widget.selectionOnly) {
       unawaited(_refreshLockBadges());
+      // Siklus237: viewer_profiles bisa terbuka dynamic/Object?/Object
+      // jalur lain atau tipe asing; Hive.box polos throw di initState.
+      // Whitelist tiga tipe sah; asing/tertutup artwork inert
+      // zero-write, box asing utuh tanpa reopen.
+      Box? artworkBox;
       if (Hive.isBoxOpen(ViewerProfileStore.boxName)) {
+        for (final open in <Box Function()>[
+          () => Hive.box<dynamic>(ViewerProfileStore.boxName),
+          () => Hive.box<Object?>(ViewerProfileStore.boxName),
+          () => Hive.box<Object>(ViewerProfileStore.boxName),
+        ]) {
+          try {
+            artworkBox = open();
+            break;
+          } on HiveError {
+            continue;
+          }
+        }
+      }
+      if (artworkBox != null) {
         final artwork = _pickerArtwork = ProfilePickerArtwork(
-          box: Hive.box(ViewerProfileStore.boxName),
+          box: artworkBox,
           fetchManifest: () async => (await sl<Dio>().get<Object>(
             kProfilePickerArtworkManifestUrl,
             options: Options(receiveTimeout: const Duration(seconds: 4)),

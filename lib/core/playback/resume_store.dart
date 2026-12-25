@@ -49,13 +49,8 @@ class ResumeStore {
   // Null saat box tertutup ATAU terbuka tipe asing (penulis
   // lain membuka dynamic/Object? lebih dulu): Hive.box<Map>
   // melempar HiveError pada keduanya.
-  Box<Map>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box<Map>(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName, mapFirst: true);
   }
 
   // Siklus86 RB2 lime: junk + box tertutup fail-closed.
@@ -186,3 +181,4 @@ class ResumeStore {
     });
   }
 }
+

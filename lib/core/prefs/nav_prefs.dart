@@ -97,31 +97,6 @@ class NavPrefs extends ChangeNotifier {
     }
   }
 
-  /// The box, or null when closed or foreign-typed.
-  ///
-  /// If some other owner opened the box with a concrete type, a
-  /// plain Hive.box call crashes HiveError — on the synchronous
-  /// getter path the shell reads during build. Fail closed
-  /// instead: getters return defaults and writes stay inert,
-  /// leaving the foreign box untouched and never reopening it.
-  Box<dynamic>? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box<dynamic>(boxName);
-    } on HiveError {
-      // Foreign-typed: fall through to the whitelist.
-    }
-    try {
-      return Hive.box<Object?>(boxName);
-    } on HiveError {
-      // Not Object?-typed either.
-    }
-    try {
-      return Hive.box<Object>(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
 
   /// The user's dock, or [defaultTabs].
   ///
@@ -130,7 +105,7 @@ class NavPrefs extends ChangeNotifier {
   /// a half-written list could otherwise leave the app with a dock it can't
   /// navigate out of.
   List<DockTab> get tabs {
-    final raw = _box?.get(_tabsKey);
+    final raw = _getOrNull(_tabsKey);
     if (raw is! List || raw.isEmpty) return defaultTabs;
     final rawNames = raw.whereType<String>().toList();
     if (rawNames.length == _preMusicDefaultNames.length &&
@@ -156,8 +131,9 @@ class NavPrefs extends ChangeNotifier {
 
   Future<void> setTabs(List<DockTab> tabs) async {
     final clean = _sanitize(tabs);
-    await _box?.put(_tabsKey, [for (final t in clean) t.name]);
-    notifyListeners();
+    if (await _putOrFalse(_tabsKey, [for (final t in clean) t.name])) {
+      notifyListeners();
+    }
   }
 
   /// The tab the app lands on at launch.
@@ -169,96 +145,98 @@ class NavPrefs extends ChangeNotifier {
   DockTab get startTab {
     final shown = tabs;
     final saved = DockTab.values
-        .where((t) => t.name == _box?.get(_startKey))
+        .where((t) => t.name == _getOrNull(_startKey))
         .firstOrNull;
     return saved != null && shown.contains(saved) ? saved : shown.first;
   }
 
   Future<void> setStartTab(DockTab tab) async {
-    await _box?.put(_startKey, tab.name);
-    notifyListeners();
+    if (await _putOrFalse(_startKey, tab.name)) notifyListeners();
   }
 
   /// Whether the phone dock should keep its labels visible while scrolling.
   /// This is opt-in so existing installs retain the current auto-collapse.
-  bool get keepDockExpanded => _box?.get(_keepDockExpandedKey) == true;
+  bool get keepDockExpanded => _getOrNull(_keepDockExpandedKey) == true;
 
   Future<void> setKeepDockExpanded(bool value) async {
-    await _box?.put(_keepDockExpandedKey, value);
-    notifyListeners();
+    if (await _putOrFalse(_keepDockExpandedKey, value)) notifyListeners();
   }
 
   NavBarStyle get style =>
       NavBarStyle.values
-          .where((value) => value.name == _box?.get(_styleKey))
+          .where((value) => value.name == _getOrNull(_styleKey))
           .firstOrNull ??
       NavBarStyle.liquid;
 
   Future<void> setStyle(NavBarStyle value) async {
-    await _box?.put(_styleKey, value.name);
-    notifyListeners();
+    if (await _putOrFalse(_styleKey, value.name)) notifyListeners();
   }
 
   /// White-to-black tint position for the phone's liquid tab bar and mode
   /// button. This remains local to the device.
   double get glassTint {
-    final value = _box?.get(_glassTintKey);
+    final value = _getOrNull(_glassTintKey);
     return value is num
         ? value.toDouble().clamp(0.0, 1.0).toDouble()
         : defaultGlassTint;
   }
 
   Future<void> setGlassTint(double value) async {
-    await _box?.put(_glassTintKey, value.clamp(0.0, 1.0).toDouble());
-    notifyListeners();
+    if (await _putOrFalse(
+      _glassTintKey,
+      value.clamp(0.0, 1.0).toDouble(),
+    )) {
+      notifyListeners();
+    }
   }
 
   GlassQuality get glassQuality =>
-      _box?.get(_glassQualityKey) == GlassQuality.standard.name
+      _getOrNull(_glassQualityKey) == GlassQuality.standard.name
       ? GlassQuality.standard
       : defaultGlassQuality;
 
   Future<void> setGlassQuality(GlassQuality value) async {
-    await _box?.put(
+    if (await _putOrFalse(
       _glassQualityKey,
       value == GlassQuality.standard ? value.name : defaultGlassQuality.name,
-    );
-    notifyListeners();
+    )) {
+      notifyListeners();
+    }
   }
 
-  bool get glassBlurEnabled => _box?.get(_glassBlurKey) != false;
+  bool get glassBlurEnabled => _getOrNull(_glassBlurKey) != false;
 
   Future<void> setGlassBlurEnabled(bool value) async {
-    await _box?.put(_glassBlurKey, value);
-    notifyListeners();
+    if (await _putOrFalse(_glassBlurKey, value)) notifyListeners();
   }
 
   /// Local-only background strength for the liquid navbar; zero preserves its appearance.
   double get glassVisibility {
-    final value = _box?.get(_glassVisibilityKey);
+    final value = _getOrNull(_glassVisibilityKey);
     return value is num && value.isFinite
         ? value.toDouble().clamp(0.0, 1.0).toDouble()
         : 0;
   }
 
   Future<void> setGlassVisibility(double value) async {
-    await _box?.put(
+    if (await _putOrFalse(
       _glassVisibilityKey,
       value.isFinite ? value.clamp(0.0, 1.0).toDouble() : 0.0,
-    );
-    notifyListeners();
+    )) {
+      notifyListeners();
+    }
   }
 
   Future<void> reset() async {
-    await _box?.delete(_tabsKey);
-    await _box?.delete(_startKey);
-    await _box?.delete(_keepDockExpandedKey);
-    await _box?.delete(_styleKey);
-    await _box?.delete(_glassTintKey);
-    await _box?.delete(_glassQualityKey);
-    await _box?.delete(_glassBlurKey);
-    await _box?.delete(_glassVisibilityKey);
-    notifyListeners();
+    var changed = await _deleteOrFalse(_tabsKey);
+    changed = await _deleteOrFalse(_startKey) || changed;
+    changed = await _deleteOrFalse(_keepDockExpandedKey) || changed;
+    changed = await _deleteOrFalse(_styleKey) || changed;
+    changed = await _deleteOrFalse(_glassTintKey) || changed;
+    changed = await _deleteOrFalse(_glassQualityKey) || changed;
+    changed = await _deleteOrFalse(_glassBlurKey) || changed;
+    changed = await _deleteOrFalse(_glassVisibilityKey) || changed;
+    if (changed) notifyListeners();
   }
 
   bool get isDefault =>
@@ -298,4 +276,54 @@ class NavPrefs extends ChangeNotifier {
     if (out.length < minTabs) return defaultTabs;
     return List.unmodifiable(out);
   }
+  // A foreign-typed box (another store opened nav_prefs as
+  // Box<int>/Box<bool>/...) must fail closed to the defaults
+  // instead of throwing on Hive.box: only the
+  // dynamic/Object?/Object shapes this store writes are read,
+  // written, or deleted, anything else is left untouched
+  // (zero-write, and setters do not notify).
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final get in <Object? Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).get(k),
+      (k) => Hive.box<Object?>(boxName).get(k),
+      (k) => Hive.box<Object>(boxName).get(k),
+    ]) {
+      try {
+        return get(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final put in <Future<void> Function(String, Object?)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v as Object),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final delete in <Future<void> Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).delete(k),
+      (k) => Hive.box<Object?>(boxName).delete(k),
+      (k) => Hive.box<Object>(boxName).delete(k),
+    ]) {
+      try {
+        await delete(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 }

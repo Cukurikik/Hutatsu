@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/hive/safe_box.dart';
@@ -85,8 +87,55 @@ class HomeRowsPrefs {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// Box terbuka sebagai dynamic/Object?/Object dari jalur lain
+  /// tetap terbaca (whitelist saja); tipe asing/tertutup
+  /// fail-closed tanpa menyentuh box asing. `Hive.box` polos
+  /// throw pada tipe asing.
+  static Object? Function(String key)? _getOrNull() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  static Object? _get(String key) => _getOrNull()?.call(key);
+
+  static bool _putOrFalse(String key, Object value) {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        unawaited(open()(key, value));
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  static bool _deleteOrFalse(String key) {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        unawaited(open()(key));
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   static String _keyFor(HomeRowsIdentity identity, String layoutKey) =>
       profileScopedKey(identity.profileId, layoutKey);
@@ -108,7 +157,7 @@ class HomeRowsPrefs {
   }) {
     identity ??= HomeRowsIdentity.loaded(profileId);
     if (!identity.gateOpen) return null;
-    final raw = _boxOrNull?.get(_keyFor(identity, layoutKey));
+    final raw = _get(_keyFor(identity, layoutKey));
     if (raw is! List) return null;
     return raw.whereType<String>().toList();
   }
@@ -130,9 +179,9 @@ class HomeRowsPrefs {
   }) {
     identity ??= HomeRowsIdentity.loaded(profileId);
     if (!identity.gateOpen) return Future.value(false);
-    final box = _boxOrNull;
-    if (box == null) return Future.value(false);
-    box.put(_keyFor(identity, layoutKey), entries);
+    if (!_putOrFalse(_keyFor(identity, layoutKey), entries)) {
+      return Future.value(false);
+    }
     revision.value++;
     return Future.value(true);
   }
@@ -147,9 +196,9 @@ class HomeRowsPrefs {
   }) {
     identity ??= HomeRowsIdentity.loaded(profileId);
     if (!identity.gateOpen) return Future.value(false);
-    final box = _boxOrNull;
-    if (box == null) return Future.value(false);
-    box.delete(_keyFor(identity, layoutKey));
+    if (!_deleteOrFalse(_keyFor(identity, layoutKey))) {
+      return Future.value(false);
+    }
     revision.value++;
     return Future.value(true);
   }

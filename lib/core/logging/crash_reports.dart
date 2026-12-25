@@ -364,6 +364,7 @@ abstract final class CrashlyticsOptOut {
   }
 }
 
+
 class CrashlyticsService {
   CrashlyticsService({
     required CrashlyticsGate Function() gate,

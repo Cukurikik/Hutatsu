@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/privacy/incognito_mode.dart';
@@ -321,12 +322,36 @@ class HomeHeader extends StatelessWidget {
       valueListenable: IncognitoMode.notifier,
       builder: (context, _, _) => bell(),
     );
-    Widget withBox() => Hive.isBoxOpen(AnnouncementStore.boxName)
-        ? ValueListenableBuilder(
-            valueListenable: Hive.box(AnnouncementStore.boxName).listenable(),
-            builder: (context, _, _) => withIncognito(),
-          )
-        : withIncognito();
+    // Siklus221: box announcement bisa terbuka dynamic/Object?/Object
+    // jalur lain atau tipe asing; Hive.box polos throw saat build.
+    // Listenable lewat whitelist tiga tipe sah; asing/tertutup inert
+    // fallback withIncognito, zero-write, box asing utuh tanpa reopen,
+    // gate incognito/profil/identity tidak berubah.
+    ValueListenable<dynamic>? announcementListenable() {
+      if (!Hive.isBoxOpen(AnnouncementStore.boxName)) return null;
+      for (final open in <ValueListenable<dynamic> Function()>[
+        () => Hive.box<dynamic>(AnnouncementStore.boxName).listenable(),
+        () => Hive.box<Object?>(AnnouncementStore.boxName).listenable(),
+        () => Hive.box<Object>(AnnouncementStore.boxName).listenable(),
+      ]) {
+        try {
+          return open();
+        } on HiveError {
+          continue;
+        }
+      }
+      return null;
+    }
+
+    Widget withBox() {
+      final listenable = announcementListenable();
+      return listenable == null
+          ? withIncognito()
+          : ValueListenableBuilder(
+              valueListenable: listenable,
+              builder: (context, _, _) => withIncognito(),
+            );
+    }
     if (!sl.isRegistered<ViewerProfileStore>()) return withBox();
     final profiles = sl<ViewerProfileStore>();
     return ValueListenableBuilder<int>(

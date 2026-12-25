@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -27,6 +28,28 @@ import 'package:hutatsu/core/collections/stable_sort.dart';
 /// not the stores' profile-scoped keys.
 String watchGhostKey(HistoryEntry e) => '${e.sourceId}::${e.showId}';
 String readGhostKey(ReadEntry e) => '${e.sourceId}::${e.showId}';
+
+/// Siklus126: box history bisa terbuka tipe dynamic/
+/// Object?/Object jalur lain atau tipe asing - akses
+/// box Map throw HiveError saat build. Listenable
+/// lewat tipe yang benar-benar terbuka; asing/tutup null
+/// (baris disembunyikan, fail-closed).
+ValueListenable<dynamic>? _historyListenable(String boxName) {
+  if (!Hive.isBoxOpen(boxName)) return null;
+  for (final open in <ValueListenable<dynamic> Function()>[
+    () => Hive.box<Map>(boxName).listenable(),
+    () => Hive.box<dynamic>(boxName).listenable(),
+    () => Hive.box<Object?>(boxName).listenable(),
+    () => Hive.box<Object>(boxName).listenable(),
+  ]) {
+    try {
+      return open();
+    } on HiveError {
+      continue;
+    }
+  }
+  return null;
+}
 
 /// Home's "Continue Watching" / "Continue Reading" sliver. Anime mode renders
 /// the original [WatchHistory]-backed row exactly as before; reading modes
@@ -122,11 +145,12 @@ class ContinueSection extends StatelessWidget {
   Widget _watchingRow() {
     // Watch history is local too, so signed-out users can continue watching.
     // Keep the box guard so a test or early boot never touches a closed box.
-    if (!Hive.isBoxOpen(WatchHistory.boxName)) {
+    final listenable = _historyListenable(WatchHistory.boxName);
+    if (listenable == null) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
-    return ValueListenableBuilder(
-      valueListenable: Hive.box<Map>(WatchHistory.boxName).listenable(),
+    return ValueListenableBuilder<dynamic>(
+      valueListenable: listenable,
       builder: (context, _, _) {
         // ONE list, not split by Anime vs Movie/TV. Continue Watching answers
         // "where was I", which has nothing to do with what you are browsing —
@@ -170,15 +194,16 @@ class ContinueSection extends StatelessWidget {
   // ── Continue Reading (manga/novel) ────────────────────────────────────────
 
   Widget _readingRow(ContentMode mode) {
-    if (!Hive.isBoxOpen(ReadHistory.boxName)) {
+    final listenable = _historyListenable(ReadHistory.boxName);
+    if (listenable == null) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
     // Only this mode's kind — the ReadHistory box mixes manga and novel.
     final type = mode == ContentMode.manga
         ? ProviderType.manga
         : ProviderType.novel;
-    return ValueListenableBuilder(
-      valueListenable: Hive.box<Map>(ReadHistory.boxName).listenable(),
+    return ValueListenableBuilder<dynamic>(
+      valueListenable: listenable,
       builder: (context, _, _) {
         final history = sl<ReadHistory>().recent(type: type);
         var all = [...history];

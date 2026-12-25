@@ -29,11 +29,44 @@ class LangPrefs extends ChangeNotifier {
   /// Opens the backing box. Call once during bootstrap before the picker reads.
   Future<void> init() => initBox(boxName);
 
+  // A foreign-typed box (another store opened this name as
+  // Box<int>/Box<bool>/...) must fail closed to the default
+  // instead of throwing on Hive.box: only the
+  // dynamic/Object?/Object shapes this store writes are read or
+  // written, anything else is left untouched (zero-write).
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final get in <Object? Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).get(k),
+      (k) => Hive.box<Object?>(boxName).get(k),
+      (k) => Hive.box<Object>(boxName).get(k),
+    ]) {
+      try {
+        return get(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final put in <Future<void> Function(String, Object?)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v as Object),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
   /// The enabled base language codes, or `null` when unconfigured (or the box
   /// isn't open) — the screen supplies its own default in that case.
   Set<String>? get enabled {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    final raw = Hive.box(boxName).get(_key);
+    final raw = _getOrNull(_key);
     if (raw is List) return {for (final e in raw) '$e'};
     return null;
   }
@@ -41,8 +74,7 @@ class LangPrefs extends ChangeNotifier {
   /// Replace the enabled set (persists + notifies). An empty set is valid and
   /// means "none" — not the same as the unconfigured `null`.
   Future<void> setEnabled(Set<String> langs) async {
-    if (!Hive.isBoxOpen(boxName)) return;
-    await Hive.box(boxName).put(_key, langs.toList());
+    if (!await _putOrFalse(_key, langs.toList())) return;
     notifyListeners();
   }
 }

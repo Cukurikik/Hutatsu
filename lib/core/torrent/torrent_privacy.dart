@@ -60,7 +60,7 @@ class TorrentPrivacy {
       if (key is! String || !key.startsWith('p2pConsent:')) continue;
       final identity = key.substring('p2pConsent:'.length);
       if (identity == notLoadedProfileId || !identity.contains(':')) {
-        await box.delete(key);
+        await _deleteOrFalse(key);
       }
     }
   }
@@ -117,6 +117,22 @@ class TorrentPrivacy {
     }
     await box.put(_key, value ? currentConsentVersion : false);
   }
+  /// Pasangan hapus [_getOrNull], fail-closed yang sama.
+  static Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        await open()(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
 }
 
 /// Thrown before any peer contact when the active profile has

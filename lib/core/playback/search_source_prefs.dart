@@ -24,13 +24,8 @@ class SearchSourcePrefs extends ChangeNotifier {
   /// (corrupt/foreign writer, backup transfer): every read then fails
   /// closed and every write is inert instead of throwing HiveError
   /// into search callers.
-  Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   /// Only exact non-blank strings survive: junk entries (null, num,
@@ -96,3 +91,4 @@ class SearchSourcePrefs extends ChangeNotifier {
     notifyListeners();
   }
 }
+

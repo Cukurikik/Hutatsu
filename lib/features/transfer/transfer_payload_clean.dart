@@ -643,6 +643,10 @@ const Map<String, Map<String, _Spec>> _settingsSpecs = {
   },
   'theme_prefs': {
     'accent': _Spec(_FieldKind.integer, min: 0, max: 4294967295),
+    // Siklus253: posterAccent bool nyata ada di allowlist
+    // tapi dulu tanpa spec, jadi payload membuangnya
+    // diam-diam sesudah snapshot membawanya.
+    'posterAccent': _bool,
     'amoled': _bool,
     'materialYou': _bool,
     'adaptiveColour': _bool,
@@ -698,6 +702,74 @@ const Map<String, Map<String, _Spec>> _settingsSpecs = {
   'ui_prefs': {'listAnimStyle': _shortStr},
   'search_view_prefs': {'layout': _shortStr, 'sort': _shortStr},
 };
+
+/// Siklus252: tipe skalar settings yang tersimpan harus
+/// cocok dengan spec kunci yang sama yang dipakai payload
+/// membersihkannya; salah-tipe berarti ekspor akan
+/// kehilangan nilai itu diam-diam. Kunci tanpa spec dan
+/// nilai absen tidak dipaksa di sini.
+bool transferSettingsScalarTypeMatches(
+  String box,
+  String key,
+  Object? value,
+) {
+  if (value == null) return true;
+  final spec = _settingsSpecs[box]?[key];
+  if (spec == null) return true;
+  final typeOk = switch (spec.kind) {
+    _FieldKind.string || _FieldKind.url => value is String,
+    _FieldKind.boolean => value is bool,
+    _FieldKind.integer ||
+    _FieldKind.number ||
+    _FieldKind.timestamp =>
+      value is num,
+    _FieldKind.stringList =>
+      value is List && value.every((item) => item is String),
+  };
+  if (!typeOk) return false;
+  // Siklus255: num luar rentang spec/non-finite/integer
+  // pecahan dulu lolos snapshot lalu diclamp/dipotong/
+  // dibuang _cleanValue diam-diam; nilai harus persis
+  // rentang spec yang sama, sah bertahan apa adanya.
+  if (spec.kind == _FieldKind.integer ||
+      spec.kind == _FieldKind.number) {
+    final numValue = value as num;
+    if (!numValue.isFinite) return false;
+    if (spec.kind == _FieldKind.integer &&
+        numValue != numValue.truncate()) {
+      return false;
+    }
+    if (spec.min != null && numValue < spec.min!) return false;
+    if (spec.max != null && numValue > spec.max!) return false;
+  }
+  // Siklus254: enum salah-isi bertipe benar dulu lolos
+  // snapshot lalu dibuang _cleanSettings diam-diam;
+  // nilai harus persis allowlist payload yang sama.
+  final enumValues = _settingsEnumAllowlist[box]?[key];
+  if (enumValues != null) return enumValues.contains(value);
+  if (box == 'locale_prefs') return _allowedLocales.contains(value);
+  if (box == 'nav_prefs' && key == 'start') {
+    return _allowedTabs.contains(value);
+  }
+  if (box == 'nav_prefs' && key == 'style') {
+    return value == 'dock' || value == 'liquid';
+  }
+  if (box == 'nav_prefs' && key == 'tabs') {
+    // Siklus256: tabs duplikat/kosong/>5 dulu lolos
+    // snapshot lalu didedupe/dipotong/dibuang
+    // _cleanSettings diam-diam; bentuk harus persis
+    // yang payload pertahankan, sah bertahan apa adanya.
+    final tabs = value as List;
+    return tabs.isNotEmpty &&
+        tabs.length <= 5 &&
+        tabs.toSet().length == tabs.length &&
+        tabs.every(_allowedTabs.contains);
+  }
+  if (box == 'reader_prefs' && key == 'fontFamily') {
+    return _allowedReaderFonts.contains(value);
+  }
+  return true;
+}
 
 /// Value allowlists for settings whose readers switch on exact
 /// strings: a crafted tab/locale/font value must not land in the

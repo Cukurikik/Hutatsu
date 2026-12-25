@@ -75,19 +75,65 @@ class EchoRateStore implements EchoRatePersistence {
 
   static String keyFor(String identity) => '$keyPrefix$identity';
 
-  Box<dynamic>? get _boxOrNull =>
-      Hive.isBoxOpen(EchoLibraryStore.boxName)
-      ? Hive.box<dynamic>(EchoLibraryStore.boxName)
-      : null;
+  // Adapter whitelist: only dynamic/Object?/Object boxes are
+  // readable/writable. A foreign typed box (int/String/List)
+  // fails closed: reads default, writes/deletes are refused
+  // zero-write, the foreign box is never reopened/quarantined.
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return null;
+    for (final get in <Object? Function()>[
+      () => Hive.box<dynamic>(EchoLibraryStore.boxName).get(key),
+      () => Hive.box<Object?>(EchoLibraryStore.boxName).get(key),
+      () => Hive.box<Object>(EchoLibraryStore.boxName).get(key),
+    ]) {
+      try {
+        return get();
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return false;
+    for (final put in <Future<void> Function()>[
+      () => Hive.box<dynamic>(EchoLibraryStore.boxName).put(key, value),
+      () => Hive.box<Object?>(EchoLibraryStore.boxName).put(key, value),
+      () => Hive.box<Object>(EchoLibraryStore.boxName).put(key, value),
+    ]) {
+      try {
+        await put();
+        return true;
+      } catch (_) {
+        continue;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return;
+    for (final delete in <Future<void> Function()>[
+      () => Hive.box<dynamic>(EchoLibraryStore.boxName).delete(key),
+      () => Hive.box<Object?>(EchoLibraryStore.boxName).delete(key),
+      () => Hive.box<Object>(EchoLibraryStore.boxName).delete(key),
+    ]) {
+      try {
+        await delete();
+        return;
+      } catch (_) {
+        continue;
+      }
+    }
+  }
 
   @override
   double? read() {
     if (incognitoOn) return null;
     final current = identity;
     if (current == null) return null;
-    final box = _boxOrNull;
-    if (box == null) return null;
-    return echoSanitizeRate(box.get(keyFor(current)));
+    return echoSanitizeRate(_getOrNull(keyFor(current)));
   }
 
   @override
@@ -99,17 +145,13 @@ class EchoRateStore implements EchoRatePersistence {
     // the tap and the backend confirming the rate must not
     // let this write land under the new context.
     if (incognitoOn || identity != this.identity) return false;
-    var box = _boxOrNull;
-    if (box == null) {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) {
       await openBoxSafely<dynamic>(EchoLibraryStore.boxName);
       // The await above is another flip window; recheck
       // before touching the box.
       if (incognitoOn || identity != this.identity) return false;
-      box = _boxOrNull;
-      if (box == null) return false;
     }
-    await box.put(keyFor(identity), sanitized);
-    return true;
+    return _putOrFalse(keyFor(identity), sanitized);
   }
 
   /// Purges one deleted profile's rate. The identity is
@@ -117,21 +159,21 @@ class EchoRateStore implements EchoRatePersistence {
   /// the preference, so a later profile reusing the id under
   /// the same account never resurrects the deleted rate.
   Future<void> forgetProfile(String owner, String profileId) async {
-    final box = _boxOrNull;
-    if (box == null) return;
-    await box.delete(keyFor('$owner:$profileId'));
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return;
+    await _deleteOrFalse(keyFor('$owner:$profileId'));
     // The EQ preset shares the box and identity keying;
     // purge it with the rate so a reused id never
     // resurrects the deleted profile's preset either.
-    await box.delete('__echo_eq__:$owner:$profileId');
+    await _deleteOrFalse('__echo_eq__:$owner:$profileId');
     // The crossfade choice shares the box and identity
     // keying; purge it too.
-    await box.delete('__echo_crossfade__:$owner:$profileId');
+    await _deleteOrFalse('__echo_crossfade__:$owner:$profileId');
     // The gapless choice shares the box and identity
     // keying; purge it too.
-    await box.delete('__echo_gapless__:$owner:$profileId');
+    await _deleteOrFalse('__echo_gapless__:$owner:$profileId');
     // The replay-gain choice shares the box and identity
     // keying; purge it too.
-    await box.delete('__echo_replay_gain__:$owner:$profileId');
+    await _deleteOrFalse('__echo_replay_gain__:$owner:$profileId');
   }
 }
+

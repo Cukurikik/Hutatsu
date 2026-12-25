@@ -113,10 +113,7 @@ class EchoEqStore implements EchoEqPersistence {
 
   static String keyFor(String identity) => '$keyPrefix$identity';
 
-  Box<dynamic>? get _boxOrNull =>
-      Hive.isBoxOpen(EchoLibraryStore.boxName)
-      ? Hive.box<dynamic>(EchoLibraryStore.boxName)
-      : null;
+  _EchoEqBox? get _boxOrNull => _EchoEqBox.open();
 
   @override
   EchoEqPreset? read() {
@@ -138,7 +135,12 @@ class EchoEqStore implements EchoEqPersistence {
     // not land the choice under the new context.
     if (incognitoOn || identity != this.identity) return false;
     var box = _boxOrNull;
+    if (box == null && Hive.isBoxOpen(EchoLibraryStore.boxName)) {
+      return false;
+    }
     if (box == null) {
+      // Open but foreign-typed: fail closed, never reopen/quarantine it.
+      if (Hive.isBoxOpen(EchoLibraryStore.boxName)) return false;
       await openBoxSafely<dynamic>(EchoLibraryStore.boxName);
       if (incognitoOn || identity != this.identity) return false;
       box = _boxOrNull;
@@ -147,4 +149,42 @@ class EchoEqStore implements EchoEqPersistence {
     await box.put(keyFor(identity), preset.name);
     return true;
   }
+}
+
+/// Whitelist adapter: hanya box dynamic/Object?/Object yang
+/// disentuh. Box tipe asing (mis. `Box<String>` nama sama)
+/// fail-closed: baca null, tulis false dan box asing utuh,
+/// bukan throw dari `Hive.box<dynamic>`.
+final class _EchoEqBox {
+  _EchoEqBox(this._get, this._put);
+  final Object? Function(String key) _get;
+  final Future<void> Function(String key, String value) _put;
+
+  static _EchoEqBox? open() {
+    if (!Hive.isBoxOpen(EchoLibraryStore.boxName)) return null;
+    for (final make in <_EchoEqBox Function()>[
+      () {
+        final b = Hive.box<dynamic>(EchoLibraryStore.boxName);
+        return _EchoEqBox(b.get, b.put);
+      },
+      () {
+        final b = Hive.box<Object?>(EchoLibraryStore.boxName);
+        return _EchoEqBox(b.get, b.put);
+      },
+      () {
+        final b = Hive.box<Object>(EchoLibraryStore.boxName);
+        return _EchoEqBox(b.get, (k, v) => b.put(k, v));
+      },
+    ]) {
+      try {
+        return make();
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  Object? get(String key) => _get(key);
+  Future<void> put(String key, String value) => _put(key, value);
 }

@@ -22,6 +22,10 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RB5 vc23915: stack plum+box1 siklus119-336 digabung ke
+  main, termasuk perbaikan launch background (bitmap PNG
+  foreground torii, bukan adaptive icon) agar aplikasi tidak
+  crash saat dibuka.
 - Rotasi RB4 vc23914: stack durian siklus103-264 + yuzu
   siklus103-308 (notify/privacy/session_wipe timeout per wiper,
   semantic reco, audio track kind, subtitle font guard) digabung

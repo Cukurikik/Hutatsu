@@ -897,14 +897,10 @@
 	"longPressASourceToPinItToTheTop": "ソースを長押しすると上部にピン留め",
 	"searchSources": "ソースを検索",
 	"newAniListList": "新しい AniList リスト",
-	"rewatchingFavourites": "再視聴、お気に入り、…",
 	"anilistCustomLists": "AniList カスタムリスト",
 	"savedToYourAniListAccount": "AniList アカウントに保存しました",
-	"newList": "新しいリスト",
 	"createsItOnAniList": "AniList 上に作成します",
 	"yourTrackersDisagree": "トラッカーの値が一致しません",
-	"wrongTitleChangeMatch": "違う作品ですか？  一致を変更",
-	"searchTheCorrectTitle": "正しいタイトルを検索…",
 	"noMatchesFound": "一致するものがありません",
 	"removeFromMyList": "マイリストから外す",
 	"details": "詳細",
@@ -921,7 +917,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "トラッカーが未接続です。\\n設定 → 連携 で接続してください。",
 	"syncAllAtOnce": "まとめて同期",
 	"addTracking": "トラッキングを追加",
-	"addToYourList": "リストに追加",
 	"removeFromList": "リストから外す",
 	"customLists": "カスタムリスト",
 	"status2": "状態",
@@ -1807,14 +1802,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}、設定",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "テレビ画面に表示されているコードを入力してください。",
 	"codeNotFoundExpired": "そのコードは見つかりませんでした。有効期限が切れている可能性があります。",
 	"alsoSendTrackers": "追跡ツール（AniList、MyAnimeList、Simklなど）も送ってください。",
@@ -1938,17 +1925,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}、v{version}に更新",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "更新 → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2024,95 +2000,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}、更新",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}、アンインストール",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}、インストール",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}、設定",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}、削除",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}、 {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}、 {count} 個インストール済み",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}、アップデートを確認してください",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}、リポジトリを削除",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}、 {what}を適用",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2449,8 +2336,6 @@
 	"removeDownloadTooltip": "取り除く",
 	"positionLabel": "位置",
 	"relativeTomorrow": "明日",
-	"weekView": "週",
-	"monthView": "月",
 	"scheduleSlotMorning": "朝",
 	"scheduleSlotAfternoon": "午後",
 	"scheduleSlotEvening": "夕方",
@@ -3133,14 +3018,6 @@
 	},
 	"echoFilteredCount": "{count} 件は未対応（トラッカー/その他/音楽以外）",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} 件を非表示（18+ トグル オフ）",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

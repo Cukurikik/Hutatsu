@@ -301,6 +301,22 @@ class AccountTombstone {
   }
 }
 
+/// Fail-closed view of the tombstone box (siklus192).
+/// When the box is already open with a foreign value type,
+/// reads default to no tombstone and writes are zero-write,
+/// so a damaged or foreign box degrades instead of
+/// throwing. Gate checks above this layer are untouched.
+class _TombstoneBox {
+  const _TombstoneBox(this._raw);
+  final Box _raw;
+  static _TombstoneBox of<T>(Box<T> box) => _TombstoneBox(box);
+  int length() => _raw.length;
+  Iterable<dynamic> values() => _raw.values;
+  dynamic get(dynamic key) => _raw.get(key);
+  Future<void> put(dynamic key, dynamic value) => _raw.put(key, value);
+  Future<void> delete(dynamic key) => _raw.delete(key);
+}
+
 /// Persistent local tombstones (Hive). Survives logout purge:
 /// it lives in its own box that no account wipe clears.
 class AccountTombstoneStore {
@@ -315,26 +331,69 @@ class AccountTombstoneStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box<dynamic> get _box => _boxOverride ?? Hive.box<dynamic>(boxName);
+  /// Whitelist adapter: a box already open as dynamic,
+  /// Object? or Object (another path opened it first) stays
+  /// readable/writable; a foreign-typed or closed box is
+  /// fail-closed (null here) instead of `Hive.box`
+  /// throwing into isTombstoned/all/record. A foreign box
+  /// is never touched, reopened or quarantined.
+  _TombstoneBox? get _boxOrNull {
+    final override = _boxOverride;
+    if (override != null) {
+      return override.isOpen ? _TombstoneBox.of(override) : null;
+    }
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_TombstoneBox Function()>[
+      () => _TombstoneBox.of(Hive.box<dynamic>(boxName)),
+      () => _TombstoneBox.of(Hive.box<Object?>(boxName)),
+      () => _TombstoneBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
-  bool isTombstoned(String accountId) =>
-      _box.containsKey(accountTombstoneHash(accountId));
+  bool isTombstoned(String accountId) {
+    final box = _boxOrNull;
+    if (box == null) return false;
+    final hash = accountTombstoneHash(accountId);
+    // A mistyped/corrupt entry under the hash is not a
+    // tombstone: only a valid record for this hash counts.
+    return AccountTombstone.fromJson(box.get(hash))?.accountHash ==
+        hash;
+  }
 
-  List<AccountTombstone> get all => [
-    for (final raw in _box.values) ?AccountTombstone.fromJson(raw),
-  ];
+  List<AccountTombstone> get all {
+    final box = _boxOrNull;
+    if (box == null) return const [];
+    return [
+      for (final raw in box.values()) ?AccountTombstone.fromJson(raw),
+    ];
+  }
 
   Future<void> record(String accountId, DateTime deletedAt) async {
+    var box = _boxOrNull;
+    if (box == null) {
+      // Closed box: reopen as init() would. Foreign-typed
+      // open box: isBoxOpen stays true, adapter stays null,
+      // zero-write below.
+      if (_boxOverride != null || Hive.isBoxOpen(boxName)) return;
+      await init();
+      box = _boxOrNull;
+      if (box == null) return;
+    }
     final tombstone = AccountTombstone(
       accountHash: accountTombstoneHash(accountId),
       deletedAt: deletedAt,
     );
-    await _box.put(tombstone.accountHash, tombstone.toJson());
-    if (_box.length > maxTombstones) {
+    await box.put(tombstone.accountHash, tombstone.toJson());
+    if (box.length() > maxTombstones) {
       final sorted = all
         ..sort((a, b) => a.deletedAt.compareTo(b.deletedAt));
-      for (final old in sorted.take(_box.length - maxTombstones)) {
-        await _box.delete(old.accountHash);
+      for (final old in sorted.take(box.length() - maxTombstones)) {
+        await box.delete(old.accountHash);
       }
     }
   }

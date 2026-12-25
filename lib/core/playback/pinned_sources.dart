@@ -25,11 +25,13 @@ abstract final class PinnedSources {
 
   /// Null when the box is already open with a foreign type; callers fail
   /// closed instead of crashing the source picker with a HiveError.
-  static Future<Box<dynamic>?> _boxOrNull() async {
+  static Future<WhitelistedBox?> _boxOrNull() async {
     try {
-      return Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      if (Hive.isBoxOpen(boxName)) {
+        return WhitelistedBox.openOrNull(boxName);
+      }
+      await openBoxSafely(boxName);
+      return WhitelistedBox.openOrNull(boxName);
     } on HiveError {
       return null;
     }
@@ -52,3 +54,4 @@ abstract final class PinnedSources {
     await box.put(_key, list);
   }
 }
+

@@ -71,8 +71,40 @@ class AppFontPrefs {
     return SubtitleFontService.instance.ensure(family);
   }
 
-  static Box? get _boxOrNull =>
-      Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// Stored value, or null when the box is closed or already open with a
+  /// foreign value type this class cannot safely read. Plain `Hive.box`
+  /// throws on a foreign type; callers fail closed to the System default
+  /// instead of aborting boot or settings.
+  static Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final get in <Object? Function(String)>[
+      (k) => Hive.box<dynamic>(boxName).get(k),
+      (k) => Hive.box<Object?>(boxName).get(k),
+      (k) => Hive.box<Object>(boxName).get(k),
+    ]) {
+      try {
+        return get(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// False when the box is closed or foreign-typed: zero-write, the
+  /// foreign box stays untouched.
+  static Future<bool> _putOrFalse(String key, Object? value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final put in <Future<void> Function(String, Object?)>[
+      (k, v) => Hive.box<dynamic>(boxName).put(k, v),
+      (k, v) => Hive.box<Object?>(boxName).put(k, v),
+      (k, v) => Hive.box<Object>(boxName).put(k, v as Object),
+    ]) {
+      try {
+        await put(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
 
   /// Opens the box and applies the saved font BEFORE the first frame, so the
   /// app never paints one font and then swaps.
@@ -98,16 +130,15 @@ class AppFontPrefs {
   /// asking for a family that isn't declared, which renders as the platform
   /// default and looks like a bug).
   static String get family {
-    final saved = _boxOrNull?.get(_key) as String?;
+    final stored = _getOrNull(_key);
+    final saved = stored is String ? stored : null;
     if (saved == null) return AppText.defaultFontFamily;
     final known = fonts.any((f) => f.family == saved);
     return known ? saved : AppText.defaultFontFamily;
   }
 
   static Future<void> setFamily(String family) async {
-    final box = _boxOrNull;
-    if (box == null) return;
-    await box.put(_key, family);
+    if (!await _putOrFalse(_key, family)) return;
     AppText.fontFamily = AppFontPrefs.family;
     revision.value++;
   }

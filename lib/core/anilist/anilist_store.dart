@@ -84,8 +84,9 @@ class AniListStore {
   static Future<void> init({AniListSecureStorage? secureStorage}) async {
     final generation = _generation;
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
-    final box = Hive.box(boxName);
-    final legacy = box.get(_legacyTokenKey) as String?;
+    final box = _box;
+    final rawLegacy = box.get(_legacyTokenKey);
+    final legacy = rawLegacy is String ? rawLegacy : null;
     final secure = secureStorage ?? _FlutterAniListSecureStorage();
     try {
       final stored = await secure.read(key: _tokenKey);
@@ -133,7 +134,7 @@ class AniListStore {
     _cacheLoaded = true;
   }
 
-  _AniListBox get _box => const _AniListBox();
+  static _AniListBox get _box => const _AniListBox();
 
   // ── Session ────────────────────────────────────────────────────────────────
   String? get token =>
@@ -515,9 +516,10 @@ class AniListStore {
       '${malId != null ? 'mal:$malId' : 'title:${(_canonicalPendingTitle(title) ?? '').toLowerCase()}'}';
 
   static MediaKind _rowKind(Map<String, dynamic> e) =>
-      mediaKindFromName(e['kind'] as String?);
+      mediaKindFromName(e['kind'] is String ? e['kind'] as String : null);
 
-  static bool _rowNovel(Map<String, dynamic> e) => e['novel'] as bool? ?? false;
+  static bool _rowNovel(Map<String, dynamic> e) =>
+      e['novel'] is bool ? e['novel'] as bool : false;
 
   /// Add or update a queued scrobble (keyed by malId/title/kind/novel —
   /// newest ep wins).
@@ -533,8 +535,8 @@ class AniListStore {
     final i = list.indexWhere(
       (e) =>
           _pendingKey(
-            MalId.fromNullable(e['malId'] as int?),
-            e['title'] as String?,
+            MalId.fromNullable(e['malId'] is int ? e['malId'] as int : null),
+            e['title'] is String ? e['title'] as String : null,
             _rowKind(e),
             _rowNovel(e),
           ) ==
@@ -548,7 +550,8 @@ class AniListStore {
       'novel': novel,
     };
     if (i >= 0) {
-      if ((list[i]['episode'] as int? ?? 0) >= episode) return;
+      final prevEp = list[i]['episode'];
+      if ((prevEp is int ? prevEp : 0) >= episode) return;
       list[i] = entry;
     } else {
       list.add(entry);
@@ -567,8 +570,8 @@ class AniListStore {
       ..removeWhere(
         (e) =>
             _pendingKey(
-              MalId.fromNullable(e['malId'] as int?),
-              e['title'] as String?,
+              MalId.fromNullable(e['malId'] is int ? e['malId'] as int : null),
+              e['title'] is String ? e['title'] as String : null,
               _rowKind(e),
               _rowNovel(e),
             ) ==

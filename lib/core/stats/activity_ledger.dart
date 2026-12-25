@@ -471,7 +471,15 @@ class ActivityLedger {
   }
 
   bool get hasPending => _pending.isNotEmpty;
-  Box<Map> get _box => Hive.box<Map>(boxName);
+
+  // Siklus129: box activity_ledger bisa sudah terbuka
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain, atau
+  // tipe asing (Box<String>/List/skalar) - Hive.box<Map> throw
+  // HiveError dan abort ledger (pola siklus118-128). Baca/tulis
+  // lewat tipe yang benar-benar terbuka, nilai bukan Map
+  // dilewati; tipe asing/tutup fail-closed (get null, keys
+  // kosong, put/delete no-op, box asing utuh).
+  _LedgerBox get _box => _LedgerBox.open(boxName);
 
   ProfileId get _profileId =>
       ProfileId(_currentProfileId?.call() ?? kDefaultProfileId);
@@ -486,7 +494,7 @@ class ActivityLedger {
   /// quarantined (corrupt) box reopens empty, so the date honestly resets
   /// with it instead of claiming recording covered the lost period.
   Future<DateTime?> ensureRecordingStarted([ProfileId? profileId]) async {
-    if (!_open) return null;
+    if (!_open || !_box.available) return null;
     final pid = profileId ?? _profileId;
     if (_isPurged(pid)) return null;
     final generation = _generationOf(pid);
@@ -943,4 +951,60 @@ class _CreditBudget {
   final ProfileId profileId;
   int tokens;
   int lastRefillMs;
+}
+
+
+class _LedgerBox {
+  const _LedgerBox.unavailable()
+    : _get = null,
+      _keys = null,
+      _put = null,
+      _delete = null;
+
+  _LedgerBox.of(Box<dynamic> box)
+    : _get = ((dynamic k) => box.get(k)),
+      _keys = (() => box.keys),
+      _put = ((dynamic k, Map v) => box.put(k, v)),
+      _delete = ((dynamic k) => box.delete(k));
+
+  static _LedgerBox open(String boxName) {
+    if (!Hive.isBoxOpen(boxName)) {
+      return const _LedgerBox.unavailable();
+    }
+    for (final open in <_LedgerBox Function()>[
+      () => _LedgerBox.of(Hive.box<Map>(boxName)),
+      () => _LedgerBox.of(Hive.box<dynamic>(boxName)),
+      () => _LedgerBox.of(Hive.box<Object?>(boxName)),
+      () => _LedgerBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return const _LedgerBox.unavailable();
+  }
+
+  final dynamic Function(dynamic)? _get;
+  final Iterable<dynamic> Function()? _keys;
+  final Future<void> Function(dynamic, Map)? _put;
+  final Future<void> Function(dynamic)? _delete;
+
+  bool get available => _get != null;
+
+  Map? get(dynamic key) {
+    final v = _get?.call(key);
+    return v is Map ? v : null;
+  }
+
+  Iterable<dynamic> get keys => _keys?.call() ?? const [];
+
+  Future<void> put(dynamic key, Map value) async {
+    await _put?.call(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _delete?.call(key);
+  }
 }

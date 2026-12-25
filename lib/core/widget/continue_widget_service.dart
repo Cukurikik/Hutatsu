@@ -206,9 +206,7 @@ class ContinueWidgetService {
   Future<void> init() async {
     if (!_supported || _initialized) return;
     _initialized = true;
-    if (Hive.isBoxOpen(WatchHistory.boxName)) {
-      Hive.box<Map>(WatchHistory.boxName).watch().listen((_) => refresh());
-    }
+    _watchHistory();
     IncognitoMode.notifier.addListener(() {
       // Incognito clears totally and immediately; leaving it
       // rebuilds under the live gate.
@@ -219,6 +217,28 @@ class ContinueWidgetService {
       }
     });
     refresh();
+  }
+
+  // The history box may already be open under a foreign value
+  // type by another store; a plain Hive.box<Map> then throws in
+  // init and the widget never starts. Only the shapes history
+  // rows can live in are watched; anything else is left alone
+  // and refresh still runs. A closed box is not reopened here.
+  void _watchHistory() {
+    if (!Hive.isBoxOpen(WatchHistory.boxName)) return;
+    for (final watch in <Stream<dynamic> Function()>[
+      () => Hive.box<Map>(WatchHistory.boxName).watch(),
+      () => Hive.box<dynamic>(WatchHistory.boxName).watch(),
+      () => Hive.box<Object?>(WatchHistory.boxName).watch(),
+      () => Hive.box<Object>(WatchHistory.boxName).watch(),
+    ]) {
+      try {
+        watch().listen((_) => refresh());
+        return;
+      } catch (_) {
+        /* not this box type */
+      }
+    }
   }
 
   /// Debounced rebuild (history/profile/prefs changed).

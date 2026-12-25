@@ -9,9 +9,7 @@ import 'app_colors.dart';
 import 'contrast.dart';
 import 'poster_accent.dart';
 
-/// Applies device appearance defaults and the active profile's optional
-/// overrides, then bumps [revision] so the app rebuilds. Untouched profiles
-/// inherit the existing device settings.
+
 class ThemeController {
   const ThemeController._();
 

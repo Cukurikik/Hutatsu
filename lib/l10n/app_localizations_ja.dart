@@ -513,10 +513,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get streamingServices => 'Streaming Services';
 
   @override
-  String get streamingServicesSubtitle =>
-      'Browse what each service carries where you are';
-
-  @override
   String get streamingServicesEmpty => 'No services listed for this country';
 
   @override
@@ -1076,24 +1072,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get orientationLock => '画面の向きを固定';
 
   @override
-  String get openEpisodesIn => 'Open episodes in';
-
-  @override
-  String get openingLayoutWatchPage => 'Watch page';
-
-  @override
   String get openingLayoutFullscreen => 'Fullscreen';
 
   @override
   String get watchServer => 'Server';
-
-  @override
-  String get watchUpNext => 'Up next';
-
-  @override
-  String watchAllEpisodes(int count) {
-    return 'All episodes ($count)';
-  }
 
   @override
   String get watchComments => 'Comments';
@@ -2765,28 +2747,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get newAniListList => '新しい AniList リスト';
 
   @override
-  String get rewatchingFavourites => '再視聴、お気に入り、…';
-
-  @override
   String get anilistCustomLists => 'AniList カスタムリスト';
 
   @override
   String get savedToYourAniListAccount => 'AniList アカウントに保存しました';
 
   @override
-  String get newList => '新しいリスト';
-
-  @override
   String get createsItOnAniList => 'AniList 上に作成します';
 
   @override
   String get yourTrackersDisagree => 'トラッカーの値が一致しません';
-
-  @override
-  String get wrongTitleChangeMatch => '違う作品ですか？  一致を変更';
-
-  @override
-  String get searchTheCorrectTitle => '正しいタイトルを検索…';
 
   @override
   String get noMatchesFound => '一致するものがありません';
@@ -2851,9 +2821,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addTracking => 'トラッキングを追加';
 
   @override
-  String get addToYourList => 'リストに追加';
-
-  @override
   String get removeFromList => 'リストから外す';
 
   @override
@@ -2913,11 +2880,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String episodeAirsIn(int episode, String when) {
-    return 'Ep $episode · in $when';
-  }
-
-  @override
   String get duration => 'Duration';
 
   @override
@@ -2972,10 +2934,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get navTabsEveryTabOnBar => 'すべての勘定はバーカウンターに記されている。';
-
-  @override
-  String get searchMovesToHomeInZMode =>
-      'Search moves to the top of Home in Z Mode.';
 
   @override
   String navTabsHelp(int minTabs, int maxTabs) {
@@ -3105,10 +3063,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String markedEpisodesAsWatched(int count) {
     return '視聴済みとして $count エピソードをマークしました';
   }
-
-  @override
-  String get openInBrowserSubtitle =>
-      'Read this chapter on the source\'s own site';
 
   @override
   String get readingSettings => 'Reading settings';
@@ -4077,11 +4031,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String settingsSemantic(String name) {
-    return '$name、設定';
-  }
-
-  @override
   String get enterTheCodeShownOnTV => 'テレビ画面に表示されているコードを入力してください。';
 
   @override
@@ -4206,11 +4155,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String updateNameToVersion(String name, String version) {
-    return '$name、v$versionに更新';
-  }
-
-  @override
   String updateArrowVersion(String version) {
     return '更新 → v$version';
   }
@@ -4324,56 +4268,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String sourcesCount(int count) {
     return '$count ソース';
-  }
-
-  @override
-  String sourceUpdateSemantic(String name) {
-    return '$name、更新';
-  }
-
-  @override
-  String sourceUninstallSemantic(String name) {
-    return '$name、アンインストール';
-  }
-
-  @override
-  String sourceInstallSemantic(String name) {
-    return '$name、インストール';
-  }
-
-  @override
-  String sourceSettingsSemantic(String name) {
-    return '$name、設定';
-  }
-
-  @override
-  String sourceRemoveSemantic(String name) {
-    return '$name、削除';
-  }
-
-  @override
-  String sourceEnabledSemantic(String name, String state) {
-    return '$name、 $state';
-  }
-
-  @override
-  String titleInstalledCount(String title, int count) {
-    return '$title、 $count 個インストール済み';
-  }
-
-  @override
-  String titleCheckUpdatesSemantic(String title) {
-    return '$title、アップデートを確認してください';
-  }
-
-  @override
-  String titleRemoveRepoSemantic(String title) {
-    return '$title、リポジトリを削除';
-  }
-
-  @override
-  String titleApplyUpdatesSemantic(String title, String what) {
-    return '$title、 $whatを適用';
   }
 
   @override
@@ -5100,10 +4994,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get zMode => 'Z Mode';
 
   @override
-  String get zModeSubtitle =>
-      'Browse from AniList and TMDB, play from your sources';
-
-  @override
   String get metadata => 'Metadata';
 
   @override
@@ -5126,9 +5016,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'Log in to MyAnimeList in Trackers to sync your lists';
 
   @override
-  String get zModeExperimental => 'Experimental';
-
-  @override
   String get modeAnime => 'Anime';
 
   @override
@@ -5147,9 +5034,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get checkedTopSources => 'Checked your top sources — none had this';
-
-  @override
-  String get pickTheRightTitle => 'Pick the right title';
 
   @override
   String get searchThisSource => 'Search this source';
@@ -5179,11 +5063,6 @@ class AppLocalizationsJa extends AppLocalizations {
       one: '1 result',
     );
     return '$_temp0';
-  }
-
-  @override
-  String nothingOnSource(String name) {
-    return 'Nothing on $name';
   }
 
   @override
@@ -5515,12 +5394,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mangaTranslationShowTranslations => 'Show translations';
 
   @override
-  String get androidPlayerCache => 'Android player cache';
-
-  @override
-  String get androidPlayerCacheSummary => 'Optional memory and storage caching';
-
-  @override
   String get androidPlayerCacheNote =>
       'Normal buffering is automatic; extra cache is separate. Applies to direct video streams in the experimental Android player. HLS/DASH keep their current buffering. Changes apply when you open the player again.';
 
@@ -5779,12 +5652,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ttsDownload => 'Download';
-
-  @override
-  String get ttsNames => 'Names';
-
-  @override
-  String get ttsReader => 'Reader';
 
   @override
   String get ttsUnpacking => 'Unpacking…';
@@ -6872,11 +6739,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String echoFilteredCount(int count) {
     return '$count 件は未対応（トラッカー/その他/音楽以外）';
-  }
-
-  @override
-  String echoHiddenNsfwCount(int count) {
-    return '$count 件を非表示（18+ トグル オフ）';
   }
 
   @override

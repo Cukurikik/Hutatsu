@@ -30,6 +30,40 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Only RESOLVED results are cached; a network error (e.g. a TMDB reset) is NOT
 /// cached, so a later attempt can still succeed once TMDB is reachable. Any
 /// failure yields null → the banner keeps its text title / original art.
+/// Fail-closed view of a logo/banner cache box (siklus194).
+/// When the box is already open with a foreign value type,
+/// reads miss and writes are zero-write, so a damaged or
+/// foreign box degrades to a network fetch instead of
+/// throwing or touching foreign data. Whitelist is only
+/// String/dynamic/Object?/Object, the types this cache holds.
+class _LogoBox {
+  const _LogoBox(this._raw);
+  final Box _raw;
+  static _LogoBox? open(String name) {
+    if (!Hive.isBoxOpen(name)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<String>(name),
+      () => Hive.box<dynamic>(name),
+      () => Hive.box<Object?>(name),
+      () => Hive.box<Object>(name),
+    ]) {
+      try {
+        return _LogoBox(open());
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  String? get(String key) {
+    final value = _raw.get(key);
+    return value is String ? value : null;
+  }
+
+  Future<void> put(String key, String value) => _raw.put(key, value);
+}
+
 class TitleLogoService {
   TitleLogoService(this._dio, {this.addonLogoFor});
   final Dio _dio;
@@ -48,11 +82,8 @@ class TitleLogoService {
   final _stremioLookups = SingleFlight<String, String?>();
   final _tmdbLookups = SingleFlight<String, _TmdbImages>();
   final SerialQueue _posterLogoQueue = SerialQueue();
-  Box<String>? _boxRef;
-  Box<String> get _box => _boxRef ??= Hive.box<String>(_boxName);
-  Box<String>? _bannerBoxRef;
-  Box<String> get _bannerBox =>
-      _bannerBoxRef ??= Hive.box<String>(_bannerBoxName);
+  _LogoBox? get _box => _LogoBox.open(_boxName);
+  _LogoBox? get _bannerBox => _LogoBox.open(_bannerBoxName);
 
   /// Open the persisted caches. Call once in initDependencies before use.
   ///
@@ -62,6 +93,10 @@ class TitleLogoService {
   /// offending one from disk and reopen fresh instead of blocking boot.
   static Future<void> init() async {
     for (final box in [_boxName, _bannerBoxName]) {
+      // Already open (possibly foreign-typed): leave it untouched;
+      // the adapter reads/writes fail-closed instead of quarantining
+      // a box this service does not own the type of.
+      if (Hive.isBoxOpen(box)) continue;
       try {
         await openBoxSafely<String>(box).timeout(const Duration(seconds: 6));
       } catch (_) {
@@ -95,7 +130,7 @@ class TitleLogoService {
   /// Reuse title artwork during playback startup without a metadata request.
   String? cachedLogoFor(MediaItem item) {
     String? read(String key) =>
-        _mem[key] ?? (Hive.isBoxOpen(_boxName) ? _box.get(key) : null);
+        _mem[key] ?? _box?.get(key);
 
     if (item.sourceId == stremioSourceId) {
       var id = item.id;
@@ -137,9 +172,7 @@ class TitleLogoService {
 
   Future<String?> _stremioLogoFor(MediaItem item) async {
     final addonKey = 'stremio-title:${item.id}';
-    final cached =
-        _mem[addonKey] ??
-        (Hive.isBoxOpen(_boxName) ? _box.get(addonKey) : null);
+    final cached = _mem[addonKey] ?? _box?.get(addonKey);
     var addonLogo = _imageUrl(item.titleLogo) ?? cached;
     if (addonLogo == null && addonLogoFor != null) {
       try {
@@ -152,9 +185,9 @@ class TitleLogoService {
     }
     if (addonLogo != null && !_failedAddonLogos.contains(addonLogo)) {
       _mem[addonKey] = addonLogo;
-      if (cached != addonLogo && Hive.isBoxOpen(_boxName)) {
+      if (cached != addonLogo) {
         try {
-          await _box.put(addonKey, addonLogo);
+          await _box?.put(addonKey, addonLogo);
         } catch (_) {
           // A disposable cache must not hide an available logo.
         }
@@ -171,7 +204,7 @@ class TitleLogoService {
     final addonLogo =
         _imageUrl(item.titleLogo) ??
         _mem[key] ??
-        (Hive.isBoxOpen(_boxName) ? _box.get(key) : null);
+        _box?.get(key);
     if (addonLogo != failedUrl) return null;
     _failedAddonLogos.add(failedUrl);
     final fallback = await logoFor(item);
@@ -203,7 +236,7 @@ class TitleLogoService {
 
   Future<String?> _tmdbLogoFor(MediaItem item) async {
     final key = _key(item);
-    final cached = _mem[key] ?? _box.get(key);
+    final cached = _mem[key] ?? _box?.get(key);
     if (cached != null) {
       _mem[key] = cached;
       return cached.nullIfEmpty;
@@ -212,7 +245,7 @@ class TitleLogoService {
       final url = (await _images(item, key)).logo;
       // Cache the resolved result (a URL, or '' for a genuine "no logo").
       _mem[key] = url ?? '';
-      if (url != null) await _box.put(key, url);
+      if (url != null) await _box?.put(key, url);
       return url;
     } catch (_) {
       // Network error (e.g. a TMDB reset) — do NOT cache, so a later attempt
@@ -227,7 +260,7 @@ class TitleLogoService {
   /// backdrop (or vice versa) caches each independently.
   Future<String?> bannerFor(MediaItem item) async {
     final key = _key(item);
-    final cached = _bannerMem[key] ?? _bannerBox.get(key);
+    final cached = _bannerMem[key] ?? _bannerBox?.get(key);
     if (cached != null) {
       _bannerMem[key] = cached;
       return cached.nullIfEmpty;
@@ -235,7 +268,7 @@ class TitleLogoService {
     try {
       final url = (await _images(item, key)).banner;
       _bannerMem[key] = url ?? '';
-      if (url != null) await _bannerBox.put(key, url);
+      if (url != null) await _bannerBox?.put(key, url);
       return url;
     } catch (_) {
       return null;

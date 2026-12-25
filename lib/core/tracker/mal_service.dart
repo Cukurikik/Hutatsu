@@ -1681,3 +1681,4 @@ class MalService extends ChangeNotifier implements Tracker {
     super.dispose();
   }
 }
+

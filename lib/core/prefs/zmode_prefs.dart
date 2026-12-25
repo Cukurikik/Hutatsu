@@ -39,13 +39,8 @@ class ZModePrefs {
   // Null when closed (reads never reopen) or when the open box is
   // foreign-typed: a plain Hive.box would throw HiveError there, and
   // every caller here must fail closed to the defaults instead.
-  static Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  static WhitelistedBox? get _boxOrNull {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   /// On for everyone. The metadata catalogue is how the app browses now, and
@@ -80,3 +75,4 @@ class ZModePrefs {
     revision.value++;
   }
 }
+

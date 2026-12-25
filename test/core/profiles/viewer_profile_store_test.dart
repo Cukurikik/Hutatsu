@@ -1022,6 +1022,78 @@ void main() {
       expect(restarted.profiles.map((p) => p.id), contains('prof-transfer'));
     },
   );
+  group('pin217 box tipe asing fail-closed', () {
+    late Directory dir217;
+
+    setUp(() async {
+      await Hive.close();
+      dir217 = await Directory.systemTemp.createTemp('pin217plum');
+      Hive.init(dir217.path);
+    });
+
+    tearDown(() async {
+      await Hive.close();
+      if (dir217.existsSync()) dir217.deleteSync(recursive: true);
+    });
+
+    test('pin217 box Object? sah terbaca-tertulis persisten', () async {
+      final box = await Hive.openBox<Object?>(ViewerProfileStore.boxName);
+      final store217 = ViewerProfileStore();
+      expect(store217.askOnLaunch, isTrue);
+      await store217.setAskOnLaunch(false);
+      expect(store217.askOnLaunch, isFalse);
+      expect(box.get(ViewerProfileStore.askOnLaunchKey), isFalse);
+      await store217.loadForUser(displayName: 'Account');
+      expect(store217.profiles, isNotEmpty);
+      expect(store217.activeId, EntityId(kDefaultProfileId));
+      expect(store217.dataProfileId, kDefaultProfileId);
+    });
+
+    test('pin217 box Object sah terbaca-tertulis', () async {
+      await Hive.openBox<Object>(ViewerProfileStore.boxName);
+      final store217 = ViewerProfileStore();
+      await store217.setAskOnLaunch(false);
+      expect(store217.askOnLaunch, isFalse);
+    });
+
+    test('pin217 box asing int default zero-write utuh', () async {
+      final box = await Hive.openBox<int>(ViewerProfileStore.boxName);
+      await box.put('sentinel', 7);
+      final store217 = ViewerProfileStore();
+      expect(store217.askOnLaunch, isTrue);
+      expect(store217.dataProfileId, kDefaultProfileId);
+      expect(store217.recoverableProfiles, isEmpty);
+      await store217.setAskOnLaunch(false);
+      expect(store217.askOnLaunch, isTrue);
+      await store217.isolateGuestData();
+      await store217.loadForUser(displayName: 'Account');
+      expect(store217.profiles, isNotEmpty);
+      expect(store217.activeId, EntityId(kDefaultProfileId));
+      expect(box.get('sentinel'), 7);
+      expect(box.length, 1);
+    });
+
+    test('pin217 mistyped default lalu tertimpa', () async {
+      final box = await Hive.openBox(ViewerProfileStore.boxName);
+      await box.put(ViewerProfileStore.askOnLaunchKey, 'yes');
+      await box.put('active:local', 42);
+      final store217 = ViewerProfileStore();
+      expect(store217.askOnLaunch, isTrue);
+      await store217.setAskOnLaunch(false);
+      expect(store217.askOnLaunch, isFalse);
+      await store217.loadForUser(displayName: 'Account');
+      expect(store217.activeId, EntityId(kDefaultProfileId));
+    });
+
+    test('pin217 gate guest utuh di box Object?', () async {
+      final box = await Hive.openBox<Object?>(ViewerProfileStore.boxName);
+      await box.put('isolated_guest_data', true);
+      await box.put('profiles:account-a', const []);
+      final store217 = ViewerProfileStore();
+      expect(store217.dataProfileId, kGuestProfileId);
+    });
+  });
+
 }
 
 class _DelayedListProfileRemote extends _MemoryProfileRemote {

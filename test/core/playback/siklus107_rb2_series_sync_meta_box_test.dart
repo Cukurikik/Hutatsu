@@ -47,16 +47,16 @@ void main() {
         currentUserId: () => 'user-1',
       );
 
-  test('foreign-typed meta box: seed false, stale/clear inert, box intact',
+  test('foreign-typed meta box: seed jalan flag inert (siklus212), stale/clear inert, box intact',
       () async {
     final foreign = await Hive.openBox<int>(SeriesGroupStore.syncMetaBox);
     await foreign.put('keep', 7);
     final remote = _FakeRemote();
     final store = storeWith(remote);
-    expect(await store.seedCloudIfNeeded(), isFalse);
+    expect(await store.seedCloudIfNeeded(), isTrue);
     await store.pullFromCloudIfStale();
     await store.clearLocal();
-    expect(remote.groupsCalls, 0);
+    expect(remote.groupsCalls, greaterThan(0));
     expect(foreign.get('keep'), 7);
     expect(foreign.length, 1);
   });

@@ -36,7 +36,26 @@ class CfClearanceStore {
     }
   }
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  // Siklus222: box cf_clearance bisa terbuka dynamic/Object?/Object
+  // jalur lain atau tipe asing; Hive.box polos throw pada keduanya
+  // (restore/remember/forget tak tertangkap). Whitelist tiga tipe
+  // sah saja; asing/tertutup inert zero-write, box asing utuh
+  // tanpa reopen, gate maxAge/prune tidak berubah.
+  _CfBox? get _box {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <_CfBox Function()>[
+      () => _CfBox.of(Hive.box<dynamic>(boxName)),
+      () => _CfBox.of(Hive.box<Object?>(boxName)),
+      () => _CfBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
 
   /// Non-expired clearances as host → (cookie, ua). Prunes stale entries as it
   /// reads. Best-effort: returns empty if the box isn't open.
@@ -78,4 +97,22 @@ class CfClearanceStore {
 
   /// Drop a clearance that turned out to be stale (got challenged on reuse).
   void forget(HostName host) => _box?.delete(host);
+}
+
+class _CfBox {
+  const _CfBox(this._keys, this._get, this._put, this._delete);
+  factory _CfBox.of(Box<dynamic> box) => _CfBox(
+        () => box.keys,
+        (k) => box.get(k),
+        (k, v) => box.put(k, v),
+        (k) => box.delete(k),
+      );
+  final Iterable<dynamic> Function() _keys;
+  final Object? Function(Object) _get;
+  final Future<void> Function(Object, Object) _put;
+  final Future<void> Function(Object) _delete;
+  Iterable<dynamic> get keys => _keys();
+  Object? get(Object key) => _get(key);
+  Future<void> put(Object key, Object value) => _put(key, value);
+  Future<void> delete(Object key) => _delete(key);
 }

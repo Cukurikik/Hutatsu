@@ -28,7 +28,7 @@ jobs:
     # 90 (was 60): suite is >13k tests and growing; Analyze+Test+Build
     # run sequentially in this one job, so the job guard must leave
     # headroom above the sum of healthy step times, not squeeze them.
-    timeout-minutes: 150
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -165,7 +165,10 @@ jobs:
         # melewati 60 min di runner 2-vCPU (run 51735421697 timeout
         # di step Test, bukan gagal test; gate jarum295 69k baris
         # ikut suite), jadi hang guard 90 min, job guard 150 min.
-        timeout-minutes: 90
+        # Rotasi RB4 vc23914 run 51757861937: suite sehat timeout
+        # lagi di 90 min (0 [E], hang di gate berat), jadi hang
+        # guard 150 min, job guard 210 min (fold RB5 vc23915).
+        timeout-minutes: 150
         run: flutter test --concurrency=2
 
       - name: Provide google-services.json when the secret exists

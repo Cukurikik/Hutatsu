@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import '../hive/hive_key.dart';
-import '../hive/safe_box.dart' show putDurably;
 import '../models/home_section.dart';
 import '../models/media_item.dart';
 import '../playback/list_status_store.dart';
@@ -133,7 +132,51 @@ class PersonalSetupStore {
   /// Bumped on every successful write so Home can re-merge its rail.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  Box? get _box => Hive.isBoxOpen(boxName) ? Hive.box(boxName) : null;
+  /// Adapter baca fail-closed: box bersama `app_prefs` yang terbuka
+  /// dengan tipe asing (mis. `Box<List>`) atau tertutup tidak boleh throw
+  /// dan membatalkan personal setup; baca jatuh ke kosong/false/null dan
+  /// tulis false/zero-write sesuai doc [saveGenres]. Whitelist
+  /// dynamic/Object?/Object saja, tanpa menyentuh box asing dan tanpa
+  /// membuka box bersama dari sini (dibuka saat boot).
+  Object? _getOrNull(String key) {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open()(key);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write).
+  Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+
+  // Siklus197: app_prefs bersama bisa sudah terbuka
+  // Box<dynamic>/Box<Object?>/Box<Object> oleh jalur lain,
+  // atau tipe asing (Box<int>/skalar) - Hive.box polos throw
+  // HiveError dan abort baca/tulis personal setup.
+  // Baca/tulis lewat tipe yang benar-benar terbuka; tipe
+  // asing/tertutup fail-closed (default, tulis ditolak,
+  // box asing utuh zero-write, revision tidak naik).
 
   String _key(PersonalIdentity id, String leaf) => hiveKey(
     profileScopedKey(id.profileId, 'personal_setup:${id.ownerKey}:$leaf'),
@@ -144,7 +187,7 @@ class PersonalSetupStore {
   /// Empty when blocked: incognito must not surface personalisation.
   List<String> get genres {
     if (_context.block != PersonalSetupBlock.none) return const [];
-    final raw = _box?.get(_key(_context.identityOf(), 'genres'));
+    final raw = _getOrNull(_key(_context.identityOf(), 'genres'));
     if (raw is! List) return const [];
     return normalizeGenrePicks(
       raw.whereType<String>(),
@@ -154,32 +197,30 @@ class PersonalSetupStore {
 
   bool get setupDone {
     if (_context.block != PersonalSetupBlock.none) return false;
-    return _box?.get(_key(_context.identityOf(), 'done')) == true;
+    return _getOrNull(_key(_context.identityOf(), 'done')) == true;
   }
 
   /// Returns false (and writes nothing) when the gate is closed or the
   /// box is unavailable. Callers must not claim a save that did not land.
   Future<bool> saveGenres(List<String> picks) async {
     if (_context.block != PersonalSetupBlock.none) return false;
-    final box = _box;
-    if (box == null) return false;
     final id = _context.identityOf();
-    await box.put(
+    if (!await _putOrFalse(
       _key(id, 'genres'),
       normalizeGenrePicks(picks, onboardingGenres()),
-    );
-    // Durable: this flag is what keeps a guest out of the login wall on
-    // the next launch; an unflushed put can vanish on a phone stop.
-    await putDurably(box, _key(id, 'done'), true);
+    )) {
+      return false;
+    }
+    if (!await _putOrFalse(_key(id, 'done'), true)) return false;
     revision.value++;
     return true;
   }
 
   Future<bool> markSkipped() async {
     if (_context.block != PersonalSetupBlock.none) return false;
-    final box = _box;
-    if (box == null) return false;
-    await putDurably(box, _key(_context.identityOf(), 'done'), true);
+    if (!await _putOrFalse(_key(_context.identityOf(), 'done'), true)) {
+      return false;
+    }
     revision.value++;
     return true;
   }
@@ -188,7 +229,7 @@ class PersonalSetupStore {
   /// replay. Counts only — never titles.
   Map<String, int>? importSummaryFor(String trackerName) {
     if (_context.block != PersonalSetupBlock.none) return null;
-    final raw = _box?.get(
+    final raw = _getOrNull(
       _key(_context.identityOf(), 'import:${trackerName.toLowerCase()}'),
     );
     if (raw is! Map) return null;
@@ -200,16 +241,15 @@ class PersonalSetupStore {
 
   Future<void> recordImport(TrackerImportSummary summary) async {
     if (_context.block != PersonalSetupBlock.none) return;
-    final box = _box;
-    if (box == null) return;
-    await putDurably(
-      box,
+    if (!await _putOrFalse(
       _key(
         _context.identityOf(),
         'import:${summary.trackerName.toLowerCase()}',
       ),
       summary.toCounts(),
-    );
+    )) {
+      return;
+    }
     revision.value++;
   }
 }
@@ -426,3 +466,4 @@ bool _neverSignedIn() => false;
 /// Connecting is the user's existing account only — the page never
 /// prompts creating a tracker account.
 List<Tracker> importableTrackers(TrackerHub hub) => hub.trackers;
+

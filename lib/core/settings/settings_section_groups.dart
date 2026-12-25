@@ -125,9 +125,30 @@ Future<SettingsResetBlock?> resetSettingsSection(
   if (group == null || !group.resettable) {
     return SettingsResetBlock.notResettable;
   }
-  final target = box ?? Hive.box<dynamic>(PlaybackPrefs.boxName);
+  final delete = box != null
+      ? box.delete
+      : _resetDeleteOrNull();
+  if (delete == null) return SettingsResetBlock.notResettable;
   for (final key in group.resetKeys) {
-    await target.delete(key);
+    await delete(key);
+  }
+  return null;
+}
+
+/// Box playback_prefs yang terbuka sebagai dynamic/Object?/Object dari
+/// jalur lain tetap ter-reset (whitelist saja); tipe asing/tertutup
+/// fail-closed (null di pemanggil, zero delete) tanpa menyentuh box
+/// asing. `Hive.box<dynamic>` polos throw pada kedua keadaan itu.
+Future<void> Function(String key)? _resetDeleteOrNull() {
+  if (!Hive.isBoxOpen(PlaybackPrefs.boxName)) return null;
+  for (final open in <Future<void> Function(String) Function()>[
+    () => Hive.box<dynamic>(PlaybackPrefs.boxName).delete,
+    () => Hive.box<Object?>(PlaybackPrefs.boxName).delete,
+    () => Hive.box<Object>(PlaybackPrefs.boxName).delete,
+  ]) {
+    try {
+      return open();
+    } catch (_) {}
   }
   return null;
 }

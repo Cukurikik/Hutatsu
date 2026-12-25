@@ -40,8 +40,11 @@ class HistoryCanonicalMerge {
     // the old rows and drop what it was moving, so leave the flag unset and
     // let a later launch do it.
     if (IncognitoMode.on) return 0;
-    if (!Hive.isBoxOpen(WatchHistory.syncMetaBox)) return 0;
-    final meta = Hive.box(WatchHistory.syncMetaBox);
+    final meta = _MetaBox.open();
+    // A foreign-typed sync-meta box fails closed: no merge, no
+    // writes, flag unset so a later launch can still run it.
+    // The doc above promises this never throws into startup.
+    if (meta == null) return 0;
     if (meta.get(flagKey) == true) return 0;
 
     var moved = 0;
@@ -136,4 +139,41 @@ class HistoryCanonicalMerge {
     await meta.put(flagKey, true);
     return moved;
   }
+}
+
+/// Whitelist adapter for the shared sync-meta box: only a box
+/// already open as dynamic/Object?/Object is read or written.
+/// Any other value type is foreign here — [open] returns null
+/// and the merge fails closed without touching that box.
+/// `Hive.box` plain throws on a foreign type.
+class _MetaBox {
+  _MetaBox(this._get, this._put);
+  final Object? Function(String key) _get;
+  final Future<void> Function(String key, Object value) _put;
+
+  static _MetaBox? open() {
+    if (!Hive.isBoxOpen(WatchHistory.syncMetaBox)) return null;
+    for (final open in <_MetaBox Function()>[
+      () {
+        final box = Hive.box<dynamic>(WatchHistory.syncMetaBox);
+        return _MetaBox(box.get, box.put);
+      },
+      () {
+        final box = Hive.box<Object?>(WatchHistory.syncMetaBox);
+        return _MetaBox(box.get, box.put);
+      },
+      () {
+        final box = Hive.box<Object>(WatchHistory.syncMetaBox);
+        return _MetaBox(box.get, box.put);
+      },
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  Object? get(String key) => _get(key);
+  Future<void> put(String key, Object value) => _put(key, value);
 }

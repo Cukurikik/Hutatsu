@@ -201,20 +201,41 @@ int _itemFingerprint(MediaItem item) => Object.hashAll([
 /// genre flip) replaces the stored map, so this moves even when the
 /// box length does not; the store revisions in the memo key cover
 /// changes made through the store APIs (pending ledger credit).
-Box<dynamic> _openBox(String boxName) {
-  try {
-    return Hive.box<Map>(boxName);
-  } catch (_) {
-    return Hive.box(boxName);
+// Siklus239: box bisa terbuka Object?/Object jalur lain atau
+// tipe asing; fallback Hive.box polos throw di becauseYouPicks
+// Home. Whitelist Map/dynamic/Object?/Object saja; asing/
+// tertutup fingerprint fail-closed konstan zero-write, box
+// asing utuh tanpa reopen, gate incognito/profil utuh.
+_FingerprintBox? _openBox(String boxName) {
+  for (final open in <_FingerprintBox Function()>[
+    () => _FingerprintBox.of(Hive.box<Map>(boxName)),
+    () => _FingerprintBox.of(Hive.box<dynamic>(boxName)),
+    () => _FingerprintBox.of(Hive.box<Object?>(boxName)),
+    () => _FingerprintBox.of(Hive.box<Object>(boxName)),
+  ]) {
+    try {
+      return open();
+    } catch (_) {
+      // Wrong box type; try the next whitelisted type.
+    }
   }
+  return null;
+}
+
+class _FingerprintBox {
+  _FingerprintBox(this.keys, this.get);
+
+  static _FingerprintBox of<E>(Box<E> box) =>
+      _FingerprintBox(box.keys, box.get);
+
+  final Iterable<dynamic> keys;
+  final Object? Function(dynamic key) get;
 }
 
 int _boxFingerprint(String boxName, ProfileId profileId) {
   if (!Hive.isBoxOpen(boxName)) return -1;
-  // Boxes here are opened as Box<Map> except the status mirror;
-  // Hive refuses a mismatched type parameter, so read each box the
-  // way its owner opened it.
   final box = _openBox(boxName);
+  if (box == null) return -2;
   return Object.hashAll([
     for (final key in box.keys)
       if (profileOwnsKey(key, profileId)) ...[

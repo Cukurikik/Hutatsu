@@ -55,13 +55,13 @@ void main() {
     expect(store.statusOf(EntityId('src-a')), SourceHealth.ok);
   });
 
-  test('closed box: reads fail closed, writes inert without reopen',
+  test('closed box: reads fail closed, write reopens (siklus200) and persists',
       () async {
     expect(store.recordOf(EntityId('src-a')), isNull);
     expect(store.statusOf(EntityId('src-a')), SourceHealth.ok);
     expect(store.isSkippable(EntityId('src-a')), isFalse);
     await store.record(EntityId('src-a'), SourceOutcome.error);
-    expect(Hive.isBoxOpen(SourceHealthStore.boxName), isFalse);
+    expect(Hive.isBoxOpen(SourceHealthStore.boxName), isTrue);
   });
 
   test('normal box: error record and playback strike still work', () async {

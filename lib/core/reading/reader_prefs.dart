@@ -13,6 +13,55 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 /// Values are read with defaults so a fresh install behaves sensibly; numbers
 /// are coerced defensively since Hive may round-trip them as `int`/`double`/
 /// `num`.
+/// Fail-closed view of the `reader_prefs` box (siklus207).
+/// A closed box or one already open with a foreign value
+/// type reads as the caller's default and writes are
+/// zero-write, so damaged storage degrades to default
+/// reader settings instead of throwing at every getter.
+/// A stored value whose type disagrees with the caller's
+/// default is corruption and also reads as the default;
+/// the next explicit write overwrites it.
+class _ReaderPrefsBox {
+  const _ReaderPrefsBox();
+
+  Box? get _raw {
+    if (!Hive.isBoxOpen(ReaderPrefs.boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(ReaderPrefs.boxName),
+      () => Hive.box<Object?>(ReaderPrefs.boxName),
+      () => Hive.box<Object>(ReaderPrefs.boxName),
+    ]) {
+      try {
+        return open();
+      } on HiveError {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  dynamic get(dynamic key, {dynamic defaultValue}) {
+    final box = _raw;
+    if (box == null) return defaultValue;
+    final stored = box.get(key, defaultValue: defaultValue);
+    if (stored == null || defaultValue == null) return stored;
+    if (defaultValue is int && stored is num) return stored.toInt();
+    final ok =
+        (defaultValue is num && stored is num) ||
+        (defaultValue is String && stored is String) ||
+        (defaultValue is bool && stored is bool) ||
+        (defaultValue is List && stored is List) ||
+        (defaultValue is Map && stored is Map) ||
+        defaultValue.runtimeType == stored.runtimeType;
+    return ok ? stored : defaultValue;
+  }
+
+  Future<void> put(dynamic key, dynamic value) async =>
+      _raw?.put(key, value);
+
+  Future<void> delete(dynamic key) async => _raw?.delete(key);
+}
+
 class ReaderPrefs {
   static const String boxName = 'reader_prefs';
   static const double defaultMangaTranslationFontSize = 14.0;
@@ -27,16 +76,22 @@ class ReaderPrefs {
     }
   }
 
-  Box get _box => Hive.box(boxName);
+  _ReaderPrefsBox get _box => const _ReaderPrefsBox();
 
   // ── Novel ───────────────────────────────────────────────────────────────
   /// Read-aloud voice: '' = the phone's own, else a Piper voice id.
   String get novelVoice => _box.get('novelVoice', defaultValue: '') as String;
   Future<void> setNovelVoice(EntityId id) => _box.put('novelVoice', id);
 
-  Map<String, String> get novelPronunciations =>
-      (_box.get('novelPronunciations') as Map?)?.cast<String, String>() ??
-      const {};
+  Map<String, String> get novelPronunciations {
+    final v = _box.get('novelPronunciations');
+    if (v is! Map) return const {};
+    return {
+      for (final e in v.entries)
+        if (e.key is String && e.value is String)
+          e.key as String: e.value as String,
+    };
+  }
   Future<void> setNovelPronunciations(Map<String, String> value) =>
       _box.put('novelPronunciations', value);
 
@@ -203,8 +258,8 @@ class ReaderPrefs {
   /// install and an existing install both start out reading exactly as
   /// `direction` says today.
   String get readingMode {
-    final v = _box.get('readingMode') as String?;
-    if (v != null) return v;
+    final v = _box.get('readingMode');
+    if (v is String) return v;
     return switch (direction) {
       'rtl' => 'rtl',
       'vertical' => 'webtoon',
@@ -218,10 +273,13 @@ class ReaderPrefs {
   /// What tapping each part of the page does, per reading mode. Stored as JSON
   /// so the shape can change without a migration; anything unreadable falls
   /// back to the default rather than leaving a dead screen.
-  TapZoneLayout tapZones(TapLayoutId layoutId) => TapZoneLayout.fromJsonString(
-    _box.get('tapZones_$layoutId') as String?,
-    EntityId(layoutId),
-  );
+  TapZoneLayout tapZones(TapLayoutId layoutId) {
+    final raw = _box.get('tapZones_$layoutId');
+    return TapZoneLayout.fromJsonString(
+      raw is String ? raw : null,
+      EntityId(layoutId),
+    );
+  }
 
   /// The layout for the mode currently being read.
   TapZoneLayout tapZonesForMode(String readingMode) =>
@@ -247,8 +305,8 @@ class ReaderPrefs {
   /// 'dark' already renders the app's own theme background) until this key
   /// is explicitly written.
   String get mangaBackground {
-    final v = _box.get('mangaBackground') as String?;
-    if (v != null) return v;
+    final v = _box.get('mangaBackground');
+    if (v is String) return v;
     return background == 'black' ? 'black' : 'system';
   }
 

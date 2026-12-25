@@ -53,18 +53,79 @@ class CustomPosterPrefs {
   static Set<CustomPosterSurface>? _memorySurfaces;
   static bool? _memoryHideLabels;
 
+  /// Box custom_poster_source yang terbuka sebagai
+  /// dynamic/Object?/Object dari jalur lain tetap terbaca
+  /// (whitelist saja); tipe asing/tertutup fail-closed (null di
+  /// pemanggil: in-memory copy/default, seperti doc box-guarded di
+  /// atas) tanpa menyentuh box asing. `Hive.box` polos throw pada
+  /// tipe asing.
+  static Object? Function(String key)? _getOrNull() {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    for (final open in <Object? Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).get,
+      () => Hive.box<Object?>(boxName).get,
+      () => Hive.box<Object>(boxName).get,
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Pasangan tulis [_getOrNull]: whitelist dynamic/Object?/Object
+  /// saja; tipe asing/tertutup fail-closed (false, zero write,
+  /// pemanggil jatuh ke in-memory copy sesi ini).
+  static Future<bool> _putOrFalse(String key, Object value) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String, Object) Function()>[
+      () => Hive.box<dynamic>(boxName).put,
+      () => Hive.box<Object?>(boxName).put,
+      () => Hive.box<Object>(boxName).put,
+    ]) {
+      try {
+        await open()(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  static Future<bool> _deleteOrFalse(String key) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(String) Function()>[
+      () => Hive.box<dynamic>(boxName).delete,
+      () => Hive.box<Object?>(boxName).delete,
+      () => Hive.box<Object>(boxName).delete,
+    ]) {
+      try {
+        await open()(key);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  static Future<bool> _deleteAllOrFalse(List<String> keys) async {
+    if (!Hive.isBoxOpen(boxName)) return false;
+    for (final open in <Future<void> Function(Iterable<dynamic>) Function()>[
+      () => Hive.box<dynamic>(boxName).deleteAll,
+      () => Hive.box<Object?>(boxName).deleteAll,
+      () => Hive.box<Object>(boxName).deleteAll,
+    ]) {
+      try {
+        await open()(keys);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+
+
   // Null when closed (reads never reopen) or when the open box is
   // foreign-typed: a plain Hive.box would throw HiveError there, and
   // poster cards reading during build must fail closed to the
   // defaults/memory copy instead of crashing.
-  static Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
 
   // Poster cards read these during build, once per card per frame. The values
   // only change when [revision] does, so they are computed once per revision
@@ -97,7 +158,7 @@ class CustomPosterPrefs {
   }
 
   static String _readPattern() {
-    final stored = _box?.get(_patternKey);
+    final stored = _getOrNull()?.call(_patternKey);
     final value = stored is String ? stored : _memoryPattern;
     return (value ?? '').trim();
   }
@@ -109,7 +170,7 @@ class CustomPosterPrefs {
   }
 
   static bool _readEnabled() {
-    final stored = _box?.get(_enabledKey);
+    final stored = _getOrNull()?.call(_enabledKey);
     return stored is bool ? stored : _memoryEnabled;
   }
 
@@ -120,7 +181,7 @@ class CustomPosterPrefs {
   }
 
   static Set<CustomPosterSurface> _readSurfaces() {
-    final stored = _box?.get(_surfacesKey);
+    final stored = _getOrNull()?.call(_surfacesKey);
     final List<dynamic>? raw = stored is List
         ? stored
         : _memorySurfaces?.map((s) => s.key).toList();
@@ -144,15 +205,12 @@ class CustomPosterPrefs {
   }
 
   static bool _readHideLabels() {
-    final stored = _box?.get(_hideLabelsKey);
+    final stored = _getOrNull()?.call(_hideLabelsKey);
     return stored is bool ? stored : (_memoryHideLabels ?? true);
   }
 
   static Future<void> setHideLabelsOnCustom(bool value) async {
-    final box = _box;
-    if (box != null) {
-      await box.put(_hideLabelsKey, value);
-    } else {
+    if (!await _putOrFalse(_hideLabelsKey, value)) {
       _memoryHideLabels = value;
     }
     revision.value++;
@@ -178,30 +236,21 @@ class CustomPosterPrefs {
       await clearPattern();
       return;
     }
-    final box = _box;
-    if (box != null) {
-      await box.put(_patternKey, trimmed);
-    } else {
+    if (!await _putOrFalse(_patternKey, trimmed)) {
       _memoryPattern = trimmed;
     }
     revision.value++;
   }
 
   static Future<void> clearPattern() async {
-    final box = _box;
-    if (box != null) {
-      await box.delete(_patternKey);
-    } else {
+    if (!await _deleteOrFalse(_patternKey)) {
       _memoryPattern = null;
     }
     revision.value++;
   }
 
   static Future<void> setEnabled(bool value) async {
-    final box = _box;
-    if (box != null) {
-      await box.put(_enabledKey, value);
-    } else {
+    if (!await _putOrFalse(_enabledKey, value)) {
       _memoryEnabled = value;
     }
     revision.value++;
@@ -213,10 +262,7 @@ class CustomPosterPrefs {
   ) async {
     final updated = enabledSurfaces..toggle(surface, value);
     final keys = [for (final s in updated) s.key];
-    final box = _box;
-    if (box != null) {
-      await box.put(_surfacesKey, keys);
-    } else {
+    if (!await _putOrFalse(_surfacesKey, keys)) {
       _memorySurfaces = updated;
     }
     revision.value++;
@@ -225,15 +271,12 @@ class CustomPosterPrefs {
   /// Clear the pattern and restore every surface. Used by the section's
   /// Reset action, and by tests for isolation.
   static Future<void> reset() async {
-    final box = _box;
-    if (box != null) {
-      await box.deleteAll([
-        _patternKey,
-        _enabledKey,
-        _surfacesKey,
-        _hideLabelsKey,
-      ]);
-    }
+    await _deleteAllOrFalse([
+      _patternKey,
+      _enabledKey,
+      _surfacesKey,
+      _hideLabelsKey,
+    ]);
     _memoryPattern = null;
     _memoryEnabled = true;
     _memorySurfaces = null;
@@ -261,3 +304,4 @@ extension on Set<CustomPosterSurface> {
     }
   }
 }
+

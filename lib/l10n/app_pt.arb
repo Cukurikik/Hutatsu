@@ -186,7 +186,6 @@
 	},
 	"activeSource": "Fonte ativa",
 	"streamingServices": "Serviços de streaming",
-	"streamingServicesSubtitle": "Veja o que cada serviço oferece onde você está",
 	"streamingServicesEmpty": "Nenhum serviço listado para este país",
 	"streamingServicesMetadataNote": "Apenas navegação — os títulos continuam sendo reproduzidos pelas suas próprias fontes",
 	"streamingRegion": "Região de streaming",
@@ -919,14 +918,10 @@
 	"longPressASourceToPinItToTheTop": "Toque e segure uma fonte para fixá-la no topo",
 	"searchSources": "Pesquisar fontes",
 	"newAniListList": "Nova lista do AniList",
-	"rewatchingFavourites": "Revendo, Favoritos, …",
 	"anilistCustomLists": "Listas personalizadas do AniList",
 	"savedToYourAniListAccount": "Salvo na sua conta do AniList",
-	"newList": "Nova lista",
 	"createsItOnAniList": "Cria no AniList",
 	"yourTrackersDisagree": "Seus rastreadores discordam",
-	"wrongTitleChangeMatch": "Título errado? Mude a correspondência",
-	"searchTheCorrectTitle": "Pesquisar o título correto…",
 	"noMatchesFound": "Nenhuma correspondência encontrada",
 	"removeFromMyList": "Remover da Minha lista",
 	"details": "Detalhes",
@@ -944,7 +939,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "Nenhum rastreador conectado.\\nConecte um nas Configurações → Conexões.",
 	"syncAllAtOnce": "Sincronizar tudo de uma vez",
 	"addTracking": "Adicionar rastreamento",
-	"addToYourList": "Adicionar à sua lista",
 	"removeFromList": "Remover da lista",
 	"customLists": "Listas personalizadas",
 	"status2": "STATUS",
@@ -981,17 +975,6 @@
 			}
 		}
 	},
-	"episodeAirsIn": "Ep {episode} · em {when}",
-	"@episodeAirsIn": {
-		"placeholders": {
-			"episode": {
-				"type": "int"
-			},
-			"when": {
-				"type": "String"
-			}
-		}
-	},
 	"duration": "Duração",
 	"score": "Nota",
 	"popularity": "Popularidade",
@@ -1014,7 +997,6 @@
 	"navTabsOpensOn": "Abre ao iniciar",
 	"navTabsNotShown": "Não aparece",
 	"navTabsEveryTabOnBar": "Todas as abas já estão na barra.",
-	"searchMovesToHomeInZMode": "A pesquisa vai para o topo do Início no Z Mode.",
 	"navTabsHelp": "Arraste para reordenar. Cabem {minTabs}–{maxTabs} abas na barra, com o seletor de modo ocupando o slot do meio.\n\nO Perfil fica fixo porque é o único caminho para as Configurações — ocultá-lo deixaria esta tela sem volta. A Agenda aparece apenas no modo Streaming; não há grade de exibição para mostrar enquanto você está lendo.",
 	"@navTabsHelp": {
 		"placeholders": {
@@ -1111,7 +1093,6 @@
 			}
 		}
 	},
-	"openInBrowserSubtitle": "Leia este capítulo no site da própria fonte",
 	"readingSettings": "Configurações de leitura",
 	"markedAsRead": "Marcado como lido",
 	"markedUnread": "Marcado como não lido",
@@ -1876,14 +1857,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, configurações",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Digite o código exibido na sua TV.",
 	"codeNotFoundExpired": "Esse código não foi encontrado — pode ter expirado.",
 	"alsoSendTrackers": "Enviar também seus rastreadores (AniList, MyAnimeList, Simkl)",
@@ -2007,17 +1980,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, atualizar para v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Atualizar → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2093,95 +2055,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, atualizar",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, desinstalar",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, instalar",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, configurações",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, remover",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} instaladas",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, verificar atualizações",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, remover repo",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, aplicar {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2771,7 +2644,6 @@
 	"closeConfirmAskLabel": "Confirmação de saída — perguntar antes de sair",
 	"closeConfirmExitImmediatelyLabel": "Fechar direto — sair imediatamente",
 	"zMode": "Z Mode",
-	"zModeSubtitle": "Navegue pelo AniList e TMDB, assista pelas suas fontes",
 	"metadata": "Metadados",
 	"metadataSubtitle": "Capas, títulos e descrições",
 	"animeMetadata": "Metadados de anime",
@@ -2779,7 +2651,6 @@
 	"videoMetadata": "Metadados de filmes e TV",
 	"videoMetadataSubtitle": "De onde vêm as informações de filmes e séries",
 	"malLoginForLists": "Entre no MyAnimeList em Rastreadores para sincronizar suas listas",
-	"zModeExperimental": "Experimental",
 	"modeAnime": "Anime",
 	"modeMovieTv": "Filme/TV",
 	"sourceLabel": "Fonte: {name}",
@@ -2793,7 +2664,6 @@
 	"wrongTitle": "Título errado?",
 	"noSourceHasThisYet": "Nenhuma fonte tem isso ainda",
 	"checkedTopSources": "Verifiquei suas principais fontes — nenhuma tinha isso",
-	"pickTheRightTitle": "Escolha o título certo",
 	"searchThisSource": "Pesquisar nesta fonte",
 	"matchSaved": "Salvo. Correspondência agora com {name}.",
 	"@matchSaved": {
@@ -2818,14 +2688,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"nothingOnSource": "Nada em {name}",
-	"@nothingOnSource": {
-		"placeholders": {
-			"name": {
-				"type": "String"
 			}
 		}
 	},
@@ -3340,14 +3202,6 @@
 	},
 	"echoFilteredCount": "{count} não suportados (rastreador/outros/não música)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} ocultos (alternância 18+ desligada)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

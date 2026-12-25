@@ -1831,34 +1831,80 @@ abstract interface class DetailOfflineStore {
 class HiveDetailOfflineStore implements DetailOfflineStore {
   static const String boxName = 'detail_offline_cache';
 
-  Future<Box<String>> _box() async => Hive.isBoxOpen(boxName)
-      ? Hive.box<String>(boxName)
-      : openBoxSafely<String>(boxName);
+  /// Box yang terbuka sebagai String/dynamic/Object?/Object dari jalur
+  /// lain tetap terbaca+tertulis (nilai String saja); tipe asing
+  /// fail-closed (null di sini) tanpa menyentuh box asing.
+  /// `Hive.box<String>` polos throw pada semua keadaan selain String.
+  Future<_DetailBox?> _boxOrNull() async {
+    if (!Hive.isBoxOpen(boxName)) {
+      return _DetailBox.of(await openBoxSafely<String>(boxName));
+    }
+    for (final open in <_DetailBox Function()>[
+      () => _DetailBox.of(Hive.box<String>(boxName)),
+      () => _DetailBox.of(Hive.box<dynamic>(boxName)),
+      () => _DetailBox.of(Hive.box<Object?>(boxName)),
+      () => _DetailBox.of(Hive.box<Object>(boxName)),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
 
   @override
-  Future<String?> read(String key) async => (await _box()).get(key);
+  Future<String?> read(String key) async {
+    final v = (await _boxOrNull())?.get(key);
+    return v is String ? v : null;
+  }
 
   @override
   Future<void> write(String key, String value) async =>
-      (await _box()).put(key, value);
+      (await _boxOrNull())?.put(key, value);
 
   @override
-  Future<void> delete(String key) async => (await _box()).delete(key);
+  Future<void> delete(String key) async =>
+      (await _boxOrNull())?.delete(key);
 
   @override
   Future<Map<String, String>> readAll() async {
-    final box = await _box();
+    final box = await _boxOrNull();
+    if (box == null) return const {};
     return {
       for (final k in box.keys)
-        if (k is String) k: box.get(k) ?? '',
+        if (k is String && box.get(k) is String) k: box.get(k) as String,
     };
   }
 
   @override
-  Future<List<String>> keys() async => [
-    for (final k in (await _box()).keys)
-      if (k is String) k,
-  ];
+  Future<List<String>> keys() async {
+    final box = await _boxOrNull();
+    if (box == null) return const [];
+    return [
+      for (final k in box.keys)
+        if (k is String) k,
+    ];
+  }
+}
+
+class _DetailBox {
+  _DetailBox(this._get, this._put, this._delete, this._keys);
+  final Object? Function(String key) _get;
+  final Future<void> Function(String key, String value) _put;
+  final Future<void> Function(String key) _delete;
+  final Iterable<dynamic> Function() _keys;
+
+  static _DetailBox of<T>(Box<T> box) => _DetailBox(
+        (key) => box.get(key),
+        (key, value) => box.put(key, value as T),
+        (key) => box.delete(key),
+        () => box.keys,
+      );
+
+  Object? get(String key) => _get(key);
+  Future<void> put(String key, String value) => _put(key, value);
+  Future<void> delete(String key) => _delete(key);
+  Iterable<dynamic> get keys => _keys();
 }
 
 class DetailOfflineCache {

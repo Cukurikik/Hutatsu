@@ -180,6 +180,7 @@ class PlaybackPrefs {
   static const String boxName = 'playback_prefs';
   static const PlayerId androidPlayerId = PlayerId('hutatsu.android.player');
 
+
   /// Opens the prefs box. Call once during app bootstrap before constructing.
   static Future<void> init() async {
     if (!Hive.isBoxOpen(boxName)) {

@@ -897,14 +897,10 @@
 	"longPressASourceToPinItToTheTop": "Tieni premuta una sorgente per fissarla in alto",
 	"searchSources": "Cerca sorgenti",
 	"newAniListList": "Nuova lista AniList",
-	"rewatchingFavourites": "Rivisti, Preferiti, …",
 	"anilistCustomLists": "Liste personalizzate AniList",
 	"savedToYourAniListAccount": "Salvato sul tuo account AniList",
-	"newList": "Nuova lista",
 	"createsItOnAniList": "La crea su AniList",
 	"yourTrackersDisagree": "I tuoi tracker non coincidono",
-	"wrongTitleChangeMatch": "Titolo sbagliato?  Cambia corrispondenza",
-	"searchTheCorrectTitle": "Cerca il titolo corretto…",
 	"noMatchesFound": "Nessuna corrispondenza",
 	"removeFromMyList": "Rimuovi da La mia lista",
 	"details": "Dettagli",
@@ -921,7 +917,6 @@
 	"noTrackersConnectedNConnectOneInSettingsConnections": "Nessun tracker connesso.\\nConnettine uno in Impostazioni → Connessioni.",
 	"syncAllAtOnce": "Sincronizza tutto insieme",
 	"addTracking": "Aggiungi tracking",
-	"addToYourList": "Aggiungi alla tua lista",
 	"removeFromList": "Rimuovi dalla lista",
 	"customLists": "Liste personalizzate",
 	"status2": "Stato",
@@ -1807,14 +1802,6 @@
 			}
 		}
 	},
-	"settingsSemantic": "{name}, impostazioni",
-	"@settingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
 	"enterTheCodeShownOnTV": "Inserisci il codice visualizzato sul televisore.",
 	"codeNotFoundExpired": "Il codice non è stato trovato: potrebbe essere scaduto.",
 	"alsoSendTrackers": "Inviaci anche i tuoi tracker (AniList, MyAnimeList, Simkl)",
@@ -1938,17 +1925,6 @@
 			}
 		}
 	},
-	"updateNameToVersion": "{name}, aggiorna a v{version}",
-	"@updateNameToVersion": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"version": {
-				"type": "String"
-			}
-		}
-	},
 	"updateArrowVersion": "Aggiornamento → v{version}",
 	"@updateArrowVersion": {
 		"placeholders": {
@@ -2024,95 +2000,6 @@
 		"placeholders": {
 			"count": {
 				"type": "int"
-			}
-		}
-	},
-	"sourceUpdateSemantic": "{name}, aggiornamento",
-	"@sourceUpdateSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceUninstallSemantic": "{name}, disinstalla",
-	"@sourceUninstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceInstallSemantic": "{name}, installa",
-	"@sourceInstallSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceSettingsSemantic": "{name}, impostazioni",
-	"@sourceSettingsSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceRemoveSemantic": "{name}, rimuovi",
-	"@sourceRemoveSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			}
-		}
-	},
-	"sourceEnabledSemantic": "{name}, {state}",
-	"@sourceEnabledSemantic": {
-		"placeholders": {
-			"name": {
-				"type": "String"
-			},
-			"state": {
-				"type": "String"
-			}
-		}
-	},
-	"titleInstalledCount": "{title}, {count} installato",
-	"@titleInstalledCount": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"titleCheckUpdatesSemantic": "{title}, controlla gli aggiornamenti",
-	"@titleCheckUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleRemoveRepoSemantic": "{title}, rimuovi repository",
-	"@titleRemoveRepoSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			}
-		}
-	},
-	"titleApplyUpdatesSemantic": "{title}, applica {what}",
-	"@titleApplyUpdatesSemantic": {
-		"placeholders": {
-			"title": {
-				"type": "String"
-			},
-			"what": {
-				"type": "String"
 			}
 		}
 	},
@@ -2449,8 +2336,6 @@
 	"removeDownloadTooltip": "Rimuovere",
 	"positionLabel": "Posizione",
 	"relativeTomorrow": "Domani",
-	"weekView": "Settimana",
-	"monthView": "Mese",
 	"scheduleSlotMorning": "Mattina",
 	"scheduleSlotAfternoon": "Pomeriggio",
 	"scheduleSlotEvening": "Sera",
@@ -3133,14 +3018,6 @@
 	},
 	"echoFilteredCount": "{count} non supportate (tracker/altro/non musica)",
 	"@echoFilteredCount": {
-		"placeholders": {
-			"count": {
-				"type": "int"
-			}
-		}
-	},
-	"echoHiddenNsfwCount": "{count} nascoste (interruttore 18+ spento)",
-	"@echoHiddenNsfwCount": {
 		"placeholders": {
 			"count": {
 				"type": "int"

@@ -135,6 +135,17 @@ class SmartCollectionStore {
       // Bukan Box<Object>; coba tipe berikutnya.
     }
     try {
+      // Siklus242: Box<Object?> juga bisa membawa payload Map
+      // bentuk alami; tanpa attempt ini null dan payload
+      // unreadable palsu, save ditolak (jarum siklus109
+      // Box<Object>). Tipe skalar tetap null jujur.
+      return _SmartCollectionBox.nullableObjectBox(
+        Hive.box<Object?>(boxName),
+      );
+    } on HiveError {
+      // Bukan Box<Object?>; coba tipe berikutnya.
+    }
+    try {
       return _SmartCollectionBox.stringBox(Hive.box<String>(boxName));
     } on HiveError {
       return null;
@@ -279,6 +290,10 @@ class SmartCollectionStore {
       // provider_settings Box<Object> siklus107). Tipe skalar
       // tidak bisa membawa List, tetap {} jujur.
       () => Hive.box<Object>('list_categories').get(key),
+      // Siklus242: Box<Object?> juga bisa membawa List kategori
+      // manual bentuk alami; tanpa attempt ini {} senyap dan id
+      // manual dipakai ulang (jarum siklus108 Box<Object>).
+      () => Hive.box<Object?>('list_categories').get(key),
     ]) {
       try {
         raw = attempt();
@@ -678,6 +693,17 @@ class _SmartCollectionBox {
   );
 
   factory _SmartCollectionBox.objectBox(Box<Object> box) =>
+      _SmartCollectionBox._(
+        box.get,
+        (key, value) async {
+          await box.put(key, value);
+          return true;
+        },
+        box.containsKey,
+        box.delete,
+      );
+
+  factory _SmartCollectionBox.nullableObjectBox(Box<Object?> box) =>
       _SmartCollectionBox._(
         box.get,
         (key, value) async {

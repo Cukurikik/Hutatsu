@@ -346,13 +346,8 @@ class LastSuccessfulSourceStore {
   // A foreign-typed open box fails closed (read null, record
   // inert) instead of crashing detail with a HiveError; a closed
   // box stays null without reopening, as before.
-  Box? get _box {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
+  WhitelistedBox? get _box {
+    return WhitelistedBox.openOrNull(boxName);
   }
 
   String _key(String identityKey, ProfileId profileId, String titleKey) =>
@@ -438,6 +433,7 @@ class LastSuccessfulSourceStore {
     });
   }
 }
+
 
 /// Retry-After carried by [error], when it is a rate limit at
 /// all. Null means "not a rate limit we can recognize".

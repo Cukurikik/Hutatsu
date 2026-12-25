@@ -22,21 +22,41 @@ class BecauseYouPrefs {
   static String keyFor(ProfileId profileId) =>
       profileScopedKey(profileId, _key);
 
+  /// The shared home-rows box, or null when closed or already
+  /// open with a foreign value type. Plain `Hive.box` throws on
+  /// a foreign type; only dynamic/Object?/Object boxes (the
+  /// shapes other paths open this box as) are safe to touch.
+  /// Callers fail closed on null: default on, zero-write, the
+  /// foreign box left untouched.
+  static Box? _boxOrNull() {
+    if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return null;
+    for (final open in <Box Function()>[
+      () => Hive.box<dynamic>(HomeRowsPrefs.boxName),
+      () => Hive.box<Object?>(HomeRowsPrefs.boxName),
+      () => Hive.box<Object>(HomeRowsPrefs.boxName),
+    ]) {
+      try {
+        return open();
+      } catch (_) {}
+    }
+    return null;
+  }
+
   /// True unless this profile turned the row off. A missing box or
   /// a wrong-typed value reads as the shipped default (on); the row
   /// still self-hides whenever there is nothing honest to show.
   static bool enabledFor(ProfileId profileId) {
-    if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return true;
-    final value = Hive.box(HomeRowsPrefs.boxName).get(keyFor(profileId));
+    final value = _boxOrNull()?.get(keyFor(profileId));
     return value is bool ? value : true;
   }
 
   static Future<void> setEnabledFor(ProfileId profileId, bool enabled) async {
-    if (!Hive.isBoxOpen(HomeRowsPrefs.boxName)) return;
+    final box = _boxOrNull();
+    if (box == null) return;
     // Await the write before signalling: a revision bump ahead of a
     // failed/slow persist would re-merge Home from a value that is
     // not stored yet, and the toggle could revert on restart.
-    await Hive.box(HomeRowsPrefs.boxName).put(keyFor(profileId), enabled);
+    await box.put(keyFor(profileId), enabled);
     HomeRowsPrefs.revision.value++;
   }
 }
