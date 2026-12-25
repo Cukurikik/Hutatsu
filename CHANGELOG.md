@@ -22,6 +22,9 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RB3 fix vc23913: hang guard step Test CI 60->90 min dan job
+  guard 105->150 min (run 51735421697 timeout di suite sehat sesudah
+  gate jarum295 masuk); pin version code diselaraskan ke 23913.
 - Rotasi RB3 vc23912: stack plantain+luna siklus96-294 (airing
   partial fail-closed gap Cn/format, gate README jarum s.d.295)
   digabung ke main; pin version code diselaraskan ke 23912.
