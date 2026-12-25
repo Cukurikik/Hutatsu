@@ -104,12 +104,39 @@ class FillerService {
             : (raw is String ? jsonDecode(raw) as Map : const {});
         final data = body['data'];
         final pagination = body['pagination'];
-        final last = pagination is Map ? pagination['last_visible_page'] : null;
-        if (data is! List || last is! int || last < 0) break;
+        // last_visible_page is a page count, not a measurement: an
+        // integral double (as JSON numbers may arrive) is the same
+        // count, while a fractional or mistyped value must not be
+        // truncated or parsed into a page count it never stated.
+        // Rejecting the integral double here would break before the
+        // rows are read, losing every valid row and page and leaving
+        // the result uncached on every lookup.
+        final rawLast =
+            pagination is Map ? pagination['last_visible_page'] : null;
+        final last = switch (rawLast) {
+          int v => v,
+          double v when v.isFinite && v == v.truncateToDouble() => v.toInt(),
+          _ => null,
+        };
+        if (data is! List || last == null || last < 0) break;
         for (final e in data) {
           if (e is Map && e['filler'] == true) {
-            final n = (e['mal_id'] as num?)?.toInt();
-            if (n != null) fillers.add(n);
+            // mal_id is an episode identity, not a measurement: a
+            // mistyped row (string/bool/list from a raw remote row)
+            // must drop alone instead of throwing a cast into the
+            // outer catch and losing every valid row and page with
+            // it, and a fractional value truncated with toInt()
+            // would mark a different episode as filler. Only a
+            // positive int (or an integral double, as JSON numbers
+            // may arrive) is an identity.
+            final rawId = e['mal_id'];
+            final n = switch (rawId) {
+              int v => v,
+              double v when v.isFinite && v == v.truncateToDouble() =>
+                v.toInt(),
+              _ => null,
+            };
+            if (n != null && n > 0) fillers.add(n);
           }
         }
         if (page >= last) {

@@ -22,6 +22,10 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RB4 vc23914: stack durian siklus103-264 + yuzu
+  siklus103-308 (notify/privacy/session_wipe timeout per wiper,
+  semantic reco, audio track kind, subtitle font guard) digabung
+  ke main; pin version code diselaraskan ke 23914.
 - Rotasi RB3 fix vc23913: hang guard step Test CI 60->90 min dan job
   guard 105->150 min (run 51735421697 timeout di suite sehat sesudah
   gate jarum295 masuk); pin version code diselaraskan ke 23913.

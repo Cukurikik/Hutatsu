@@ -44,7 +44,7 @@ class InboxLog {
   static String sanitize(String raw) {
     final cleaned = raw
         .replaceAll(
-          RegExp(r'[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]'),
+          RegExp(r'[\x00-\x1f\x7f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060\u2066-\u206f\ufff9-\ufffb]'),
           ' ',
         )
         .replaceAll(RegExp(r'\s+'), ' ')
@@ -125,7 +125,14 @@ class InboxLog {
     DateTime? at,
   }) async {
     try {
-      if (updated <= 0 && deferred <= 0) return;
+      // Clamp each count into the range parseExtensionBody
+      // accepts: a negative or over-cap side used to slip past
+      // the both-non-positive gate and write a body ('-1|2',
+      // '100001|0') the screen cannot parse, losing the real
+      // count on the other side to plain-text fallback.
+      final safeUpdated = updated.clamp(0, 100000);
+      final safeDeferred = deferred.clamp(0, 100000);
+      if (safeUpdated <= 0 && safeDeferred <= 0) return;
       final ctx = _context();
       if (!inboxMayRecordDevice(ctx)) return;
       final when = at ?? _clock.now();
@@ -135,7 +142,7 @@ class InboxLog {
           title: 'Extensions updated',
           // Structured body: '<updated>|<deferred>'; the screen
           // localizes both counts.
-          body: '$updated|$deferred',
+          body: '$safeUpdated|$safeDeferred',
           type: 'extension',
           date: _date(when),
           localOnly: true,
@@ -147,25 +154,45 @@ class InboxLog {
 }
 
 /// Parses a download row body.
-/// null for a body this build did not write (backup junk), so the
-/// screen falls back to showing it as plain text.
+/// Only the canonical form [InboxLog.recordDownload] writes: the
+/// marker plus the sanitized item title. A whitespace-only title
+/// or one sanitize would rewrite (leading or doubled spaces, tabs,
+/// control or bidi characters) is a body this build did not write
+/// (backup junk), so the screen falls back to plain text. The
+/// empty title stays valid: sanitize can empty a title and the
+/// screens render that case. One trailing space also stays: the
+/// store caps the body at 4000 runes and can cut a canonical long
+/// title right after a space.
 ({bool done, String itemTitle})? parseDownloadBody(String body) {
   final split = body.indexOf('|');
   if (split <= 0) return null;
   final marker = body.substring(0, split);
   if (marker != 'done' && marker != 'failed') return null;
-  return (done: marker == 'done', itemTitle: body.substring(split + 1));
+  final itemTitle = body.substring(split + 1);
+  final canonical = InboxLog.sanitize(itemTitle);
+  if (itemTitle != canonical && itemTitle != '$canonical ') return null;
+  if (itemTitle.isNotEmpty && canonical.isEmpty) return null;
+  return (done: marker == 'done', itemTitle: itemTitle);
 }
 
 /// Parses an extension row body.
+/// Only the canonical form [InboxLog.recordExtensionsUpdated]
+/// writes: plain decimal counts, no sign/space/hex/leading-zero
+/// variants int.tryParse would accept, in range, and not both
+/// zero (the writer's gate never records that). Anything else is
+/// a body this build did not write, so the screen falls back to
+/// plain text.
 ({int updated, int deferred})? parseExtensionBody(String body) {
   final parts = body.split('|');
   if (parts.length != 2) return null;
+  final canonical = RegExp(r'^(0|[1-9][0-9]*)$');
+  if (!canonical.hasMatch(parts[0]) || !canonical.hasMatch(parts[1])) {
+    return null;
+  }
   final updated = int.tryParse(parts[0]);
   final deferred = int.tryParse(parts[1]);
   if (updated == null || deferred == null) return null;
-  if (updated < 0 || deferred < 0 || updated > 100000 || deferred > 100000) {
-    return null;
-  }
+  if (updated > 100000 || deferred > 100000) return null;
+  if (updated == 0 && deferred == 0) return null;
   return (updated: updated, deferred: deferred);
 }

@@ -215,11 +215,68 @@ abstract final class CrashlyticsOptOut {
     notifier.value = true;
   }
 
+
+  // The shared privacy_prefs box may already be open typed
+  // compatibly with the bool stored here (Box<bool>,
+  // Box<Object?> or Box<Object>); plain Hive.box<dynamic> then
+  // threw HiveError, init ignored a stored explicit opt-in,
+  // and an explicit opt-out never landed on disk so a later
+  // dynamic launch resumed crash collection (siklus197,
+  // residual196). Whitelist those types for read+write; an
+  // incompatible foreign box stays untouched and fail-closed
+  // opted out.
+  static ({Object? Function() get, Future<void> Function(bool) put})?
+  _openBoxOrNull() {
+    try {
+      final box = Hive.box(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through to the bool-compatible typed boxes
+    }
+    try {
+      final box = Hive.box<Object?>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<Object>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<bool>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      if (Hive.isBoxOpen(boxName)) {
+        final typed = _openBoxOrNull();
+        if (typed == null) {
+          // Incompatible foreign box: the stored choice is
+          // unreadable, so fail closed opted out without
+          // writing into it or burning persist retries.
+          notifier.value = true;
+          _persistFailed = false;
+          return;
+        }
+        if (quarantinedBoxes.contains(boxName)) {
+          notifier.value = true;
+          _persistAttempts = 0;
+          await _tryPersist(true);
+          return;
+        }
+        final stored = typed.get();
+        notifier.value = stored != null && stored != false;
+        _persistFailed = false;
+        return;
+      }
+      final box = await openBoxSafely(boxName);
       if (quarantinedBoxes.contains(boxName)) {
         // The box file was unreadable this launch and reopened
         // empty, so a stored opt-out may have been lost with it.
@@ -272,10 +329,20 @@ abstract final class CrashlyticsOptOut {
       final override = persistOverrideForTest;
       if (override != null) {
         await override(value);
+      } else if (Hive.isBoxOpen(boxName)) {
+        final typed = _openBoxOrNull();
+        if (typed == null) {
+          // Incompatible foreign box: the explicit choice
+          // applies to this session only and is never written
+          // into a box this switch does not own; it becomes
+          // durable once the box is reopened compatibly.
+          _persistFailed = false;
+          _persistAttempts = 0;
+          return;
+        }
+        await typed.put(value);
       } else {
-        final box = Hive.isBoxOpen(boxName)
-            ? Hive.box(boxName)
-            : await openBoxSafely(boxName);
+        final box = await openBoxSafely(boxName);
         await box.put(_key, value);
       }
       if (notifier.value == value) {

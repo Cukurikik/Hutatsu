@@ -75,15 +75,36 @@ const String kDownloadsFolder = 'Hutatsu';
 /// downloads and backups keep working; never written to by new code.
 const String kLegacyDownloadsFolder = 'Hutatsu';
 
+/// Whether [segment] is one safe path segment: non-empty, not a dot
+/// segment, and carrying no separator or drive colon. A title of '..'
+/// survives the caller's filename sanitising (dots are kept), so this
+/// is the last line before the segment is joined into a real path.
+bool _isSafeSubDirSegment(String segment) =>
+    segment.isNotEmpty &&
+    segment != '.' &&
+    segment != '..' &&
+    !segment.contains('/') &&
+    !segment.contains(r'\') &&
+    !segment.contains(':');
+
 /// Public Downloads sub-directory for [showTitle] (new writes).
+/// A title that is not one safe segment fails closed to the plain
+/// folder instead of escaping it ('Hutatsu/..').
 String publicDownloadsSubDir(String showTitle) =>
-    '$kDownloadsFolder/$showTitle';
+    _isSafeSubDirSegment(showTitle)
+        ? '$kDownloadsFolder/$showTitle'
+        : kDownloadsFolder;
 
 /// Map a stored public-Downloads sub-directory to the current folder:
 /// a legacy-folder path (e.g. from an in-flight job journal) becomes the
-/// Hutatsu folder; anything else is returned untouched.
+/// Hutatsu folder; a legitimate relative path is returned untouched.
+/// Anything that could escape the folder it is joined under — absolute
+/// paths, dot/empty segments, backslashes, drive colons — fails closed
+/// to the plain folder: the journal value is stored data, not trusted.
 String normalizePublicDownloadsSubDir(String? subDir) {
   if (subDir == null || subDir.isEmpty) return kDownloadsFolder;
+  final segments = subDir.split('/');
+  if (!segments.every(_isSafeSubDirSegment)) return kDownloadsFolder;
   if (subDir == kLegacyDownloadsFolder) return kDownloadsFolder;
   final prefix = '$kLegacyDownloadsFolder/';
   if (subDir.startsWith(prefix)) {

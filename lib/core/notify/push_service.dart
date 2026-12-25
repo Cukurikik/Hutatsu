@@ -484,11 +484,65 @@ abstract final class PushOptOut {
     notifier.value = true;
   }
 
+  // The shared privacy_prefs box may already be open typed
+  // compatibly with the bool stored here (Box<bool>, Box<Object?>
+  // or Box<Object>); plain Hive.box<dynamic> then throws
+  // HiveError, init ignored a stored opt-in, and an explicit
+  // opt-out never became durable, so a later launch reading the
+  // box dynamically saw the old stored false and push came back
+  // (siklus194). Whitelist those types for read+write; an
+  // incompatible foreign box stays untouched and fail-closed.
+  static ({Object? Function() get, Future<void> Function(bool) put})?
+  _openBoxOrNull() {
+    try {
+      final box = Hive.box(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through to the bool-compatible typed boxes
+    }
+    try {
+      final box = Hive.box<Object?>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<Object>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<bool>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      if (Hive.isBoxOpen(boxName)) {
+        final box = _openBoxOrNull();
+        if (box == null) {
+          // Incompatible foreign box: the stored choice is
+          // unreadable, so fail closed without writing into it
+          // or burning persist retries. Marking the persist as
+          // failed lets an explicit set() retry if the box is
+          // ever reopened compatibly.
+          notifier.value = true;
+          _persistFailed = true;
+          _persistAttempts = 0;
+          return;
+        }
+        final stored = box.get();
+        // Fail closed: only an explicit stored `false` (or
+        // nothing stored yet) means "not opted out".
+        notifier.value = stored != null && stored != false;
+        _persistFailed = false;
+        return;
+      }
+      final box = await openBoxSafely(boxName);
       if (quarantinedBoxes.contains(boxName)) {
         // The box file was unreadable this launch and reopened
         // empty, so a stored opt-out may have been lost with it.
@@ -538,10 +592,17 @@ abstract final class PushOptOut {
       final override = persistOverrideForTest;
       if (override != null) {
         await override(value);
+      } else if (Hive.isBoxOpen(boxName)) {
+        final box = _openBoxOrNull();
+        if (box == null) {
+          // Incompatible foreign box: fail the persist (the
+          // bounded retry below may land if it is reopened
+          // compatibly) instead of writing into it.
+          throw StateError('privacy_prefs box has an incompatible type');
+        }
+        await box.put(value);
       } else {
-        final box = Hive.isBoxOpen(boxName)
-            ? Hive.box(boxName)
-            : await openBoxSafely(boxName);
+        final box = await openBoxSafely(boxName);
         await box.put(_key, value);
       }
       if (notifier.value == value) {

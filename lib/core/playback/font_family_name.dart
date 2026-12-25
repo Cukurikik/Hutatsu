@@ -21,10 +21,27 @@ String? fontFamilyFromBytes(Uint8List bytes) {
     // sfnt header: tag(4) numTables(2) searchRange(2) entrySelector(2)
     // rangeShift(2), then one 16-byte record per table.
     if (bytes.length < 12) return null;
-    final numTables = d.getUint16(4);
+    // A TrueType Collection ('ttcf', the usual CJK packaging) wraps
+    // several sfnt directories behind an offset table; the service
+    // already accepts the ttcf magic, so read the first font's
+    // directory instead of returning null and falling back to the
+    // filename stem libass cannot match. Table offsets inside a
+    // collection are absolute from the start of the file, exactly
+    // like a plain font's, so only the directory base moves.
+    var base = 0;
+    if (d.getUint8(0) == 0x74 && // t
+        d.getUint8(1) == 0x74 && // t
+        d.getUint8(2) == 0x63 && // c
+        d.getUint8(3) == 0x66) {
+      // f: header is tag(4) version(4) numFonts(4) offsetTable[].
+      if (d.getUint32(8) == 0 || bytes.length < 16) return null;
+      base = d.getUint32(12);
+      if (base + 12 > bytes.length) return null;
+    }
+    final numTables = d.getUint16(base + 4);
     var nameOffset = -1;
     for (var i = 0; i < numTables; i++) {
-      final rec = 12 + i * 16;
+      final rec = base + 12 + i * 16;
       if (rec + 16 > bytes.length) return null;
       // Tag is four ASCII bytes; compare without allocating a string.
       if (d.getUint8(rec) == 0x6E && // n
@@ -44,13 +61,16 @@ String? fontFamilyFromBytes(Uint8List bytes) {
     // legacy family, which on a weighted face can read "Noto Sans SemiBold".
     // Prefer 16, fall back to 1 — libass wants the family, not the face.
     String? typographic;
+    String? typographicEnglish;
     String? legacy;
+    String? legacyEnglish;
 
     for (var i = 0; i < count; i++) {
       final rec = nameOffset + 6 + i * 12;
       if (rec + 12 > bytes.length) break;
       final platform = d.getUint16(rec);
       final encoding = d.getUint16(rec + 2);
+      final language = d.getUint16(rec + 4);
       final nameId = d.getUint16(rec + 6);
       if (nameId != 1 && nameId != 16) continue;
       final len = d.getUint16(rec + 8);
@@ -59,8 +79,14 @@ String? fontFamilyFromBytes(Uint8List bytes) {
 
       final raw = bytes.sublist(off, off + len);
       String? value;
-      if (platform == 3 && (encoding == 1 || encoding == 0)) {
-        // Windows: UTF-16BE.
+      if ((platform == 3 &&
+              (encoding == 1 || encoding == 0 || encoding == 10)) ||
+          (platform == 0 && encoding <= 4)) {
+        // Windows BMP/full and every Unicode platform encoding
+        // (0/1/2 older Unicode, 3 BMP, 4 full): all UTF-16BE. A face
+        // whose name table carries only the full-repertoire or Unicode
+        // record (common for CJK) must still report its family, or the
+        // caller falls back to the filename stem libass cannot match.
         if (len.isEven) {
           final units = <int>[];
           for (var j = 0; j < len; j += 2) {
@@ -75,13 +101,27 @@ String? fontFamilyFromBytes(Uint8List bytes) {
 
       value = value?.trim();
       if (value == null || value.isEmpty) continue;
+      // A localized family record listed before the English one must
+      // not win by position alone: the picker, sub-font and the
+      // built-in duplicate check all use this name, and the English
+      // family is the one those surfaces recognise. English is
+      // language 0 on the Macintosh and Unicode platforms and any
+      // LCID whose primary language is English (0x0409, 0x0809, ...)
+      // on Windows. Preference stays inside each nameID tier, a
+      // localized-only font still reports its family, and the first
+      // record of each kind still wins.
+      final english = platform == 1
+          ? language == 0
+          : language == 0 || (language & 0x03FF) == 0x09;
       if (nameId == 16) {
         typographic ??= value;
+        if (english) typographicEnglish ??= value;
       } else {
         legacy ??= value;
+        if (english) legacyEnglish ??= value;
       }
     }
-    return typographic ?? legacy;
+    return typographicEnglish ?? typographic ?? legacyEnglish ?? legacy;
   } catch (_) {
     return null;
   }

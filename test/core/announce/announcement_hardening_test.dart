@@ -118,7 +118,16 @@ void main() {
         'imageUrl': 'file:///tmp/x.png',
         'imageHeaders': {'Authorization': 'Bearer s', 'Referer': 'https://e/'},
       });
-      expect(row['id'], '');
+      // Stored ids keep the wider ceiling (siklus181): a long
+      // episode id survives restore, unbounded junk does not.
+      expect(row['id'], 'y' * 200);
+      expect(
+        AnnouncementStore.cleanRow({
+          'id': 'y' * (AnnouncementCaps.maxStoredIdLength + 1),
+          'title': 'T',
+        })['id'],
+        '',
+      );
       expect((row['title'] as String).length, AnnouncementCaps.maxTitleLength);
       expect((row['body'] as String).length, AnnouncementCaps.maxBodyLength);
       expect(row['type'], 'info');

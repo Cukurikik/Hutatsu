@@ -32,16 +32,10 @@ bool shouldScrobble({
   required bool alreadyScrobbled,
 }) => !alreadyScrobbled && durationMs > 0 && positionMs >= durationMs * 0.92;
 
-/// The OP/ED interval whose [start, end) contains [positionMs], else null.
-SkipInterval? activeSkipInterval(List<SkipInterval> intervals, int positionMs) {
-  for (final i in intervals) {
-    if (positionMs >= i.start.inMilliseconds &&
-        positionMs < i.end.inMilliseconds) {
-      return i;
-    }
-  }
-  return null;
-}
+/// The known-type interval whose [start, end) contains [positionMs],
+/// else null. Unknown types never surface as a TV skip pill.
+SkipInterval? activeSkipInterval(List<SkipInterval> intervals, int positionMs) =>
+    manualSkipAt(intervals, Duration(milliseconds: positionMs));
 
 /// Same guards as the phone detail play path: auto-add on, not incognito,
 /// not already listed. Status is written first so the cloud upsert carries

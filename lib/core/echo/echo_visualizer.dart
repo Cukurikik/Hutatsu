@@ -48,7 +48,10 @@ double echoVisualizerBarHeight({
   required int bar,
   required double phase,
 }) {
-  final p = phase - phase.floorToDouble();
+  // Fail closed: a non-finite phase (broken animation value)
+  // freezes at phase 0 instead of NaN clamping to full height.
+  final safePhase = phase.isFinite ? phase : 0.0;
+  final p = safePhase - safePhase.floorToDouble();
   final a = math.sin(
     2 * math.pi * (p * 2 + bar * 0.37 + (seed % 97) / 97),
   );

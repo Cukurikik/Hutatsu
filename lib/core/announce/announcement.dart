@@ -23,6 +23,14 @@ class AnnouncementCaps {
   static const int maxFeedItems = 50;
 
   static const int maxIdLength = 128;
+
+  /// Ceiling for a stored/backup/cloud row id. An episode alert
+  /// id is minted as `ep:sourceId|url|number`, so a long
+  /// show URL legitimately exceeds the feed cap above; capping
+  /// restore at [maxIdLength] lost that alert on the other
+  /// device and in a backup (siklus181). Still bounded, so an
+  /// unbounded junk id is rejected, never truncated.
+  static const int maxStoredIdLength = 4096;
   static const int maxTitleLength = 200;
   static const int maxBodyLength = 4000;
   static const int maxActionLabelLength = 80;
@@ -50,7 +58,12 @@ class AnnouncementCaps {
   /// oldest rows are pruned (seen first) past this many.
   static const int maxStoredItems = 300;
 
-  static const int maxProfileIdLength = 64;
+  /// Ceiling for a profile stamp: the longest valid profile
+  /// id (isValidProfileId accepts up to 128 chars for a
+  /// LAN-transfer-adopted profile). Capping below that
+  /// truncated a real owner's stamp, hiding the row from
+  /// its owner and from purgeProfile (siklus182).
+  static const int maxProfileIdLength = 128;
 
   /// Profiles that may be recorded as having seen one row. A device
   /// has a handful of profiles; past this the oldest stamps are
@@ -109,15 +122,73 @@ Map<String, String>? _cleanHeaders(Object? raw) {
   return out.isEmpty ? null : out;
 }
 
-/// A profile stamp from storage/backup: kept verbatim (capped,
-/// control characters stripped) so a stamp that matches no live
-/// profile simply never matches — dropping it to null would make
-/// a personal row visible to everyone as a legacy row.
+/// A profile stamp from storage/backup: kept verbatim
+/// (control characters stripped) so a stamp that matches
+/// no live profile simply never matches — dropping it to
+/// null would make a personal row visible to everyone as
+/// a legacy row. An oversized stamp is never truncated
+/// plainly into a live profile's id (siklus182): it folds
+/// to a stable marker ending in '~', outside the valid
+/// profile-id charset, so it stays hidden from everyone
+/// and re-cleaning it yields the same stamp.
 String? _cleanProfileId(Object? raw) {
   if (raw is! String) return null;
   final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '').trim();
   if (cleaned.isEmpty) return null;
-  return _capText(cleaned, AnnouncementCaps.maxProfileIdLength);
+  if (cleaned.runes.length <= AnnouncementCaps.maxProfileIdLength) {
+    return cleaned;
+  }
+  return '${_capText(cleaned, AnnouncementCaps.maxProfileIdLength - 1)}~';
+}
+
+/// Episode identity/navigation fields (sourceId, showUrl) from
+/// storage/backup/cloud: identity is never truncated (a truncated
+/// show is the wrong show), so mistyped, blank, oversized or
+/// whitespace/control junk fails closed to null instead of being
+/// stored and read back as a real episode alert (siklus180).
+/// Sane values keep their exact trimmed form, internal-scheme
+/// showUrl included.
+String? _cleanIdentity(Object? raw, int max,
+    {bool allowSpace = false}) {
+  if (raw is! String) return null;
+  final v = raw.trim();
+  if (v.isEmpty || v.length > max) return null;
+  // A sourceId may carry an internal space (cs:A B, siklus120);
+  // a showUrl never may. Control characters fail both.
+  final banned = allowSpace
+      ? RegExp(r'[\x00-\x1f\x7f]')
+      : RegExp(r'[\s\x00-\x1f\x7f]');
+  if (v.contains(banned)) return null;
+  return v;
+}
+
+/// A stored stamp (receivedAt / deletion time) from the
+/// box, a backup or the cloud: only a finite num is a
+/// stamp. A mistyped value (String/bool from a
+/// hand-edited or legacy row, or an unchecked putBack)
+/// or a non-finite num fails closed to 0 instead of
+/// crashing the whole list on a cast or toInt()
+/// (siklus183). Sane values keep their exact int form.
+int _stampOrZero(Object? raw) =>
+    raw is num && raw.isFinite ? raw.toInt() : 0;
+
+/// A tombstone id from the box, a backup or sync: identity
+/// discipline like a stored row id (siklus189). A blank,
+/// control-char or oversized junk id from a hand-edited or
+/// legacy List row is no identity -- exporting it pushed a
+/// garbage ref_id to backup/sync, and applying it wrote a
+/// junk tombstone on the receiving device. Sane ids,
+/// including long episode ids, keep their exact trimmed
+/// form.
+EntityId? _tombstoneId(Object? raw) {
+  if (raw is! String) return null;
+  final id = raw.trim();
+  if (id.isEmpty ||
+      id.length > AnnouncementCaps.maxStoredIdLength ||
+      id.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+    return null;
+  }
+  return EntityId(id);
 }
 
 /// Profile ids recorded as having seen a row (AY21): cleaned,
@@ -140,6 +211,16 @@ String _cleanType(Object? raw, Set<String> allowed) {
 }
 
 String? _stringOrNull(Object? raw) => raw is String ? raw.trim() : null;
+
+/// The show's content mode name, exact whitelist only: the
+/// same discipline cleanRow and the notify_sync push side
+/// already apply, so a junk or oversized mode in a legacy
+/// or hand-edited row (or from a direct saveNew caller)
+/// fails closed to null instead of being read, re-stored
+/// and exported, then silently dropped on restore
+/// (siklus185). Sane names keep their exact form.
+String? _cleanMode(Object? raw) =>
+    ContentMode.values.any((m) => m.name == raw) ? raw as String : null;
 
 /// A developer announcement fetched from the app's public announcements.json.
 ///
@@ -322,9 +403,12 @@ class Announcement {
           ? null
           : _capText(date, AnnouncementCaps.maxDateLength),
       imageUrl: ImageUrl.fromNullable(_webUrlOrNull(_stringOrNull(m['imageUrl']))),
-      sourceId: SourceId.fromNullable(_stringOrNull(m['sourceId'])),
-      showUrl: ShowUrl.fromNullable(_stringOrNull(m['showUrl'])),
-      mode: _stringOrNull(m['mode']),
+      sourceId: SourceId.fromNullable(
+          _cleanIdentity(m['sourceId'], AnnouncementCaps.maxIdLength,
+              allowSpace: true)),
+      showUrl: ShowUrl.fromNullable(
+          _cleanIdentity(m['showUrl'], AnnouncementCaps.maxUrlLength)),
+      mode: _cleanMode(m['mode']),
       imageHeaders: _cleanHeaders(m['imageHeaders']),
       profileId: _cleanProfileId(m['profileId']),
       localOnly: m['localOnly'] == true,
@@ -346,6 +430,36 @@ List<EntityId> announcementsSeenAfterSheet(
     if (shownId != null && a.id == shownId) a.id,
 ];
 
+/// Minimal box surface [AnnouncementStore] uses. A null box is the
+/// inert form: reads are empty and writes are no-ops, so a closed
+/// or foreign-typed 'announcements' box never crashes the inbox.
+class _AnnouncementBox {
+  const _AnnouncementBox(this._box);
+  const _AnnouncementBox.inert() : _box = null;
+
+  final Box<dynamic>? _box;
+
+  bool containsKey(dynamic key) => _box?.containsKey(key) ?? false;
+
+  dynamic get(dynamic key) => _box?.get(key);
+
+  Iterable<dynamic> get keys => _box?.keys ?? const <dynamic>[];
+
+  Iterable<dynamic> get values => _box?.values ?? const <dynamic>[];
+
+  Future<void> put(dynamic key, dynamic value) async {
+    await _box?.put(key, value);
+  }
+
+  Future<void> delete(dynamic key) async {
+    await _box?.delete(key);
+  }
+
+  Future<void> clear() async {
+    await _box?.clear();
+  }
+}
+
 /// Local, device-only store of received announcements (Hive). Keeps the history
 /// shown in the Notifications screen and a per-id "seen" flag so the launch
 /// sheet pops only once per announcement.
@@ -360,7 +474,19 @@ class AnnouncementStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely<dynamic>(boxName);
   }
 
-  Box<dynamic> get _box => Hive.box(boxName);
+  _AnnouncementBox get _box {
+    if (!Hive.isBoxOpen(boxName)) return const _AnnouncementBox.inert();
+    try {
+      return _AnnouncementBox(Hive.box<dynamic>(boxName));
+    } on HiveError {
+      // Already open as a foreign type (another path, backup, test):
+      // it can never hold announcement Maps + tombstone Lists and
+      // init() will not reopen an open box. Inert zero-write, and
+      // the foreign box is left exactly as found.
+      return const _AnnouncementBox.inert();
+    }
+  }
+
 
   /// Deleted ids are kept as `[id, timestamp]` under `deleted:<id>`. A List, not
   /// a Map, so the list, the unseen count and every `whereType<Map>` here ignore
@@ -387,30 +513,55 @@ class AnnouncementStore {
   /// deleted, so re-fetching the same feed never resurrects a dismissed one.
   /// [receivedAt] is a monotonic stamp used only for ordering the history list.
   Future<void> saveNew(Announcement a, int receivedAt) async {
-    if (has(a.id)) return;
+    // The identity/title gate restoreRow and fromJson already
+    // apply (siklus187): a blank or oversized id or a blank
+    // title from a direct caller fails closed instead of
+    // being stored and exported, then silently dropped on
+    // restore. Id/title are trimmed like cleanRow trims them
+    // on restore/Undo, so the stored row is the row that
+    // comes back. Sane values keep their exact form.
+    final id = a.id.trim();
+    final title = a.title.trim();
+    if (id.isEmpty ||
+        id.length > AnnouncementCaps.maxStoredIdLength ||
+        title.isEmpty) {
+      return;
+    }
+    if (has(EntityId(id))) return;
     // Direct callers (push, episode alerts) get the same display caps as
-    // the feed; identity fields are untouched.
+    // the feed, and the same identity discipline fromMap/cleanRow and
+    // the notify_sync push side already apply: a junk sourceId/showUrl
+    // (oversized, blank, whitespace/control) fails closed to null
+    // instead of being stored and exported, then silently dropped on
+    // restore (siklus186). Sane identities keep their exact form.
+    final label = a.actionLabel?.trim();
+    final date = a.date?.trim();
     final capped = Announcement(
-      id: a.id,
-      title: _capText(a.title, AnnouncementCaps.maxTitleLength),
+      id: EntityId(id),
+      title: _capText(title, AnnouncementCaps.maxTitleLength),
       body: _capText(a.body, AnnouncementCaps.maxBodyLength),
       type: _cleanType(a.type, AnnouncementCaps.storedTypes),
-      actionLabel: a.actionLabel == null
+      // Blank label/date is null, as fromMap reads it back,
+      // never a stored '' (siklus187).
+      actionLabel: label == null || label.isEmpty
           ? null
-          : _capText(a.actionLabel!, AnnouncementCaps.maxActionLabelLength),
+          : _capText(label, AnnouncementCaps.maxActionLabelLength),
       actionUrl: WebUrl.fromNullable(_webUrlOrNull(a.actionUrl)),
-      date: a.date == null
+      date: date == null || date.isEmpty
           ? null
-          : _capText(a.date!, AnnouncementCaps.maxDateLength),
+          : _capText(date, AnnouncementCaps.maxDateLength),
       imageUrl: ImageUrl.fromNullable(_webUrlOrNull(a.imageUrl)),
-      sourceId: a.sourceId,
-      showUrl: a.showUrl,
-      mode: a.mode,
+      sourceId: SourceId.fromNullable(_cleanIdentity(
+          a.sourceId, AnnouncementCaps.maxIdLength,
+          allowSpace: true)),
+      showUrl: ShowUrl.fromNullable(
+          _cleanIdentity(a.showUrl, AnnouncementCaps.maxUrlLength)),
+      mode: _cleanMode(a.mode),
       imageHeaders: _cleanHeaders(a.imageHeaders),
       profileId: _cleanProfileId(a.profileId),
       localOnly: a.localOnly,
     );
-    await _box.put(_key(a.id), {
+    await _box.put(_key(EntityId(id)), {
       ...capped.toMap(),
       'seen': false,
       'receivedAt': receivedAt,
@@ -428,9 +579,10 @@ class AnnouncementStore {
     if (excess <= 0) return;
     final sorted = stableSorted(
       rows,
-      ((Map<Object?, Object?> a, Map<Object?, Object?> b) => ((a['receivedAt'] as num?) ?? 0).compareTo(
-        (b['receivedAt'] as num?) ?? 0,
-      )).thenBy((r) => '${r['id'] ?? ''}'),
+      ((Map<Object?, Object?> a, Map<Object?, Object?> b) =>
+              _stampOrZero(a['receivedAt'])
+                  .compareTo(_stampOrZero(b['receivedAt'])))
+          .thenBy((r) => '${r['id'] ?? ''}'),
     );
     final victims = [
       ...sorted.where((r) => r['seen'] == true),
@@ -480,12 +632,20 @@ class AnnouncementStore {
   }
 
   /// Undo: puts [raw] (what [remove] / [clearAll] returned) back and forgets the
-  /// deletion.
+  /// deletion. The row goes through [cleanRow] like a restored
+  /// backup row (siklus184): this was the one write path that
+  /// stored [raw] unchecked, so a junk row from a hand-edited or
+  /// legacy box came back verbatim on Undo -- a mode outside
+  /// ContentMode, credential image headers, non-web URLs,
+  /// unknown keys, uncapped text, a mistyped stamp -- and
+  /// [rows] then exported it to backup/sync. A blank or
+  /// oversized id is rejected and the deletion stays.
   Future<void> putBack(Map<Object?, Object?> raw) async {
-    final id = (raw['id'] ?? '').toString();
+    final clean = cleanRow(raw);
+    final id = clean['id'] as String;
     if (id.isEmpty) return;
     await _box.delete(_tombstone(EntityId(id)));
-    await _box.put(_key(EntityId(id)), Map<String, dynamic>.from(raw));
+    await _box.put(_key(EntityId(id)), clean);
   }
 
   /// Marks [id] seen. With a [profileId] only that profile's seen
@@ -539,9 +699,10 @@ class AnnouncementStore {
   List<Announcement> all() {
     final rows = stableSorted(
       _box.values.whereType<Map<Object?, Object?>>().toList(),
-      ((Map<Object?, Object?> a, Map<Object?, Object?> b) => ((b['receivedAt'] as num?) ?? 0).compareTo(
-        (a['receivedAt'] as num?) ?? 0,
-      )).thenBy((r) => '${r['id'] ?? ''}'),
+      ((Map<Object?, Object?> a, Map<Object?, Object?> b) =>
+              _stampOrZero(b['receivedAt'])
+                  .compareTo(_stampOrZero(a['receivedAt'])))
+          .thenBy((r) => '${r['id'] ?? ''}'),
     );
     return rows.map(Announcement.fromMap).toList();
   }
@@ -612,12 +773,18 @@ class AnnouncementStore {
       Map<String, dynamic>.from(raw),
   ];
 
-  /// The ids the user deleted.
-  List<EntityId> deletedIds() => [
-    for (final raw in _box.values)
-      if (raw is List && raw.isNotEmpty && raw.first is String)
-        EntityId(raw.first as String),
-  ];
+  /// The ids the user deleted. Junk tombstone rows are
+  /// never exported and a duplicate is exported once
+  /// (siklus189).
+  List<EntityId> deletedIds() {
+    final seen = <EntityId>{};
+    return [
+      for (final raw in _box.values)
+        if (raw is List && raw.isNotEmpty)
+          if (_tombstoneId(raw.first) case final id?)
+            if (seen.add(id)) id,
+    ];
+  }
 
   /// A row from a backup or the cloud, reduced to the fields we know and the
   /// right types, so a hand-edited or newer file can't put junk into the list.
@@ -634,7 +801,7 @@ class AnnouncementStore {
     return {
       // Oversized identity is rejected by restoreRow via the empty id,
       // never silently truncated into a different announcement.
-      'id': rawId.length > AnnouncementCaps.maxIdLength ? '' : rawId,
+      'id': rawId.length > AnnouncementCaps.maxStoredIdLength ? '' : rawId,
       'title': _capText(
         (raw['title'] ?? '').toString().trim(),
         AnnouncementCaps.maxTitleLength,
@@ -652,10 +819,17 @@ class AnnouncementStore {
           ? null
           : _capText(date, AnnouncementCaps.maxDateLength),
       'imageUrl': _webUrlOrNull(str('imageUrl')),
-      if (str('sourceId') != null) 'sourceId': str('sourceId'),
-      if (str('showUrl') != null) 'showUrl': str('showUrl'),
-      if (ContentMode.values.any((m) => m.name == raw['mode']))
-        'mode': raw['mode'],
+      if (_cleanIdentity(raw['sourceId'], AnnouncementCaps.maxIdLength,
+              allowSpace: true)
+          != null)
+        'sourceId':
+            _cleanIdentity(raw['sourceId'], AnnouncementCaps.maxIdLength,
+              allowSpace: true),
+      if (_cleanIdentity(raw['showUrl'], AnnouncementCaps.maxUrlLength)
+          != null)
+        'showUrl':
+            _cleanIdentity(raw['showUrl'], AnnouncementCaps.maxUrlLength),
+      if (_cleanMode(raw['mode']) != null) 'mode': _cleanMode(raw['mode']),
       'imageHeaders': ?headers,
       if (_cleanProfileId(raw['profileId']) != null)
         'profileId': _cleanProfileId(raw['profileId']),
@@ -663,9 +837,7 @@ class AnnouncementStore {
       'seen': raw['seen'] == true,
       if (_cleanSeenBy(raw['seenBy']).isNotEmpty)
         'seenBy': _cleanSeenBy(raw['seenBy']).toList(),
-      'receivedAt': raw['receivedAt'] is num
-          ? (raw['receivedAt'] as num).toInt()
-          : 0,
+      'receivedAt': _stampOrZero(raw['receivedAt']),
     };
   }
 
@@ -685,24 +857,36 @@ class AnnouncementStore {
   /// Applies a deletion made elsewhere: removes the notification if it is here,
   /// and remembers the id so it can't come back.
   Future<void> applyDeleted(EntityId id) async {
-    if (id.isEmpty || isDeleted(id)) return;
-    await _box.delete(_key(id));
-    await _bury(id);
+    final clean = _tombstoneId(id);
+    if (clean == null || isDeleted(clean)) return;
+    await _box.delete(_key(clean));
+    await _bury(clean);
   }
 
   /// Every deletion with the time it was made, for syncing.
-  List<({EntityId id, int at})> deletions() => [
-    for (final raw in _box.values)
-      if (raw is List && raw.length >= 2 && raw.first is String)
-        (id: EntityId(raw.first as String), at: (raw[1] as num?)?.toInt() ?? 0),
-  ];
+  List<({EntityId id, int at})> deletions() {
+    final seen = <EntityId>{};
+    return [
+      for (final raw in _box.values)
+        if (raw is List && raw.length >= 2)
+          if (_tombstoneId(raw.first) case final id?)
+            if (seen.add(id))
+              (
+                id: id,
+                // A negative stamp is junk, not a time
+                // before the epoch (siklus189).
+                at: _stampOrZero(raw[1]) < 0 ? 0 : _stampOrZero(raw[1]),
+              ),
+    ];
+  }
 
   /// Applies a deletion made elsewhere at [at] (keeps that time, so the two
   /// sides agree on when it happened).
   Future<void> applyDeletedAt(EntityId id, int at) async {
-    if (id.isEmpty) return;
-    await _box.delete(_key(id));
-    await _box.put(_tombstone(id), [id, at]);
+    final clean = _tombstoneId(id);
+    if (clean == null) return;
+    await _box.delete(_key(clean));
+    await _box.put(_tombstone(clean), [clean, at < 0 ? 0 : at]);
   }
 
   /// UX4: drops every row stamped for [profileId] (profile

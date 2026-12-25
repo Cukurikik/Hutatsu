@@ -30,21 +30,45 @@ class SessionWipeReport {
 /// wiper runs even if an earlier one throws — a half-wiped logout must
 /// still wipe everything it can — and [run] itself never throws, so
 /// logout always completes locally.
+///
+/// Each wiper is also bounded by [wiperTimeout] (siklus200): a
+/// disconnect hung on the network must not block logout forever or
+/// starve the wipers behind it, because the local identity boundary
+/// must not depend on the network. A wiper that exceeds the bound is
+/// reported failed by name and the rest still run; the hung wipe is
+/// not cancelled and may still land in the background, which only
+/// removes more credentials.
 class SessionWipe {
-  SessionWipe(List<SessionWiper> wipers)
-    : _wipers = List.unmodifiable(wipers);
+  SessionWipe(
+    List<SessionWiper> wipers, {
+    this.wiperTimeout = const Duration(seconds: 5),
+  }) : _wipers = List.unmodifiable(wipers);
 
   final List<SessionWiper> _wipers;
+
+  /// Longest one wiper may hold up [run] before it is reported
+  /// failed and the next wiper starts.
+  final Duration wiperTimeout;
 
   List<String> get names => [for (final w in _wipers) w.name];
 
   Future<SessionWipeReport> run() async {
     final failed = <String>[];
     for (final wiper in _wipers) {
-      try {
-        await wiper.wipe();
-      } catch (_) {
-        // Keep going: one broken store must not leave the rest behind.
+      // Guard first so a throw — synchronous, immediate, or after
+      // the timeout — is always handled here and never surfaces as
+      // an unhandled asynchronous error once run() has moved on.
+      final guarded = Future<void>.sync(wiper.wipe).then(
+        (_) => true,
+        onError: (Object _) => false,
+      );
+      final landed = await guarded.timeout(
+        wiperTimeout,
+        onTimeout: () => false,
+      );
+      if (!landed) {
+        // Keep going: one broken or hung store must not leave the
+        // rest behind.
         failed.add(wiper.name);
       }
     }

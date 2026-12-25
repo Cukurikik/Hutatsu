@@ -81,12 +81,8 @@ class ScreenRemotePlayer implements TvRemotePlayer {
   }
 
   /// The detected skip interval under [pos], or null when there is none.
-  SkipInterval? skipAt(Duration pos) {
-    for (final iv in s.psC.currentSkips) {
-      if (pos >= iv.start && pos < iv.end) return iv;
-    }
-    return null;
-  }
+  /// Unknown types fail closed, so the remote never offers a bare "Skip".
+  SkipInterval? skipAt(Duration pos) => manualSkipAt(s.psC.currentSkips, pos);
 
   /// Opaque fingerprint of the episode, stream and track lists, so a source
   /// or track pick made from a stale phone list is refused.

@@ -20,15 +20,16 @@ import '../privacy/adult_genre.dart';
 
 /// DCG@k with graded relevance gain `2^rel - 1` and `log2(i+1)`
 /// discount (i 1-based). [rankedRelevance] is the relevance grade
-/// of each ranked item in shown order; negative grades count as
-/// 0. k <= 0 or an empty list is 0.
+/// of each ranked item in shown order; negative or non-finite
+/// grades count as 0, so one corrupt grade cannot poison the
+/// metric into NaN/Infinity. k <= 0 or an empty list is 0.
 double dcgAtK(List<num> rankedRelevance, int k) {
   if (k <= 0) return 0;
   var sum = 0.0;
   final n = math.min(k, rankedRelevance.length);
   for (var i = 0; i < n; i++) {
     final rel = rankedRelevance[i].toDouble();
-    if (rel <= 0) continue;
+    if (!rel.isFinite || rel <= 0) continue;
     sum += (math.pow(2, rel) - 1) / (math.log(i + 2) / math.ln2);
   }
   return sum;
@@ -40,7 +41,12 @@ double dcgAtK(List<num> rankedRelevance, int k) {
 /// never a fabricated perfect score.
 double ndcgAtK(List<num> rankedRelevance, int k) {
   if (k <= 0 || rankedRelevance.isEmpty) return 0;
-  final ideal = [...rankedRelevance]..sort((a, b) => b.compareTo(a));
+  // Sanitise before sorting: NaN sorts above every finite grade, so
+  // an unsanitised ideal would rank a corrupt grade first and
+  // inflate the score. Non-finite grades are 0, as in [dcgAtK].
+  final ideal = [
+    for (final grade in rankedRelevance) grade.isFinite ? grade : 0,
+  ]..sort((a, b) => b.compareTo(a));
   final idcg = dcgAtK(ideal, k);
   if (idcg <= 0) return 0;
   return dcgAtK(rankedRelevance, k) / idcg;
@@ -48,17 +54,21 @@ double ndcgAtK(List<num> rankedRelevance, int k) {
 
 /// Precision@k: fraction of the first k ranked items whose grade
 /// is at least [relevantAtLeast]. Denominator is k itself (a
-/// short list is not rewarded for showing less).
+/// short list is not rewarded for showing less). A non-finite
+/// threshold or grade is corrupt, never a hit: -Infinity would
+/// otherwise fabricate a perfect 1.0 from zero grades, the same
+/// poisoning [dcgAtK] guards against.
 double precisionAtK(
   List<num> rankedRelevance,
   int k, {
   num relevantAtLeast = 1,
 }) {
-  if (k <= 0) return 0;
+  if (k <= 0 || !relevantAtLeast.isFinite) return 0;
   var hits = 0;
   final n = math.min(k, rankedRelevance.length);
   for (var i = 0; i < n; i++) {
-    if (rankedRelevance[i] >= relevantAtLeast) hits++;
+    final grade = rankedRelevance[i];
+    if (grade.isFinite && grade >= relevantAtLeast) hits++;
   }
   return hits / k;
 }

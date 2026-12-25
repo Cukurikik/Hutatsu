@@ -61,16 +61,25 @@ class SubtitleStyleSheetState extends State<SubtitleStyleSheet> {
 
   /// Fonts the user added themselves, family → filename. Read fresh each build
   /// so adding or removing one updates the list without extra bookkeeping.
-  Map<String, String> get customFonts => psPrefs.customSubtitleFonts;
+  ///
+  /// Built-in families are filtered out: addCustomFont never stores one
+  /// (it renumbers to `Name (2)`), so an entry keyed by one can only
+  /// arrive from a backup/sync, and listing it would show a duplicate
+  /// row under the built-in row above (both active, with a remove
+  /// action for a built-in). The stored map is left alone.
+  Map<String, String> get customFonts => {
+        for (final e in psPrefs.customSubtitleFonts.entries)
+          if (!kBundledSubtitleFonts.contains(e.key)) e.key: e.value,
+      };
 
-  /// Pick a .ttf/.otf and add it. The family is read out of the file, so the
+  /// Pick a .ttf/.otf/.ttc and add it. The family is read out of the file, so the
   /// name shown here is the one libass will match on.
   Future<void> addCustomFont() async {
     if (!styleWriteAllowed) return;
     try {
       final picked = await FilePicker.pickFile(
         type: FileType.custom,
-        allowedExtensions: const ['ttf', 'otf'],
+        allowedExtensions: const ['ttf', 'otf', 'ttc'],
       );
       final path = picked?.path;
       if (path == null) return;

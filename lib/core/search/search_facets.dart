@@ -50,12 +50,14 @@ class SearchFacets extends Equatable {
   /// Release years, e.g. `{2023, 2024}`.
   final Set<int> years;
 
-  /// Release seasons, lowercase provider spelling:
-  /// `winter` / `spring` / `summer` / `fall`.
+  /// Release seasons, stored lowercase (`winter` / `spring` /
+  /// `summer` / `fall`); matched case-insensitively like genres,
+  /// because provider spelling is not guaranteed lowercase.
   final Set<String> seasons;
 
-  /// Formats, lowercase provider spelling: `tv`, `movie`, `ova`, `ona`,
-  /// `special`, `music`, `manga`, `novel`, `one_shot`, …
+  /// Formats, stored lowercase: `tv`, `movie`, `ova`, `ona`,
+  /// `special`, `music`, `manga`, `novel`, `one_shot`, …;
+  /// matched case-insensitively like genres.
   final Set<String> formats;
 
   /// Publication statuses.
@@ -104,12 +106,10 @@ class SearchFacets extends Equatable {
     if (years.isNotEmpty && (item.year == null || !years.contains(item.year))) {
       return false;
     }
-    if (seasons.isNotEmpty &&
-        (item.season == null || !seasons.contains(item.season))) {
+    if (seasons.isNotEmpty && !_facetHit(seasons, item.season)) {
       return false;
     }
-    if (formats.isNotEmpty &&
-        (item.format == null || !formats.contains(item.format))) {
+    if (formats.isNotEmpty && !_facetHit(formats, item.format)) {
       return false;
     }
     if (statuses.isNotEmpty &&
@@ -166,10 +166,15 @@ class SearchFacets extends Equatable {
       set.contains(value) ? ({...set}..remove(value)) : {...set, value};
 
   SearchFacets toggleYear(int year) => copyWith(years: _toggled(years, year));
-  SearchFacets toggleSeason(String season) =>
-      copyWith(seasons: _toggled(seasons, season));
-  SearchFacets toggleFormat(String format) =>
-      copyWith(formats: _toggled(formats, format));
+  SearchFacets toggleSeason(String season) {
+    final key = _facetKey(season);
+    return key == null ? this : copyWith(seasons: _toggled(seasons, key));
+  }
+
+  SearchFacets toggleFormat(String format) {
+    final key = _facetKey(format);
+    return key == null ? this : copyWith(formats: _toggled(formats, key));
+  }
   SearchFacets toggleStatus(MediaStatus status) =>
       copyWith(statuses: _toggled(statuses, status));
   /// AY13: a genre is never both picked and excluded — picking one
@@ -351,6 +356,20 @@ class AvailableFacets extends Equatable {
   ];
 }
 
+/// Canonical facet key: trimmed lowercase, null when blank.
+/// Season/format spelling varies by provider (`TV`, `Spring`),
+/// so both sides of every comparison go through here — the
+/// same normalisation genres have always had.
+String? _facetKey(String? raw) {
+  final key = raw?.trim().toLowerCase();
+  return (key == null || key.isEmpty) ? null : key;
+}
+
+bool _facetHit(Set<String> selected, String? value) {
+  final key = _facetKey(value);
+  return key != null && selected.any((s) => _facetKey(s) == key);
+}
+
 const List<String> _seasonOrder = ['winter', 'spring', 'summer', 'fall'];
 
 /// Derives [AvailableFacets] from result [groups] (source id, source
@@ -384,19 +403,26 @@ AvailableFacets deriveAvailableFacets(
       }
       bump(sources, (group.sourceId, group.sourceName));
       if (item.year != null) bump(years, item.year!);
-      if (item.season != null && _seasonOrder.contains(item.season)) {
-        bump(seasons, item.season!);
+      final seasonKey = _facetKey(item.season);
+      if (seasonKey != null && _seasonOrder.contains(seasonKey)) {
+        bump(seasons, seasonKey);
       }
-      if (item.format != null && item.format!.isNotEmpty) {
-        bump(formats, item.format!);
+      final formatKey = _facetKey(item.format);
+      if (formatKey != null) {
+        bump(formats, formatKey);
       }
       if (item.status != null) bump(statuses, item.status!);
       if (item.score != null) hasScore = true;
+      // One row counts once per genre however many spellings of
+      // it the provider listed: the count is results carrying
+      // the value, not mentions of it.
+      final countedGenres = <String>{};
       for (final genre in item.genres) {
         final trimmed = genre.trim();
         if (trimmed.isEmpty) continue;
         if (!adultAllowed && isAdultGenreName(trimmed)) continue;
         final key = trimmed.toLowerCase();
+        if (!countedGenres.add(key)) continue;
         final seen = genres[key];
         genres[key] = (seen?.$1 ?? trimmed, (seen?.$2 ?? 0) + 1);
       }

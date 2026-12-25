@@ -24,8 +24,14 @@ List<int> echoSmartQueueOrder(
   Set<String> favoriteIdentities = const {},
   Map<String, int> playCounts = const {},
 }) {
-  String artistKey(EchoTrack track) =>
-      track.artists.isEmpty ? '' : track.artists.first.trim().toLowerCase();
+  // Every credited artist counts for diversity, not only
+  // the first: a co-artist repeat is still a same-artist
+  // run. Normalized and deduplicated, so a track listing
+  // the same artist twice is not penalised twice.
+  Set<String> artistKeys(EchoTrack track) => {
+    for (final artist in track.artists)
+      if (artist.trim().isNotEmpty) artist.trim().toLowerCase(),
+  };
   String albumKey(EchoTrack track) =>
       (track.album ?? '').trim().toLowerCase();
 
@@ -46,12 +52,15 @@ List<int> echoSmartQueueOrder(
       value -= 60;
     }
     if (chosenIdentities.contains(identity)) value -= 25;
-    final artist = artistKey(track);
-    if (artist.isNotEmpty) {
-      if (previous != null && artist == artistKey(previous)) {
+    final artists = artistKeys(track);
+    if (artists.isNotEmpty) {
+      if (previous != null &&
+          artists.intersection(artistKeys(previous)).isNotEmpty) {
         value -= 35;
       }
-      value -= (chosenArtists[artist] ?? 0) * 8;
+      for (final artist in artists) {
+        value -= (chosenArtists[artist] ?? 0) * 8;
+      }
     }
     final album = albumKey(track);
     if (album.isNotEmpty &&
@@ -78,8 +87,7 @@ List<int> echoSmartQueueOrder(
     chosen.add(best);
     final track = upcoming[best];
     chosenIdentities.add(echoTrackIdentity(track));
-    final artist = artistKey(track);
-    if (artist.isNotEmpty) {
+    for (final artist in artistKeys(track)) {
       chosenArtists[artist] = (chosenArtists[artist] ?? 0) + 1;
     }
     previous = track;

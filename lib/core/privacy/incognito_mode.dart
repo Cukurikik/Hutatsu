@@ -78,12 +78,65 @@ abstract final class IncognitoMode {
   /// Never throws: a privacy box that cannot be read must not block
   /// boot. Every failure path leaves incognito ON (fail-closed) and
   /// keeps trying to make that durable.
+
+  // The shared privacy_prefs box may already be open typed
+  // compatibly with the bool stored here (Box<bool>, Box<Object?>
+  // or Box<Object>); plain Hive.box<dynamic> then throws
+  // HiveError, init ignored a stored explicit off, and an
+  // explicit choice never became durable, so a later launch
+  // reading the box dynamically saw the old stored value
+  // (siklus195, residual194). Whitelist those types for
+  // read+write; an incompatible foreign box stays untouched
+  // and fail-closed.
+  static ({Object? Function() get, Future<void> Function(bool) put})?
+  _openBoxOrNull() {
+    try {
+      final box = Hive.box(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through to the bool-compatible typed boxes
+    }
+    try {
+      final box = Hive.box<Object?>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<Object>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<bool>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
-      final stored = box.get(_key);
+      final Object? stored;
+      if (Hive.isBoxOpen(boxName)) {
+        final box = _openBoxOrNull();
+        if (box == null) {
+          // Incompatible foreign box: the stored choice is
+          // unreadable, so fail closed without writing into it
+          // or burning persist retries. Marking the persist as
+          // failed lets an explicit set() retry if the box is
+          // ever reopened compatibly.
+          notifier.value = true;
+          _persistFailed = true;
+          _persistAttempts = 0;
+          return;
+        }
+        stored = box.get();
+      } else {
+        final box = await openBoxSafely(boxName);
+        stored = box.get(_key);
+      }
       if (stored == null && quarantinedBoxes.contains(boxName)) {
         // The box file was unreadable this launch and reopened empty,
         // so a stored `true` may have been lost with it. Fail closed
@@ -142,10 +195,17 @@ abstract final class IncognitoMode {
       final override = persistOverrideForTest;
       if (override != null) {
         await override(value);
+      } else if (Hive.isBoxOpen(boxName)) {
+        final box = _openBoxOrNull();
+        if (box == null) {
+          // Incompatible foreign box: fail the persist (the
+          // bounded retry below may land if it is reopened
+          // compatibly) instead of writing into it.
+          throw StateError('privacy_prefs box has an incompatible type');
+        }
+        await box.put(value);
       } else {
-        final box = Hive.isBoxOpen(boxName)
-            ? Hive.box(boxName)
-            : await openBoxSafely(boxName);
+        final box = await openBoxSafely(boxName);
         await box.put(_key, value);
       }
       if (notifier.value == value) {

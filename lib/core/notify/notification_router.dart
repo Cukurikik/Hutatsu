@@ -6,6 +6,7 @@ import '../mode/content_mode.dart';
 import '../models/provider_info.dart';
 import 'global_messenger.dart';
 import 'subscription_store.dart';
+import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/routing/app_navigator.dart';
 import 'package:hutatsu/core/routing/app_routes.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -22,15 +23,7 @@ Future<void> openShowFromNotification(String? payload) async {
   final url = payload.substring(i + 1);
   if (sourceId.isEmpty || url.isEmpty) return;
 
-  Subscription? sub;
-  if (sl.isRegistered<SubscriptionStore>()) {
-    for (final s in sl<SubscriptionStore>().all()) {
-      if (s.sourceId == sourceId && s.url == url) {
-        sub = s;
-        break;
-      }
-    }
-  }
+  final sub = _lookupSubscription(sourceId, url);
 
   final nav = rootNavigatorKey.currentState;
   if (nav == null) return;
@@ -49,6 +42,29 @@ Future<void> openShowFromNotification(String? payload) async {
         cover: sub?.cover,
         coverHeaders: sub?.coverHeaders,
       )));
+}
+
+/// The stored subscription for a tapped alert, best-effort:
+/// the store read can throw before its Hive box is open or
+/// on a corrupt row, and an unguarded throw escaped to the
+/// live tap callback so Detail never opened at all. A
+/// broken lookup degrades to the payload-only fallback
+/// (empty title; Detail re-fetches by sourceId+url),
+/// exactly like an unregistered store. A valid list is
+/// matched exactly as before.
+Subscription? _lookupSubscription(String sourceId, String url) {
+  try {
+    if (!sl.isRegistered<SubscriptionStore>()) return null;
+    for (final s in sl<SubscriptionStore>().all()) {
+      if (s.sourceId == sourceId && s.url == url) return s;
+    }
+  } catch (e) {
+    ErrorReporting.info(
+      'subscription lookup failed · $sourceId · $e',
+      context: 'notify',
+    );
+  }
+  return null;
 }
 
 /// Open the in-app destination a tapped push broadcast asked

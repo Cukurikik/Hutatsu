@@ -61,19 +61,27 @@ class ChapterMarker {
 
 /// Build timeline chapters from fetched skip intervals.
 ///
-/// Invalid rows are dropped rather than drawn: non-positive duration, empty
+/// Invalid rows are dropped rather than drawn: unknown skip types (after
+/// case/padding normalisation), non-positive duration, empty
 /// or inverted intervals, and chapters starting at/past the end of the media
 /// (a stale AniSkip row for a longer cut). Ends clamp to [duration]. Rows
-/// sort by start; a duplicate start+type keeps the longest span, and a
-/// chapter fully contained in an earlier same-type chapter is dropped so the
-/// chip row never shows the same opening twice.
+/// sort by start; a duplicate start+label keeps the longest span, and a
+/// chapter overlapping or touching an earlier same-label chapter merges
+/// into its union span so the chip row never shows the same opening twice.
 List<ChapterMarker> buildChapterMarkers(
   List<SkipInterval> intervals,
   Duration duration,
 ) {
   if (duration <= Duration.zero) return const [];
+  const knownTypes = {'op', 'mixed-op', 'ed', 'mixed-ed', 'recap'};
   final byKey = <String, ChapterMarker>{};
   for (final iv in intervals) {
+    // The AniSkip skipType is a raw remote string: normalise case and
+    // padding, then drop anything that is not a known chapter side
+    // instead of letting it fall through to an Opening chip (and merge
+    // into, extending, the real opening).
+    final type = iv.type.trim().toLowerCase();
+    if (!knownTypes.contains(type)) continue;
     if (iv.end <= iv.start) continue;
     if (iv.start >= duration) continue;
     final start = iv.start < Duration.zero ? Duration.zero : iv.start;
@@ -82,10 +90,12 @@ List<ChapterMarker> buildChapterMarkers(
     final marker = ChapterMarker(
       start: start,
       end: end,
-      type: iv.type,
+      type: type,
       duration: duration,
     );
-    final key = '${iv.type}@${start.inMilliseconds}';
+    // Dedupe by label, not raw type: 'op' and 'mixed-op' are the same
+    // opening chip, 'ed' and 'mixed-ed' the same ending chip.
+    final key = '${marker.label}@${start.inMilliseconds}';
     final prev = byKey[key];
     if (prev == null || marker.end > prev.end) byKey[key] = marker;
   }
@@ -96,21 +106,44 @@ List<ChapterMarker> buildChapterMarkers(
     });
   final out = <ChapterMarker>[];
   for (final m in sorted) {
-    final contained = out.any(
+    // Merge a same-label chapter that overlaps or touches a kept one
+    // (e.g. AniSkip 'op' 90-180 plus IntroDB 'mixed-op' 170-200) into the
+    // union span, so the chip row never shows the same opening twice.
+    // Distinct labels and separated same-label chapters stay untouched.
+    final i = out.indexWhere(
       (kept) =>
-          kept.type == m.type && kept.start <= m.start && m.end <= kept.end,
+          kept.label == m.label && m.start <= kept.end && kept.start <= m.end,
     );
-    if (!contained) out.add(m);
+    if (i < 0) {
+      out.add(m);
+    } else if (m.end > out[i].end) {
+      final kept = out[i];
+      out[i] = ChapterMarker(
+        start: kept.start,
+        end: m.end,
+        type: kept.type,
+        duration: kept.duration,
+      );
+    }
   }
   return out;
 }
 
 /// The chapter [pos] is inside, or null between chapters.
+///
+/// Distinct-label chapters can overlap (a recap contained in the opening,
+/// or a recap running into it). The active chip is the containing chapter
+/// that started latest, so a contained chapter can actually become active
+/// and a transition overlap highlights the chapter just entered instead of
+/// the one about to end. A tie on start keeps list order, which for
+/// [buildChapterMarkers] output is the longest span first.
 ChapterMarker? chapterMarkerAt(List<ChapterMarker> markers, Duration pos) {
+  ChapterMarker? active;
   for (final m in markers) {
-    if (m.contains(pos)) return m;
+    if (!m.contains(pos)) continue;
+    if (active == null || m.start > active.start) active = m;
   }
-  return null;
+  return active;
 }
 
 String _fmt(Duration d) {

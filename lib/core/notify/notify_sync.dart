@@ -124,6 +124,19 @@ class NotifySync {
 
   bool _running = false;
 
+  // A foreign-typed open box must fail closed per box instead of
+  // crashing HiveError on every sign-in/watch (siklus193): reads
+  // see no box, writes are inert, the foreign box stays untouched
+  // and a closed box is never reopened here.
+  static Box<dynamic>? _boxOrNull(String name) {
+    if (!Hive.isBoxOpen(name)) return null;
+    try {
+      return Hive.box(name);
+    } on HiveError {
+      return null;
+    }
+  }
+
   // ── account changes ─────────────────────────────────────────────────────
 
   /// Called whenever a user is signed in. If it is a DIFFERENT account from the
@@ -132,9 +145,18 @@ class NotifySync {
   /// A phone that was never signed in (a guest) keeps its lists, and they are
   /// uploaded by the reconcile that follows.
   Future<void> adoptUser(String uid) async {
-    final meta = Hive.isBoxOpen(_metaBox) ? Hive.box(_metaBox) : null;
-    final last = meta?.get(_userKey) as String?;
-    if (last != null && last != uid) {
+    final meta = _boxOrNull(_metaBox);
+    // A mistyped owner stamp (corrupt backup/meta) cannot
+    // prove the local lists are this account's: it wipes
+    // like a different account instead of throwing on every
+    // sign-in (siklus169). Absent still means a guest. A
+    // foreign-typed meta box is equally unreadable, so it
+    // wipes too instead of crashing (siklus193).
+    final Object? rawLast = meta != null
+        ? meta.get(_userKey)
+        : (Hive.isBoxOpen(_metaBox) ? const Object() : null);
+    final last = rawLast is String ? rawLast : null;
+    if (rawLast != null && last != uid) {
       await _subs.clearLocal();
       await _feed.clearLocal();
       await meta?.delete(_lastSyncKey);
@@ -145,12 +167,18 @@ class NotifySync {
 
   /// Signing out: the lists belong to the account that just left.
   Future<void> forgetUser() async {
-    final meta = Hive.isBoxOpen(_metaBox) ? Hive.box(_metaBox) : null;
-    if (meta?.get(_userKey) == null) return; // a guest: nothing to wipe
+    final meta = _boxOrNull(_metaBox);
+    // A foreign-typed meta box can prove neither guest nor
+    // never-synced, so it wipes like a synced account instead
+    // of crashing on sign-out (siklus193).
+    if (meta == null && !Hive.isBoxOpen(_metaBox)) return;
+    if (meta != null && meta.get(_userKey) == null) {
+      return; // a guest: nothing to wipe
+    }
     // Never reached the account (offline, or the cloud tables aren't there yet):
     // this phone is the only copy, so keep it. If a different account signs in
     // next, [adoptUser] still keeps theirs apart.
-    if (meta?.get(_lastSyncKey) == null) return;
+    if (meta != null && meta.get(_lastSyncKey) == null) return;
     await _subs.clearLocal();
     await _feed.clearLocal();
     await meta?.delete(_userKey);
@@ -163,8 +191,12 @@ class NotifySync {
   Future<void> reconcileIfStale({
     Duration maxAge = const Duration(hours: 6),
   }) async {
-    final meta = Hive.isBoxOpen(_metaBox) ? Hive.box(_metaBox) : null;
-    final last = meta?.get(_lastSyncKey) as int?;
+    final meta = _boxOrNull(_metaBox);
+    // A mistyped stamp (corrupt backup/meta) reads as absent
+    // so sync still runs, instead of throwing on every boot
+    // and never reconciling again (siklus168).
+    final rawLast = meta?.get(_lastSyncKey);
+    final last = rawLast is int ? rawLast : null;
     if (last != null) {
       final age = _clock.now().millisecondsSinceEpoch - last;
       if (age >= 0 && age < maxAge.inMilliseconds) return;
@@ -183,11 +215,9 @@ class NotifySync {
       final notePush = await _mergeNotifications(uid, noteRows);
       await _pushSubscriptions(subPush);
       await _pushNotifications(notePush);
-      if (Hive.isBoxOpen(_metaBox)) {
-        await Hive.box(
-          _metaBox,
-        ).put(_lastSyncKey, _clock.now().millisecondsSinceEpoch);
-      }
+      await _boxOrNull(
+        _metaBox,
+      )?.put(_lastSyncKey, _clock.now().millisecondsSinceEpoch);
     } catch (e) {
       ErrorReporting.debug('reconcile failed: $e', context: 'notify_sync');
     } finally {
@@ -211,8 +241,13 @@ class NotifySync {
     final seen = <String>{};
     var changed = false;
     for (final row in cloud) {
-      final sourceId = (row['source_id'] ?? '').toString();
-      final url = (row['url'] ?? '').toString();
+      // A mistyped or blank cloud identity fails closed like
+      // the local store's _text: toString() turned an int/map
+      // payload value into a non-empty garbage string that
+      // passed isEmpty and stored a phantom subscription the
+      // seen/push loops then perpetuated (siklus171).
+      final sourceId = _text(row['source_id']);
+      final url = _text(row['url']);
       if (sourceId.isEmpty || url.isEmpty) continue;
       seen.add(subId(SourceId(sourceId), WebUrl(url)));
       final local = _local(SourceId(sourceId), WebUrl(url));
@@ -240,13 +275,15 @@ class NotifySync {
         if (removedLocally != null) await _subs.clearRemoval(SourceId(sourceId), WebUrl(url));
         await _subs.put(_fromRow(row));
         changed = true;
-      } else if (row['last_count'] is num &&
-          (row['last_count'] as num).toInt() > local.lastCount) {
+      } else if (_count(row['last_count']) > local.lastCount) {
         // The larger count wins, so a reinstall can't announce old episodes.
-        await _subs.setCount(SourceId(sourceId), WebUrl(url), (row['last_count'] as num).toInt());
+        await _subs.setCount(
+          SourceId(sourceId),
+          WebUrl(url),
+          _count(row['last_count']),
+        );
         changed = true;
-      } else if (local.lastCount >
-          ((row['last_count'] as num?)?.toInt() ?? 0)) {
+      } else if (local.lastCount > _count(row['last_count'])) {
         push.add(_subRow(uid, local));
       }
     }
@@ -312,22 +349,30 @@ class NotifySync {
   };
 
   Subscription _fromRow(Map<String, dynamic> row) => Subscription(
-    sourceId: SourceId(row['source_id'].toString()),
-    url: WebUrl(row['url'].toString()),
-    title: (row['title'] ?? '').toString(),
-    cover: ImageUrl.fromNullable(row['cover'] as String?),
+    sourceId: SourceId(_text(row['source_id'])),
+    url: WebUrl(_text(row['url'])),
+    // A mistyped title is no title, never garbage text
+    // (siklus171, same _text discipline as the store).
+    title: _text(row['title']),
+    // A mistyped cover fails closed to null per field; a
+    // cast throw here aborted the whole reconcile on every
+    // retry, so the poison row blocked sync forever
+    // (siklus168, like siklus167).
+    cover: ImageUrl.fromNullable(
+      row['cover'] is String ? row['cover'] as String : null,
+    ),
     // AY18: cover_headers from the cloud is never adopted.
-    lastCount: (row['last_count'] as num?)?.toInt() ?? 0,
+    lastCount: _count(row['last_count']),
     mode: ContentMode.values.firstWhere(
       (m) => m.name == row['mode'],
       orElse: () => ContentMode.anime,
     ),
     updatedAt: _ms(row['updated_at']),
-    sourceName:
-        row['source_name'] is String &&
-            (row['source_name'] as String).isNotEmpty
-        ? row['source_name'] as String
-        : null,
+    // A blank source_name is absent, so it cannot block the
+    // source-name fallback (siklus171).
+    sourceName: _text(row['source_name']).isEmpty
+        ? null
+        : _text(row['source_name']),
   );
 
   // ── notifications ───────────────────────────────────────────────────────
@@ -338,11 +383,20 @@ class NotifySync {
   ) async {
     final push = <Map<String, dynamic>>[];
     final seen = <String>{};
+    // A mistyped or blank local id is no identity, never a
+    // garbage key (siklus173, same _text discipline as the
+    // cloud side in siklus172): toString() keyed corrupt rows
+    // under junk the account never saw, so the push loop
+    // below sent them as phantoms with an empty ref_id on
+    // every reconcile.
     final localRows = {
-      for (final r in _feed.rows()) (r['id'] ?? '').toString(): r,
+      for (final r in _feed.rows())
+        if (_text(r['id']).isNotEmpty) _text(r['id']): r,
     };
     for (final row in cloud) {
-      final refId = (row['ref_id'] ?? '').toString();
+      // A mistyped ref_id is no identity, never garbage text
+      // (siklus172, same _text discipline as siklus171).
+      final refId = _text(row['ref_id']);
       if (refId.isEmpty) continue;
       seen.add(refId);
       final deletedAt = _ms(row['deleted_at']);
@@ -361,7 +415,12 @@ class NotifySync {
       if (local == null) {
         // Download/extension rows are minted on-device only; a
         // cloud row claiming one is not restored (UX4).
-        final type = (row['type'] ?? '').toString();
+        // A mistyped type never equals 'download'/'extension'
+        // after toString(), so it bypassed this guard and the
+        // junk row restored as info (siklus172).
+        final rawType = row['type'];
+        if (rawType != null && rawType is! String) continue;
+        final type = _text(rawType);
         if (type == 'download' || type == 'extension') continue;
         await _feed.restoreRow(_noteFromRow(row));
       } else {
@@ -379,7 +438,8 @@ class NotifySync {
       // leave this device: they describe its downloads and its
       // extensions, not the account.
       if (r['localOnly'] == true) continue;
-      final id = (r['id'] ?? '').toString();
+      final id = _text(r['id']);
+      if (id.isEmpty) continue;
       if (!seen.contains(id)) push.add(_noteRow(uid, r));
     }
     for (final d in _feed.deletions()) {
@@ -397,23 +457,45 @@ class NotifySync {
 
   Map<String, dynamic> _noteRow(String uid, Map raw) => {
     'user_key': uid,
-    'id': hiveKey((raw['id'] ?? '').toString()),
-    'ref_id': (raw['id'] ?? '').toString(),
-    'title': (raw['title'] ?? '').toString(),
-    'body': (raw['body'] ?? '').toString(),
-    'type': (raw['type'] ?? 'info').toString(),
-    'action_label': raw['actionLabel'],
-    'action_url': raw['actionUrl'],
-    'date': raw['date'],
-    'image_url': raw['imageUrl'],
-    'image_headers': raw['imageHeaders'],
-    'source_id': raw['sourceId'],
-    'show_url': raw['showUrl'],
-    'mode': raw['mode'],
+    // Mistyped local fields fail closed instead of pushing
+    // garbage text to the account (siklus172).
+    'id': hiveKey(_text(raw['id'])),
+    'ref_id': _text(raw['id']),
+    'title': _cappedText(
+        raw['title'], AnnouncementCaps.maxTitleLength),
+    'body':
+        _cappedText(raw['body'], AnnouncementCaps.maxBodyLength),
+    'type': _typeOrInfo(raw['type']),
+    // Passthrough fields land in text columns: mistyped
+    // local values fail closed to null instead of making
+    // the upsert reject the whole batch every reconcile,
+    // and raw headers never carry credential headers to
+    // the account cloud (siklus174).
+    'action_label': _cappedOrNull(
+        raw['actionLabel'],
+        AnnouncementCaps.maxActionLabelLength,
+      ),
+    'action_url': _webUrlOrNull(raw['actionUrl']),
+    'date': _cappedOrNull(raw['date'], AnnouncementCaps.maxDateLength),
+    'image_url': _webUrlOrNull(raw['imageUrl']),
+    'image_headers': _headersOrNull(raw['imageHeaders']),
+    // Identity/navigation fields fail closed exactly like
+    // cleanRow cleans them on receipt: oversized or
+    // whitespace/control junk pushed whole was stored on
+    // the other device as a real episode alert and never
+    // converged; identity is never truncated (siklus180).
+    'source_id':
+        _identityOrNull(raw['sourceId'], AnnouncementCaps.maxIdLength,
+            allowSpace: true),
+    'show_url':
+        _identityOrNull(raw['showUrl'], AnnouncementCaps.maxUrlLength),
+    // The profile stamp travels with the row (siklus179):
+    // dropping it restored a personal row unstamped on
+    // another device, visible to every profile there.
+    'profile_id': _profileIdOrNull(raw['profileId']),
+    'mode': _modeOrNull(raw['mode']),
     'seen': raw['seen'] == true,
-    'received_at': raw['receivedAt'] is num
-        ? (raw['receivedAt'] as num).toInt()
-        : 0,
+    'received_at': _stampMs(raw['receivedAt']),
     'updated_at': _iso(null),
     'deleted_at': null,
   };
@@ -428,10 +510,13 @@ class NotifySync {
   };
 
   Map<String, dynamic> _noteFromRow(Map<String, dynamic> row) => {
-    'id': row['ref_id'],
-    'title': row['title'],
-    'body': row['body'],
-    'type': row['type'],
+    // Mistyped cloud fields fail closed per field, like the
+    // subscription path (siklus172); restoreRow then rejects
+    // the empty id/title instead of storing a phantom.
+    'id': _text(row['ref_id']),
+    'title': _text(row['title']),
+    'body': _text(row['body']),
+    'type': _text(row['type']),
     'actionLabel': row['action_label'],
     'actionUrl': row['action_url'],
     'date': row['date'],
@@ -439,9 +524,12 @@ class NotifySync {
     'imageHeaders': row['image_headers'],
     'sourceId': row['source_id'],
     'showUrl': row['show_url'],
+    // cleanRow cleans the stamp on receipt; a legacy cloud
+    // row without the field stays unstamped (siklus179).
+    'profileId': row['profile_id'],
     'mode': row['mode'],
     'seen': row['seen'] == true,
-    'receivedAt': row['received_at'],
+    'receivedAt': _stampMs(row['received_at']),
   };
 
   // ── pushing ─────────────────────────────────────────────────────────────
@@ -475,17 +563,19 @@ class NotifySync {
   /// Without this, a delete would only reach the account at the next reconcile.
   void start() {
     if (_watches.isNotEmpty) return;
-    if (Hive.isBoxOpen(SubscriptionStore.boxName)) {
+    final subBox = _boxOrNull(SubscriptionStore.boxName);
+    if (subBox != null) {
       _watches.add(
-        Hive.box(SubscriptionStore.boxName).watch().listen((e) {
+        subBox.watch().listen((e) {
           _dirtySubs.add('${e.key}');
           _schedule();
         }),
       );
     }
-    if (Hive.isBoxOpen(AnnouncementStore.boxName)) {
+    final noteBox = _boxOrNull(AnnouncementStore.boxName);
+    if (noteBox != null) {
       _watches.add(
-        Hive.box(AnnouncementStore.boxName).watch().listen((e) {
+        noteBox.watch().listen((e) {
           _dirtyNotes.add('${e.key}');
           _schedule();
         }),
@@ -515,8 +605,9 @@ class NotifySync {
     if (uid == null || (subKeys.isEmpty && noteKeys.isEmpty)) return;
     try {
       final subs = <Map<String, dynamic>>[];
-      if (subKeys.isNotEmpty && Hive.isBoxOpen(SubscriptionStore.boxName)) {
-        final box = Hive.box(SubscriptionStore.boxName);
+      final subBox = _boxOrNull(SubscriptionStore.boxName);
+      if (subKeys.isNotEmpty && subBox != null) {
+        final box = subBox;
         for (final k in subKeys) {
           final v = box.get(k);
           if (v is Map) {
@@ -527,26 +618,31 @@ class NotifySync {
                 uid,
                 SourceId(v[0] as String),
                 WebUrl(v[1].toString()),
-                (v[2] as num?)?.toInt() ?? 0,
+                _stampMs(v[2]),
               ),
             );
           }
         }
       }
       final notes = <Map<String, dynamic>>[];
-      if (noteKeys.isNotEmpty && Hive.isBoxOpen(AnnouncementStore.boxName)) {
-        final box = Hive.box(AnnouncementStore.boxName);
+      final noteBox = _boxOrNull(AnnouncementStore.boxName);
+      if (noteKeys.isNotEmpty && noteBox != null) {
+        final box = noteBox;
         for (final k in noteKeys) {
           final v = box.get(k);
           if (v is Map) {
             if (v['localOnly'] == true) continue;
+            // Same fail-closed local identity as reconcile
+            // (siklus173): a corrupt id never pushes a
+            // phantom with an empty ref_id to the account.
+            if (_text(v['id']).isEmpty) continue;
             notes.add(_noteRow(uid, v));
           } else if (v is List && v.length >= 2 && v[0] is String) {
             notes.add(
               _noteRemovedRow(
                 uid,
                 EntityId(v[0] as String),
-                (v[1] as num?)?.toInt() ?? 0,
+                _stampMs(v[1]),
               ),
             );
           }
@@ -562,9 +658,166 @@ class NotifySync {
 
   // ── small helpers ───────────────────────────────────────────────────────
 
+  // A corrupt cloud row fails closed per field, like the
+  // local store (siklus166): a huge-but-finite last_count
+  // toInt() saturates and would overwrite a sane local
+  // count; a far-future/pre-epoch timestamp would poison
+  // the later-action-wins comparison forever. Caps follow
+  // siklus166 (count 1000000, ms 4102444800000 = 2100-01-01).
+  // Mirrors Subscription.fromMap's _text: only a real string
+  // with non-whitespace content survives, preserved exactly.
+  static String _text(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v : '';
+
+  static String? _textOrNull(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v : null;
+
+  static String? _identityOrNull(Object? v, int max,
+      {bool allowSpace = false}) {
+    if (v is! String) return null;
+    final trimmed = v.trim();
+    if (trimmed.isEmpty || trimmed.length > max) return null;
+    final banned = allowSpace
+        ? RegExp(r'[\x00-\x1f\x7f]')
+        : RegExp(r'[\s\x00-\x1f\x7f]');
+    if (trimmed.contains(banned)) return null;
+    return trimmed;
+  }
+
+  // A profile stamp pushed to the account is cleaned
+  // exactly like _cleanProfileId cleans it on receipt:
+  // control characters stripped, trimmed, verbatim up to
+  // maxProfileIdLength, oversized folded to the stable
+  // '~' marker (never truncated into a live profile id),
+  // mistyped or blank absent, so the stamp that comes
+  // back is the stamp that left (siklus179, siklus182).
+  static String? _profileIdOrNull(Object? v) {
+    if (v is! String) return null;
+    final cleaned = v.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '').trim();
+    if (cleaned.isEmpty) return null;
+    if (cleaned.runes.length <= AnnouncementCaps.maxProfileIdLength) {
+      return cleaned;
+    }
+    final head = String.fromCharCodes(
+      cleaned.runes.take(AnnouncementCaps.maxProfileIdLength - 1),
+    );
+    return '$head~';
+  }
+
+  // Display text pushed to the account is capped exactly
+  // like cleanRow caps it on receipt (rune-safe, never
+  // splitting a surrogate pair): an oversized label/date
+  // pushed whole was silently truncated on restore and
+  // never converged (siklus177).
+  static String? _cappedOrNull(Object? v, int max) {
+    final t = _textOrNull(v);
+    if (t == null || t.length <= max) return t;
+    return String.fromCharCodes(t.runes.take(max));
+  }
+
+  // Title/body are non-nullable columns: same cap, with
+  // the empty fallback _text always gave mistyped/blank
+  // values, so oversized text converges with cleanRow
+  // instead of truncating silently on restore (siklus178).
+  static String _cappedText(Object? v, int max) =>
+      _cappedOrNull(v, max) ?? '';
+
+  // Only a stored type survives, normalised exactly like
+  // _cleanType on receipt: a junk type string pushed to the
+  // account folded to info on restore and never converged
+  // (siklus176).
+  static String _typeOrInfo(Object? v) {
+    final t = v is String ? v.trim().toLowerCase() : '';
+    return AnnouncementCaps.storedTypes.contains(t) ? t : 'info';
+  }
+
+  // Only a real web link survives, the _webUrlOrNull
+  // discipline cleanRow applies on receipt: non-http
+  // schemes, embedded credentials, hostless, oversized or
+  // whitespace/control URLs pushed to the account vanished
+  // on restore and never converged (siklus176). showUrl is
+  // an internal scheme and stays a plain passthrough.
+  static String? _webUrlOrNull(Object? v) {
+    if (v is! String) return null;
+    final u = v.trim();
+    if (u.isEmpty || u.length > AnnouncementCaps.maxUrlLength) {
+      return null;
+    }
+    final lower = u.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      return null;
+    }
+    if (u.contains(RegExp(r'[\s\x00-\x1f\x7f]'))) return null;
+    final uri = Uri.tryParse(u);
+    if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return u;
+  }
+
+  // Only an exact ContentMode name survives, the whitelist
+  // cleanRow applies on receipt: a junk mode string pushed
+  // to the account vanished silently on restore and never
+  // converged (siklus175).
+  static String? _modeOrNull(Object? v) =>
+      v is String && ContentMode.values.any((m) => m.name == v) ? v : null;
+
+  // Only a real string-to-string header map survives, with
+  // the credential headers _cleanHeaders bans on receipt
+  // dropped here too (siklus174), and the same name charset,
+  // control-character and size discipline _cleanHeaders
+  // applies on receipt, so CRLF/illegal/oversized headers
+  // never reach the account cloud (siklus175). Sane entries
+  // keep their exact name and value.
+  static Map<String, String>? _headersOrNull(Object? v) {
+    if (v is! Map) return null;
+    const banned = {'authorization', 'cookie', 'proxy-authorization'};
+    final out = <String, String>{};
+    for (final e in v.entries) {
+      if (out.length >= AnnouncementCaps.maxHeaders) break;
+      final name = e.key;
+      final value = e.value;
+      if (name is! String || value is! String) continue;
+      final trimmedName = name.trim();
+      if (trimmedName.isEmpty || value.trim().isEmpty) continue;
+      if (banned.contains(trimmedName.toLowerCase())) continue;
+      if (trimmedName.length > AnnouncementCaps.maxHeaderNameLength ||
+          value.length > AnnouncementCaps.maxHeaderValueLength ||
+          trimmedName.contains(RegExp(r'[^A-Za-z0-9-]')) ||
+          value.contains(RegExp(r'[\r\n\x00-\x1f\x7f]'))) {
+        continue;
+      }
+      out[name] = value;
+    }
+    return out.isEmpty ? null : out;
+  }
+
+  static int _count(Object? v) {
+    if (v is! num || !v.isFinite || v < 0 || v > 1000000) return 0;
+    return v.toInt();
+  }
+
   static int? _ms(Object? iso) {
     if (iso is! String || iso.isEmpty) return null;
-    return DateTime.tryParse(iso)?.millisecondsSinceEpoch;
+    final ms = DateTime.tryParse(iso)?.millisecondsSinceEpoch;
+    if (ms == null || ms < 0 || ms > 4102444800000) return null;
+    return ms;
+  }
+
+  // A mistyped, non-finite or huge-but-finite stamp reads
+  // as 0, the discipline the store's removals() already
+  // applies: the raw cast threw and discarded the whole
+  // flush batch after the dirty sets were cleared, and a
+  // saturated toInt() would poison deleted_at far into
+  // the future (siklus169). The received stamp shared the
+  // unchecked toInt() in both directions: NaN/Infinity
+  // discarded the flush batch and aborted reconcile, and
+  // a saturated stamp poisoned history order (siklus170).
+  static int _stampMs(Object? v) {
+    if (v is! num || !v.isFinite || v < 0 || v > 4102444800000) {
+      return 0;
+    }
+    return v.toInt();
   }
 
   String _iso(int? ms) => DateTime.fromMillisecondsSinceEpoch(

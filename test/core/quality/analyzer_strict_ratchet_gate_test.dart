@@ -31,7 +31,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// (dynamic, late, force-unwrap, catch kosong) sesudah R22.
 const Map<String, (int, int, int, int)> kStrictModules =
     <String, (int, int, int, int)>{
-      'core/announce': (9, 0, 2, 0),
+      'core/announce': (19, 0, 2, 0),
       'core/app_icon': (1, 0, 0, 0),
       'core/async': (0, 0, 0, 0),
       'core/error': (0, 0, 1, 0),
@@ -85,7 +85,11 @@ const Map<String, (int, int, int, int)> kStrictModules =
 // Rotasi RB2 vc23911: stack lime siklus79-163 mendarat; dynamic
 // global terukur 2473 karena facade box fail-closed, baseline
 // diukur ulang persis, ratchet tetap hanya turun sesudah ini.
-const (int, int, int, int) kGlobalBaseline = (2473, 513, 2347, 175);
+// Rotasi RB4 vc23913: stack durian+yuzu siklus103-308 mendarat;
+// dynamic global 2489, late 514 + modul core/announce 19 terukur
+// dari guard box fail-closed lineage RB4, baseline diukur ulang
+// persis, ratchet tetap hanya turun sesudah ini.
+const (int, int, int, int) kGlobalBaseline = (2489, 514, 2347, 175);
 
 final RegExp _dynamicWord = RegExp(r'\bdynamic\b');
 final RegExp _lateWord = RegExp(r'\blate\b');

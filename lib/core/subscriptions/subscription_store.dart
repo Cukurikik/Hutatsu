@@ -80,24 +80,73 @@ class Subscription {
     if (sourceName != null) 'sourceName': sourceName,
   };
 
+  // A whitespace-only string is as absent as a wrong type: a
+  // url of '   ' would pass all()'s isNotEmpty filter as a
+  // phantom subscription, and a sourceName of '   ' would block
+  // the source-name fallback in notify sync. Real values,
+  // padding included, are preserved exactly.
+  static String _text(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v : '';
+
+  // Only real string headers survive; a null/number value must
+  // not become a literal header value sent to the source, and an
+  // empty/whitespace-only name or value is an invalid header, not
+  // one to hand the image loader. Nothing left means no headers.
+  static Map<String, String>? _headers(Object? v) {
+    if (v is! Map) return null;
+    final headers = {
+      for (final e in v.entries)
+        if (_text(e.key).isNotEmpty && _text(e.value).isNotEmpty)
+          e.key as String: e.value as String,
+    };
+    return headers.isEmpty ? null : headers;
+  }
+
   static Subscription fromMap(Map m) => Subscription(
-    sourceId: SourceId((m['sourceId'] ?? '').toString()),
-    url: WebUrl((m['url'] ?? '').toString()),
-    title: (m['title'] ?? '').toString(),
-    cover: ImageUrl.fromNullable(m['cover'] as String?),
-    coverHeaders: (m['coverHeaders'] is Map)
-        ? (m['coverHeaders'] as Map).map((k, v) => MapEntry('$k', '$v'))
-        : null,
-    lastCount: (m['lastCount'] as num?)?.toInt() ?? 0,
+    // Identity fields restored with the wrong type fail closed
+    // (empty url is filtered out by all()), never garbage strings
+    // that would resurrect as a phantom subscription.
+    sourceId: SourceId(_text(m['sourceId'])),
+    url: WebUrl(_text(m['url'])),
+    title: _text(m['title']),
+    // A cover restored with the wrong type — or empty /
+    // whitespace-only, which the screen would feed to the image
+    // loader instead of the fallback icon and sync would push to
+    // the account — is no cover, not a throw that kills all()
+    // for every other subscription.
+    cover: _text(m['cover']).isEmpty
+        ? null
+        : ImageUrl.fromNullable(_text(m['cover'])),
+    coverHeaders: _headers(m['coverHeaders']),
+    // A negative or non-finite count/timestamp is corrupt, not
+    // a value: it would trip the constructor asserts in debug,
+    // throw on toInt (Infinity passes >= 0), or poison the
+    // later-action-wins sync comparison in release. A huge
+    // finite one is just as corrupt: 1e30 toInt() saturates to
+    // int64 max, a count no real episode/chapter total ever
+    // exceeds (alerts would die forever) and a timestamp that
+    // wins every sync comparison and throws in the ISO
+    // conversion. Caps follow this territory's precedents
+    // (episode_alert_log number cap, widget ms cap).
+    lastCount: m['lastCount'] is num &&
+            (m['lastCount'] as num).isFinite &&
+            (m['lastCount'] as num) >= 0 &&
+            (m['lastCount'] as num) <= 1000000
+        ? (m['lastCount'] as num).toInt()
+        : 0,
     mode: ContentMode.values.firstWhere(
       (e) => e.name == m['mode'],
       orElse: () => ContentMode.anime,
     ),
-    updatedAt: (m['updatedAt'] as num?)?.toInt(),
-    sourceName:
-        m['sourceName'] is String && (m['sourceName'] as String).isNotEmpty
-        ? m['sourceName'] as String
+    updatedAt: m['updatedAt'] is num &&
+            (m['updatedAt'] as num).isFinite &&
+            (m['updatedAt'] as num) >= 0 &&
+            (m['updatedAt'] as num) <= 4102444800000
+        ? (m['updatedAt'] as num).toInt()
         : null,
+    sourceName: _text(m['sourceName']).isEmpty
+        ? null
+        : _text(m['sourceName']),
   );
 }
 
@@ -114,13 +163,27 @@ class SubscriptionStore {
     if (!Hive.isBoxOpen(boxName)) await openBoxSafely(boxName);
   }
 
-  Box get _box => Hive.box(boxName);
+  // A foreign-typed or closed subscriptions box must fail closed —
+  // reads empty, writes inert zero-write — instead of crashing every
+  // subscription surface with HiveError. The foreign box is left
+  // untouched and a closed box is never reopened here; init() owns
+  // opening.
+  Box<dynamic>? get _boxOrNull {
+    if (!Hive.isBoxOpen(boxName)) return null;
+    try {
+      return Hive.box(boxName);
+    } on HiveError {
+      return null;
+    }
+  }
 
-  List<Subscription> all() => _box.values
-      .whereType<Map>()
-      .map(Subscription.fromMap)
-      .where((s) => s.url.isNotEmpty)
-      .toList();
+  List<Subscription> all() =>
+      _boxOrNull?.values
+          .whereType<Map>()
+          .map(Subscription.fromMap)
+          .where((s) => s.url.isNotEmpty)
+          .toList() ??
+      const [];
 
   /// The box key. A show url can carry a multi-kilobyte blob, and a key over 255
   /// bytes corrupts the whole box on a release build (see [hiveKey]). Ordinary
@@ -128,7 +191,7 @@ class SubscriptionStore {
   static String _k(SourceId sourceId, WebUrl url) => hiveKey('$sourceId|$url');
 
   bool contains(SourceId sourceId, WebUrl url) =>
-      _box.containsKey(_k(sourceId, url));
+      _boxOrNull?.containsKey(_k(sourceId, url)) ?? false;
 
   /// A removal is kept as `[sourceId, url, ms]` under `deleted:<key>` (a List, so
   /// [all] ignores it). Without it a show unsubscribed on one device would be
@@ -138,18 +201,23 @@ class SubscriptionStore {
 
   /// Subscribes (or re-subscribes): stamps the time and forgets any removal.
   Future<void> add(Subscription sub) async {
+    final box = _boxOrNull;
+    if (box == null) return;
     await put(sub.copyWith(updatedAt: _clock.now().millisecondsSinceEpoch));
-    await _box.delete(_t(sub.sourceId, sub.url));
+    await box.delete(_t(sub.sourceId, sub.url));
   }
 
   /// Stores [sub] exactly as given — for restoring from the account or a backup,
   /// where the original time must be kept.
   Future<void> put(Subscription sub) =>
-      _box.put(_k(sub.sourceId, sub.url), sub.toMap());
+      _boxOrNull?.put(_k(sub.sourceId, sub.url), sub.toMap()) ??
+      Future<void>.value();
 
   Future<void> remove(SourceId sourceId, WebUrl url) async {
-    await _box.delete(_k(sourceId, url));
-    await _box.put(_t(sourceId, url), [
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.delete(_k(sourceId, url));
+    await box.put(_t(sourceId, url), [
       sourceId,
       url,
       _clock.now().millisecondsSinceEpoch,
@@ -158,43 +226,67 @@ class SubscriptionStore {
 
   /// A removal made elsewhere at [at]: drops the show and remembers when.
   Future<void> applyRemovedAt(SourceId sourceId, WebUrl url, int at) async {
-    await _box.delete(_k(sourceId, url));
-    await _box.put(_t(sourceId, url), [sourceId, url, at]);
+    final box = _boxOrNull;
+    if (box == null) return;
+    await box.delete(_k(sourceId, url));
+    await box.put(_t(sourceId, url), [sourceId, url, at]);
   }
 
   /// Forgets a removal (the show was subscribed again, later, elsewhere).
   Future<void> clearRemoval(SourceId sourceId, WebUrl url) =>
-      _box.delete(_t(sourceId, url));
+      _boxOrNull?.delete(_t(sourceId, url)) ?? Future<void>.value();
 
   /// When [sourceId]/[url] was removed here, or null.
   int? removedAt(SourceId sourceId, WebUrl url) {
-    final raw = _box.get(_t(sourceId, url));
-    return raw is List && raw.length >= 3 ? (raw[2] as num?)?.toInt() : null;
+    final raw = _boxOrNull?.get(_t(sourceId, url));
+    // A negative/non-finite/huge-finite removal time is
+    // corrupt: read as absent, never a throw or a poisoned
+    // sync comparison.
+    return raw is List &&
+            raw.length >= 3 &&
+            raw[2] is num &&
+            (raw[2] as num).isFinite &&
+            (raw[2] as num) >= 0 &&
+            (raw[2] as num) <= 4102444800000
+        ? (raw[2] as num).toInt()
+        : null;
   }
 
   /// Every removal, for syncing.
   List<({SourceId sourceId, WebUrl url, int at})> removals() => [
-    for (final raw in _box.values)
+    for (final raw in _boxOrNull?.values ?? const [])
+      // A whitespace-only identity is a phantom removal: sync
+      // would push it to the account for other devices to apply.
       if (raw is List &&
           raw.length >= 3 &&
           raw[0] is String &&
-          raw[1] is String)
+          (raw[0] as String).trim().isNotEmpty &&
+          raw[1] is String &&
+          (raw[1] as String).trim().isNotEmpty)
         (
           sourceId: SourceId(raw[0] as String),
           url: WebUrl(raw[1] as String),
-          at: (raw[2] as num?)?.toInt() ?? 0,
+          at: raw[2] is num &&
+                  (raw[2] as num).isFinite &&
+                  (raw[2] as num) >= 0 &&
+                  (raw[2] as num) <= 4102444800000
+              ? (raw[2] as num).toInt()
+              : 0,
         ),
   ];
 
   /// Wipes subscriptions and removals. Used when the signed-in account changes,
   /// so one account's shows never reach another.
-  Future<void> clearLocal() => _box.clear();
+  Future<void> clearLocal() =>
+      _boxOrNull?.clear() ?? Future<void>.value();
 
   /// Persist a fresh episode count after a check.
   Future<void> setCount(SourceId sourceId, WebUrl url, int count) async {
-    final raw = _box.get(_k(sourceId, url));
+    final box = _boxOrNull;
+    if (box == null) return;
+    final raw = box.get(_k(sourceId, url));
     if (raw is Map) {
-      await _box.put(
+      await box.put(
         _k(sourceId, url),
         Subscription.fromMap(raw).copyWith(lastCount: count).toMap(),
       );

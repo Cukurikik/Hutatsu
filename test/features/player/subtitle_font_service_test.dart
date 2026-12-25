@@ -51,7 +51,7 @@ class _BytesAdapter implements HttpClientAdapter {
     RequestOptions options,
     Stream<List<int>>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromBytes([0, 1, 2, 3], 200);
+  ) async => ResponseBody.fromBytes([0, 1, 0, 0], 200);
 
   @override
   void close({bool force = false}) {}
@@ -174,7 +174,7 @@ void main() {
       // Bytes need not be a real font here: registration failure is
       // best-effort inside the service; availability is about the file.
       await File('${fontsDir.path}/Rubik-Regular.ttf')
-          .writeAsBytes([0, 1, 2, 3]);
+          .writeAsBytes([0, 1, 0, 0]);
       svc.resetForTest();
       expect(await svc.isAvailable('Rubik'), isTrue);
       expect(await svc.ensure('Rubik'), isTrue);

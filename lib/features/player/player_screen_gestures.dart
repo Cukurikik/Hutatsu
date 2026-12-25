@@ -364,21 +364,22 @@ extension PlayerScreenStateGestures on PlayerScreenState {
   /// A manual skip action for the detected segment at [pos].
   Widget? skipButtonFor(Duration pos, {required bool controlsVisible}) {
     if (!skipIntroEnabled) return null;
-    for (final iv in psC.currentSkips) {
-      // Hide a beat before the interval ends so it doesn't flicker at the edge.
-      if (pos >= iv.start && pos < iv.end - const Duration(seconds: 1)) {
-        return PlayerSegmentSkipButton(
-          key: ValueKey((psC.state.currentIndex, iv.start, iv.type)),
-          label: skipLabel(iv.type),
-          controlsVisible: controlsVisible,
-          onTap: () {
-            psC.seekTo(iv.end);
-            bumpControls();
-          },
-        );
-      }
-    }
-    return null;
+    // Hide a beat before the interval ends so it doesn't flicker at the edge.
+    final iv = manualSkipAt(
+      psC.currentSkips,
+      pos,
+      hideBeforeEnd: const Duration(seconds: 1),
+    );
+    if (iv == null) return null;
+    return PlayerSegmentSkipButton(
+      key: ValueKey((psC.state.currentIndex, iv.start, iv.type)),
+      label: skipLabel(iv.type),
+      controlsVisible: controlsVisible,
+      onTap: () {
+        psC.seekTo(iv.end);
+        bumpControls();
+      },
+    );
   }
   /// Re-reads the Skip Intro / MegaSkip prefs after the phone remote changed
   /// them on this TV, so the skip pill and MegaSkip button follow at once.

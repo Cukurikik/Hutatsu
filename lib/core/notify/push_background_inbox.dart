@@ -44,13 +44,38 @@ class PushBackgroundInbox {
 
   File _fileFor(String marker) => File('${directory.path}/$marker.mark');
 
+  /// Mark serialization per directory, shared across instances:
+  /// production builds a fresh inbox per message, so an
+  /// instance queue would serialize nothing. Concurrent
+  /// handlers in this isolate queue here; without it every
+  /// handler passes the cap check before any marker file
+  /// exists and a flooding sender grows the directory past
+  /// [maxMarkers] without bound.
+  static final Map<String, Future<void>> _markQueues = {};
+
   /// Record one receipt. Returns false when the marker name
   /// is malformed, the same message was already marked, or
   /// the cap is reached. Never throws for those; genuine IO
   /// failures propagate to the caller, which swallows them
   /// (a lost receipt must never crash a background handler).
-  Future<bool> mark(String marker) async {
-    if (!_markerPattern.hasMatch(marker)) return false;
+  Future<bool> mark(String marker) {
+    if (!_markerPattern.hasMatch(marker)) {
+      return Future<bool>.value(false);
+    }
+    final key = directory.absolute.path;
+    final previous = _markQueues[key] ?? Future<void>.value();
+    final run = previous.then((_) => _markLocked(marker));
+    // The stored tail never throws, so one failed mark cannot
+    // poison the queue; it removes itself once drained.
+    late final Future<void> tail;
+    tail = run.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_markQueues[key], tail)) _markQueues.remove(key);
+    });
+    _markQueues[key] = tail;
+    return run;
+  }
+
+  Future<bool> _markLocked(String marker) async {
     await directory.create(recursive: true);
     final file = _fileFor(marker);
     if (await file.exists()) return false;
@@ -59,7 +84,15 @@ class PushBackgroundInbox {
       if (entity is File && entity.path.endsWith('.mark')) count++;
     }
     if (count >= maxMarkers) return false;
-    await file.create();
+    try {
+      // Exclusive: a re-delivery racing in another isolate
+      // creates the marker first and this mark dedupes
+      // instead of reporting a second receipt.
+      await file.create(exclusive: true);
+    } on FileSystemException {
+      if (await file.exists()) return false;
+      rethrow;
+    }
     return true;
   }
 

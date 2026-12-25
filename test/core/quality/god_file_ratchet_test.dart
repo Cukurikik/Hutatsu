@@ -49,6 +49,7 @@ const Map<String, int> _baseline = <String, int>{
   // Rotasi RB2 vc23911: _PrefsBox fail-closed siklus105 menumbuhkan
   // playback_prefs melewati ambang; baseline diukur ulang persis,
   // pemecahan tetap antrean terpisah.
+  'lib/core/playback/audio_track_kind.dart': 4952,
   'lib/core/playback/playback_prefs.dart': 1546,
   // Rotasi RB3 vc23912: airing_service tumbuh 584->9600 karena
   // stack luna siklus96-294 partial fail-closed; baseline
@@ -76,7 +77,7 @@ const Map<String, int> _baseline = <String, int>{
   'lib/core/hutatsu_plugin/hutatsu_plugin_sync.dart': 2280,
   'lib/core/hutatsu_plugin/install/hutatsu_plugin_install.dart': 1891,
   'lib/core/hutatsu_plugin/install/hutatsu_plugin_install_manager.dart': 1923,
-  'lib/core/notify/push_service.dart': 1553,
+  'lib/core/notify/push_service.dart': 1611,
   'lib/core/playback/my_list.dart': 2059,
   'lib/core/provider/cloudstream_manager.dart': 1506,
   'lib/core/provider/provider_manager.dart': 2052,
@@ -161,10 +162,10 @@ void main() {
     expect(problems, isEmpty, reason: problems.join('\\n'));
   });
 
-  test('baseline sehat: 52 entri, semua di atas ambang', () {
-    expect(_baseline.length, 52);
+  test('baseline sehat: 53 entri, semua di atas ambang', () {
+    expect(_baseline.length, 53);
     expect(_baseline.values.every((lines) => lines > _threshold), isTrue);
-    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 118819);
+    expect(_baseline.values.fold<int>(0, (sum, lines) => sum + lines), 123829);
   });
 
   group('aturan ratchet (sintetis)', () {

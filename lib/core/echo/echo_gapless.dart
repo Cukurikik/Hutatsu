@@ -68,7 +68,12 @@ EchoGaplessPlan? echoGaplessPlan({
   if (!enabled || crossfadeSeconds != 0) return null;
   if (!playing || sleepAtEndOfTrack) return null;
   if (repeat == EchoRepeatMode.one) return null;
-  if (!rate.isFinite || rate <= 0) return null;
+  // The offered rate contract is 0.5x-2x (echoSanitizeRate);
+  // a finite rate outside it is corrupt/hostile and an
+  // extreme one overflows the window to Infinity, whose
+  // round() throws on the position tick. Fail closed:
+  // the ordinary completion advance owns the transition.
+  if (!rate.isFinite || rate < 0.5 || rate > 2.0) return null;
   if (duration <= Duration.zero) return null;
   if (position < Duration.zero) return null;
   final remaining = duration - position;

@@ -17,8 +17,14 @@ int scrubSpanMs(int durationMs) {
 /// Milliseconds to move for a horizontal drag step of [dxPx] on a surface
 /// [widthPx] wide.
 int scrubDeltaMs(double dxPx, double widthPx, int durationMs) {
-  if (durationMs <= 0 || widthPx <= 0) return 0;
-  return (dxPx / widthPx * scrubSpanMs(durationMs)).round();
+  // NaN slips past <= 0 and .round() throws on it; non-finite is degenerate.
+  if (durationMs <= 0 || !dxPx.isFinite || !widthPx.isFinite || widthPx <= 0) {
+    return 0;
+  }
+  final delta = dxPx / widthPx * scrubSpanMs(durationMs);
+  // Finite inputs can still overflow the ratio to infinity, and .round()
+  // throws on that; a non-finite result is degenerate too.
+  return delta.isFinite ? delta.round() : 0;
 }
 
 /// A swipe of one full screen height moves brightness or volume by 0.65 of
@@ -35,8 +41,18 @@ const double volumeSlideHeights = 2 / _slideSensitivity;
 /// The change in the 0..1 slide value for a drag step of [dragUpPx] (up is
 /// positive) on a screen [heightPx] tall.
 double slideDelta(double dragUpPx, double heightPx, double heights) {
-  if (heightPx <= 0 || heights <= 0) return 0;
-  return dragUpPx / (heightPx * heights);
+  // Non-finite would hand NaN/inf to brightness/volume; degenerate is 0.
+  if (!dragUpPx.isFinite ||
+      !heightPx.isFinite ||
+      !heights.isFinite ||
+      heightPx <= 0 ||
+      heights <= 0) {
+    return 0;
+  }
+  final delta = dragUpPx / (heightPx * heights);
+  // Finite inputs can overflow the ratio (or underflow the denominator
+  // to zero) and hand infinity to brightness/volume; degenerate is 0.
+  return delta.isFinite ? delta : 0;
 }
 
 /// How far a swipe has to travel, as chosen in Settings > Gestures (T1).
@@ -72,7 +88,9 @@ bool dragIsBrightnessSide({
   required double width,
   required bool swapSides,
 }) {
-  if (width <= 0) return swapSides;
+  // Non-finite is degenerate too: an infinite width would put every
+  // finite x on the left and guess brightness.
+  if (!x.isFinite || !width.isFinite || width <= 0) return swapSides;
   return (x < width / 2) != swapSides;
 }
 
@@ -97,7 +115,11 @@ double slideDeltaScaled(
   double heightPx,
   double heights,
   GestureSensitivity sensitivity,
-) => slideDelta(dragUpPx, heightPx, heights) * sensitivity.factor;
+) {
+  final delta = slideDelta(dragUpPx, heightPx, heights) * sensitivity.factor;
+  // Scaling a finite slide can overflow to infinity; degenerate is 0.
+  return delta.isFinite ? delta : 0;
+}
 
 /// [scrubDeltaMs] at the user's chosen sensitivity.
 int scrubDeltaMsScaled(

@@ -48,14 +48,30 @@ class AccessibilityDraft {
   static const double maxSubtitleScale = 1.6;
 
   AccessibilityDraft normalized() => AccessibilityDraft(
-    fontScale: fontScale.clamp(minFontScale, maxFontScale),
+    fontScale: finiteScaleOrDefault(
+      fontScale,
+      minFontScale,
+      maxFontScale,
+    ),
     highContrast: highContrast,
     reduceMotion: reduceMotion,
-    subtitleScale: subtitleScale.clamp(
+    subtitleScale: finiteScaleOrDefault(
+      subtitleScale,
       minSubtitleScale,
       maxSubtitleScale,
     ),
   );
+
+  /// A non-finite scale (NaN/Infinity from a corrupt box, a
+  /// restore, or a caller) fails closed to the default 1.0:
+  /// `double.nan.clamp(min, max)` returns max in Dart, which
+  /// would silently pin the largest text instead of resetting.
+  /// Finite values keep the exact existing clamp.
+  static double finiteScaleOrDefault(
+    double value,
+    double min,
+    double max,
+  ) => value.isFinite ? value.clamp(min, max) : 1.0;
 
   AccessibilityDraft copyWith({
     double? fontScale,
@@ -156,7 +172,8 @@ abstract final class AccessibilityPrefs {
     }
     final box = await _open();
     final storedScale = box.get(_fontScaleKey);
-    _fontScale = (storedScale is num ? storedScale.toDouble() : 1.0).clamp(
+    _fontScale = AccessibilityDraft.finiteScaleOrDefault(
+      storedScale is num ? storedScale.toDouble() : 1.0,
       AccessibilityDraft.minFontScale,
       AccessibilityDraft.maxFontScale,
     );

@@ -85,12 +85,44 @@ class AnnouncementService {
 
   /// A version-targeted announcement shows only when the running version is
   /// within [minVersion, maxVersion] (either bound optional).
+  ///
+  /// A bound that is present must be a strict dotted version string
+  /// (optional leading `v`, at most four segments of at most nine
+  /// digits, as documented in announcements.json). Anything else —
+  /// junk text, a bool/map, a `>=` range, an overflowing segment —
+  /// used to normalize to "no bound" (or to 0) and pop the sheet on
+  /// every version; it now fails closed: the entry is kept in
+  /// history and marked seen, never popped (siklus201). A null or
+  /// empty bound stays unbounded, and sane bounds compare exactly
+  /// as before. A bounded entry with an unreadable running version
+  /// cannot prove it is in window, so it does not pop either.
   bool _targetsVersion(Map<Object?, Object?> raw, String current) {
-    final min = _normalize((raw['minVersion'] ?? '').toString());
-    final max = _normalize((raw['maxVersion'] ?? '').toString());
-    if (min.isNotEmpty && _cmp(current, min) < 0) return false;
-    if (max.isNotEmpty && _cmp(current, max) > 0) return false;
+    final min = _parseBound(raw['minVersion']);
+    final max = _parseBound(raw['maxVersion']);
+    if (!min.valid || !max.valid) return false;
+    if (min.parts == null && max.parts == null) return true;
+    if (current.isEmpty) return false;
+    if (min.parts != null && _cmp(current, min.parts!) < 0) return false;
+    if (max.parts != null && _cmp(current, max.parts!) > 0) return false;
     return true;
+  }
+
+  /// Parses one feed bound: `valid` false for a present-but-junk
+  /// bound, `parts` null for an absent/empty (unbounded) bound.
+  static ({bool valid, List<int>? parts}) _parseBound(Object? raw) {
+    if (raw == null) return (valid: true, parts: null);
+    if (raw is! String) return (valid: false, parts: null);
+    var s = raw.trim();
+    if (s.isEmpty) return (valid: true, parts: null);
+    if (s.startsWith('v') || s.startsWith('V')) s = s.substring(1);
+    if (!RegExp(r'^\d+(\.\d+){0,3}$').hasMatch(s)) {
+      return (valid: false, parts: null);
+    }
+    final segments = s.split('.');
+    if (segments.any((e) => e.length > 9)) {
+      return (valid: false, parts: null);
+    }
+    return (valid: true, parts: segments.map(int.parse).toList());
   }
 
   /// "v1.6.0+12" → "1.6.0" (digits and dots only).
@@ -100,9 +132,8 @@ class AnnouncementService {
   }
 
   /// -1 / 0 / 1 comparison of dotted-int versions.
-  static int _cmp(String a, String b) {
+  static int _cmp(String a, List<int> pb) {
     final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
     final len = pa.length > pb.length ? pa.length : pb.length;
     for (var i = 0; i < len; i++) {
       final x = i < pa.length ? pa[i] : 0;

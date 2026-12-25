@@ -140,6 +140,19 @@ abstract final class AdaptiveScaffoldPolicy {
     if (isTv) blocks.add(AdaptiveScaffoldBlock.tvOwnShell);
     if (!gate.isOpen) blocks.add(AdaptiveScaffoldBlock.adoptionGateClosed);
 
+    if (isTv) {
+      // TV keeps its own D-pad rail whatever the platform
+      // reported: an invalid size zeroes the effective width and
+      // withholds the package, but never drops a TV onto the
+      // phone dock it cannot navigate.
+      return AdaptiveScaffoldDecision(
+        mode: ScaffoldMode.tvRailOwn,
+        blocks: List.unmodifiable(blocks),
+        usePackageScaffold: false,
+        showAllLabels: true,
+        effectiveWidth: validSize ? width : 0,
+      );
+    }
     if (!validSize) {
       // Fail closed to the own phone dock, the one chrome that is
       // always safe, whatever the platform reported.
@@ -149,15 +162,6 @@ abstract final class AdaptiveScaffoldPolicy {
         usePackageScaffold: false,
         showAllLabels: false,
         effectiveWidth: 0,
-      );
-    }
-    if (isTv) {
-      return AdaptiveScaffoldDecision(
-        mode: ScaffoldMode.tvRailOwn,
-        blocks: List.unmodifiable(blocks),
-        usePackageScaffold: false,
-        showAllLabels: true,
-        effectiveWidth: width,
       );
     }
 

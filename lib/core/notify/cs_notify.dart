@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../background/background_refresh_gate.dart';
@@ -79,9 +81,12 @@ class CsNotify {
           },
         )
         .toList();
-    final signature = cs
-        .map((s) => '${s['apiName']}|${s['url']}|${s['title']}')
-        .join('\n');
+    // Exact payload, lastCount included: a joined apiName|url|title
+    // string let a provider title containing a newline/pipe collide
+    // two different mirrors into one signature (the new mirror never
+    // reached native), and ignoring lastCount deduped a count-only
+    // advance away, leaving the native baseline stale.
+    final signature = jsonEncode(cs);
     if (signature == _lastSentSignature) return;
     try {
       await _ch.invokeMethod('syncSubscriptions', {'subs': cs});

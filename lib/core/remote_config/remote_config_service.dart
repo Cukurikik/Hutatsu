@@ -186,11 +186,61 @@ abstract final class RemoteConfigOptOut {
 
   static bool get optedOut => notifier.value;
 
+  // The shared privacy_prefs box may already be open typed
+  // compatibly with the bool stored here (Box<bool>,
+  // Box<Object?> or Box<Object>); plain Hive.box<dynamic> then
+  // threw HiveError, init ignored a stored explicit opt-in,
+  // and an explicit opt-out early-returned without landing on
+  // disk so a later dynamic launch resumed fetching
+  // (siklus198, residual197). Whitelist those types for
+  // read+write; an incompatible foreign box stays untouched
+  // and fail-closed opted out.
+  static ({Object? Function() get, Future<void> Function(bool) put})?
+  _openBoxOrNull() {
+    try {
+      final box = Hive.box(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through to the bool-compatible typed boxes
+    }
+    try {
+      final box = Hive.box<Object?>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<Object>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      // fall through
+    }
+    try {
+      final box = Hive.box<bool>(boxName);
+      return (get: () => box.get(_key), put: (v) => box.put(_key, v));
+    } on HiveError {
+      return null;
+    }
+  }
+
   static Future<void> init() async {
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      if (Hive.isBoxOpen(boxName)) {
+        final typed = _openBoxOrNull();
+        if (typed == null) {
+          // Incompatible foreign box: the stored choice is
+          // unreadable, so fail closed opted out without
+          // writing into a box this switch does not own.
+          notifier.value = true;
+          return;
+        }
+        final stored = typed.get();
+        // Fail closed: only an explicit stored `false` (or
+        // nothing stored yet) means "not opted out".
+        notifier.value = stored != null && stored != false;
+        return;
+      }
+      final box = await openBoxSafely(boxName);
       final stored = box.get(_key);
       // Fail closed: only an explicit stored `false` (or nothing
       // stored yet) means "not opted out". A wrong-typed value is
@@ -206,9 +256,19 @@ abstract final class RemoteConfigOptOut {
     if (value == notifier.value) return;
     notifier.value = value;
     try {
-      final box = Hive.isBoxOpen(boxName)
-          ? Hive.box(boxName)
-          : await openBoxSafely(boxName);
+      if (Hive.isBoxOpen(boxName)) {
+        final typed = _openBoxOrNull();
+        if (typed == null) {
+          // Incompatible foreign box: the explicit choice
+          // applies to this session only and is never written
+          // into a box this switch does not own; it becomes
+          // durable once the box is reopened compatibly.
+          return;
+        }
+        await typed.put(value);
+        return;
+      }
+      final box = await openBoxSafely(boxName);
       await box.put(_key, value);
     } catch (e, st) {
       // The in-memory choice still applies for this session; a

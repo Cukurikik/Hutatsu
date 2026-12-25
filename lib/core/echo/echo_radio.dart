@@ -41,8 +41,15 @@ List<EchoTrack> echoPersonalRadioQueue({
   if (favorites.isEmpty && history.isEmpty) return const [];
   final cap = limit > 100 ? 100 : limit;
 
-  String artistKey(EchoTrack track) =>
-      track.artists.isEmpty ? '' : track.artists.first.trim().toLowerCase();
+  // Every credited artist counts, not only the first: a
+  // co-artist is still that artist on repeat, and affinity
+  // learned from a favorite belongs to all of its artists.
+  // Normalized and deduplicated, so a track listing the
+  // same artist twice is not counted twice.
+  Set<String> artistKeys(EchoTrack track) => {
+    for (final artist in track.artists)
+      if (artist.trim().isNotEmpty) artist.trim().toLowerCase(),
+  };
   String albumKey(EchoTrack track) =>
       (track.album ?? '').trim().toLowerCase();
 
@@ -55,8 +62,7 @@ List<EchoTrack> echoPersonalRadioQueue({
   final albumAffinity = <String, double>{};
 
   void learn(EchoTrack track, double weight) {
-    final artist = artistKey(track);
-    if (artist.isNotEmpty) {
+    for (final artist in artistKeys(track)) {
       artistAffinity[artist] = (artistAffinity[artist] ?? 0) + weight;
     }
     final album = albumKey(track);
@@ -108,7 +114,9 @@ List<EchoTrack> echoPersonalRadioQueue({
     final plays = playCounts[identity] ?? 0;
     if (plays > 0) value += (plays > 20 ? 20 : plays) * 1.5;
     value += recencyBonus[identity] ?? 0;
-    value += artistAffinity[artistKey(track)] ?? 0;
+    for (final artist in artistKeys(track)) {
+      value += artistAffinity[artist] ?? 0;
+    }
     value += albumAffinity[albumKey(track)] ?? 0;
     return value;
   }
@@ -124,12 +132,15 @@ List<EchoTrack> echoPersonalRadioQueue({
     for (final index in remaining) {
       final track = candidates[index];
       var value = baseScore(track);
-      final artist = artistKey(track);
-      if (artist.isNotEmpty) {
-        if (previous != null && artist == artistKey(previous)) {
+      final artists = artistKeys(track);
+      if (artists.isNotEmpty) {
+        if (previous != null &&
+            artists.intersection(artistKeys(previous)).isNotEmpty) {
           value -= 70;
         }
-        value -= (chosenArtists[artist] ?? 0) * 10;
+        for (final artist in artists) {
+          value -= (chosenArtists[artist] ?? 0) * 10;
+        }
       }
       final album = albumKey(track);
       if (album.isNotEmpty &&
@@ -147,8 +158,7 @@ List<EchoTrack> echoPersonalRadioQueue({
     remaining.remove(best);
     final track = candidates[best];
     chosen.add(track);
-    final artist = artistKey(track);
-    if (artist.isNotEmpty) {
+    for (final artist in artistKeys(track)) {
       chosenArtists[artist] = (chosenArtists[artist] ?? 0) + 1;
     }
     previous = track;

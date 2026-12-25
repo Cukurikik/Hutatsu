@@ -207,20 +207,20 @@ extension PlayerScreenStateScaffold on PlayerScreenState {
                         initialPosition: psC.player.state.position,
                         initialDuration: psC.player.state.duration,
                         skipInfoFor: (pos) {
-                          for (final iv in psC.currentSkips) {
-                            if (pos >= iv.start &&
-                                pos < iv.end - const Duration(seconds: 1)) {
-                              return (
-                                label: isRecapSkip(iv.type)
-                                    ? 'Skip recap'
-                                    : iv.type == 'ed'
-                                    ? 'Skip ending'
-                                    : 'Skip opening',
-                                onSkip: () => psC.seekTo(iv.end),
-                              );
-                            }
-                          }
-                          return null;
+                          final iv = manualSkipAt(
+                            psC.currentSkips,
+                            pos,
+                            hideBeforeEnd: const Duration(seconds: 1),
+                          );
+                          if (iv == null) return null;
+                          return (
+                            label: isRecapSkip(iv.type)
+                                ? 'Skip recap'
+                                : isEndingSkip(iv.type)
+                                ? 'Skip ending'
+                                : 'Skip opening',
+                            onSkip: () => psC.seekTo(iv.end),
+                          );
                         },
                       ),
                     )

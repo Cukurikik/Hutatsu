@@ -114,7 +114,11 @@ internal fun MainActivity.mergeSubscriptions(incoming: List<Map<String, Any?>>) 
         val apiName = m["apiName"]?.toString() ?: continue
         val url = m["url"]?.toString() ?: continue
         if (apiName.isEmpty() || url.isEmpty()) continue
-        val last = counts["$apiName|$url"] ?: ((m["lastCount"] as? Number)?.toInt() ?: 0)
+        // Never let the baseline go backwards, but a Dart-side advance
+        // (its sweep already alerted) must raise the native baseline
+        // too, or the worker alerts the same episode again.
+        val incoming = (m["lastCount"] as? Number)?.toInt() ?: 0
+        val last = maxOf(counts["$apiName|$url"] ?: incoming, incoming)
         merged.put(
             org.json.JSONObject()
                 .put("apiName", apiName)
