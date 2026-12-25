@@ -467,10 +467,14 @@ void main() {
       // mencatat kegagalannya (stack durian+yuzu + remoteMode), jadi 395.
       // Rotasi RB1 vc23906: +1 situs debug gateway HELLO malformed
       // bermigrasi, jadi 396.
+      // Squash RB5 vc23915: +18 situs context: sah dari stack
+      // plum119-336 (catch kosong jadi warning/info ber-context
+      // statis, tanpa payload), diukur ulang fix CI vc23915,
+      // jadi 414.
       expect(
         migrated,
-        396,
-      ); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2, rotasi RB4 +4, rotasi RB1 +1.
+        414,
+      ); // R29 +113, vc23875 +4, vc23880 +11, vc23889 +2, rotasi RB3 +2, rotasi RB4 +4, rotasi RB1 +1, squash RB5 +18.
       // Ronde 54: one new [tag] line in ireader twin, so 248 remain.
       // Ronde 55: the [cloudstream] check-failure line was deleted
       // (it could carry the repo URL), so 247 remain.

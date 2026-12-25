@@ -50,11 +50,10 @@ class PhoneStremioSubtitlesTest {
         val messenger = Messenger()
         try {
             channelField.set(null, MethodChannel(messenger, "test/phone_player"))
-            val method = PhonePlayerActivity::class.java.getDeclaredMethod("reportSubtitleChoice", androidx.media3.common.TrackSelectionOverride::class.java).apply { isAccessible = true }
             val group = androidx.media3.common.TrackGroup(androidx.media3.common.Format.Builder().setSampleMimeType(MimeTypes.APPLICATION_SUBRIP).build())
-            method.invoke(controller.get(), androidx.media3.common.TrackSelectionOverride(group, 0))
+            controller.get().reportSubtitleChoice(androidx.media3.common.TrackSelectionOverride(group, 0))
             assertEquals(0, messenger.calls)
-            method.invoke(controller.get(), null)
+            controller.get().reportSubtitleChoice(null)
             assertEquals(1, messenger.calls)
         } finally {
             channelField.set(null, previous)
@@ -98,7 +97,7 @@ class PhoneStremioSubtitlesTest {
             } as ExoPlayer
             field("player").set(activity, fake)
             channelField.set(null, MethodChannel(messenger, "test/phone_player"))
-            PhonePlayerActivity::class.java.getDeclaredMethod("showAddonSubtitles").apply { isAccessible = true }.invoke(activity)
+            activity.showAddonSubtitles()
             val loading = ShadowAlertDialog.getLatestAlertDialog()
             if (stale) field("mediaGeneration").setInt(activity, field("mediaGeneration").getInt(activity) + 1)
             messenger.respond()

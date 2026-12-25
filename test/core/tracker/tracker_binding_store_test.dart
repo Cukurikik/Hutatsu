@@ -43,9 +43,11 @@ void main() {
       await box.put('sentinel', 7);
       final store = TrackerBindingStore();
       expect(store.get('k218x'), isEmpty);
-      await store.set('k218x', 'AniList', EntityId('a220'));
-      await store.remove('k218x', 'AniList');
-      await store.clear('k218x');
+      // jarum142: an unsaved pin must fail honestly, not inert.
+      await expectLater(store.set('k218x', 'AniList', EntityId('a220')),
+          throwsStateError);
+      await expectLater(store.remove('k218x', 'AniList'), throwsStateError);
+      await expectLater(store.clear('k218x'), throwsStateError);
       expect(store.get('k218x'), isEmpty);
       expect(box.get('sentinel'), 7);
       expect(box.length, 1);
@@ -63,8 +65,9 @@ void main() {
     test('pin218 box tertutup default tanpa reopen', () async {
       final store = TrackerBindingStore();
       expect(store.get('k218c'), isEmpty);
-      await store.set('k218c', 'AniList', EntityId('a222'));
-      await store.clear('k218c');
+      await expectLater(store.set('k218c', 'AniList', EntityId('a222')),
+          throwsStateError);
+      await expectLater(store.clear('k218c'), throwsStateError);
       expect(store.get('k218c'), isEmpty);
       expect(Hive.isBoxOpen(TrackerBindingStore.boxName), isFalse);
     });

@@ -475,16 +475,12 @@ class AnnouncementStore {
   }
 
   _AnnouncementBox get _box {
-    if (!Hive.isBoxOpen(boxName)) return const _AnnouncementBox.inert();
-    try {
-      return _AnnouncementBox(Hive.box<dynamic>(boxName));
-    } on HiveError {
-      // Already open as a foreign type (another path, backup, test):
-      // it can never hold announcement Maps + tombstone Lists and
-      // init() will not reopen an open box. Inert zero-write, and
-      // the foreign box is left exactly as found.
-      return const _AnnouncementBox.inert();
-    }
+    final box = whitelistedBoxOrNull(boxName);
+    // Closed or foreign-typed: inert zero-write, foreign box
+    // left exactly as found. Object/Object? boxes are readable.
+    return box == null
+        ? const _AnnouncementBox.inert()
+        : _AnnouncementBox(box);
   }
 
 

@@ -611,6 +611,16 @@ abstract final class ProfileOrphanSweep {
     try {
       return Hive.box(name);
     } catch (_) {
+      /* not a Box<dynamic> */
+    }
+    try {
+      return Hive.box<Object?>(name);
+    } catch (_) {
+      /* not a Box<Object?> */
+    }
+    try {
+      return Hive.box<Object>(name);
+    } catch (_) {
       return null;
     }
   }

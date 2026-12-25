@@ -1,15 +1,12 @@
 {
   "ar": {
-    "missing": 262,
+    "missing": 254,
     "extra": [],
     "duplicates": []
   },
   "de": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "en": {
@@ -18,66 +15,48 @@
     "duplicates": []
   },
   "es": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "fr": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "id": {
-    "missing": 235,
+    "missing": 227,
     "extra": [],
     "duplicates": []
   },
   "it": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "ja": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "pt": {
-    "missing": 262,
+    "missing": 254,
     "extra": [],
     "duplicates": []
   },
   "tr": {
-    "missing": 262,
+    "missing": 254,
     "extra": [],
     "duplicates": []
   },
   "zh": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   },
   "zh_TW": {
-    "missing": 371,
-    "extra": [
-      "monthView",
-      "weekView"
-    ],
+    "missing": 355,
+    "extra": [],
     "duplicates": []
   }
 }

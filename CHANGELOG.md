@@ -21,6 +21,14 @@ Build internal saat ini: 2.3.7 (version code naik pada tiap
 build internal; nomor final rilis mengikuti urutan merge).
 
 
+### Fixed
+- Rotasi CI-fix vc23916: whitelist Hive box Object/Object? di semua
+  store (akar 80 fail CI vc23915) + timeout per test 120s, perbaikan
+  33 unit test native Phone/Tv/Torrent, workflow Apple (pool Intel +
+  cron jam sepi) + Patrol (Java zulu) + Podfile guard, dan republish
+  index R2 (region auto, checksum when_required, transfer classic,
+  dispatch dry-run default); pin version code diselaraskan ke 23916.
+
 ### Added
 - Rotasi RB5 vc23915: stack plum+box1 siklus119-336 digabung ke
   main, termasuk perbaikan launch background (bitmap PNG

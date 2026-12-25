@@ -54,9 +54,9 @@ class DetailPrefs {
   }
 
   static Future<void> setReverseEpisodesDefault(bool value) async {
+    reverseEpisodesDefault = value;
     final box = await _openOrNull();
     if (box == null) return;
-    reverseEpisodesDefault = value;
     try {
       await box.put(_reverseKey, value);
     } on HiveError {

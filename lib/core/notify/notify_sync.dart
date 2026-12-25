@@ -4,6 +4,7 @@ import 'package:hive/hive.dart';
 
 import '../announce/announcement.dart';
 import '../hive/hive_key.dart';
+import '../hive/safe_box.dart';
 import '../mode/content_mode.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_rows.dart';
@@ -128,14 +129,8 @@ class NotifySync {
   // crashing HiveError on every sign-in/watch (siklus193): reads
   // see no box, writes are inert, the foreign box stays untouched
   // and a closed box is never reopened here.
-  static Box<dynamic>? _boxOrNull(String name) {
-    if (!Hive.isBoxOpen(name)) return null;
-    try {
-      return Hive.box(name);
-    } on HiveError {
-      return null;
-    }
-  }
+  static Box<dynamic>? _boxOrNull(String name) =>
+      whitelistedBoxOrNull(name);
 
   // ── account changes ─────────────────────────────────────────────────────
 

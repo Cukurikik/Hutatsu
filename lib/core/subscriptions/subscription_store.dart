@@ -168,14 +168,8 @@ class SubscriptionStore {
   // subscription surface with HiveError. The foreign box is left
   // untouched and a closed box is never reopened here; init() owns
   // opening.
-  Box<dynamic>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   List<Subscription> all() =>
       _boxOrNull?.values
@@ -201,7 +195,7 @@ class SubscriptionStore {
 
   /// Subscribes (or re-subscribes): stamps the time and forgets any removal.
   Future<void> add(Subscription sub) async {
-    final box = _boxOrNull;
+    final box = await whitelistedBoxOrOpen(boxName);
     if (box == null) return;
     await put(sub.copyWith(updatedAt: _clock.now().millisecondsSinceEpoch));
     await box.delete(_t(sub.sourceId, sub.url));
@@ -209,9 +203,10 @@ class SubscriptionStore {
 
   /// Stores [sub] exactly as given — for restoring from the account or a backup,
   /// where the original time must be kept.
-  Future<void> put(Subscription sub) =>
-      _boxOrNull?.put(_k(sub.sourceId, sub.url), sub.toMap()) ??
-      Future<void>.value();
+  Future<void> put(Subscription sub) async {
+    final box = await whitelistedBoxOrOpen(boxName);
+    await box?.put(_k(sub.sourceId, sub.url), sub.toMap());
+  }
 
   Future<void> remove(SourceId sourceId, WebUrl url) async {
     final box = _boxOrNull;

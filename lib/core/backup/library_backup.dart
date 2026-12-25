@@ -248,8 +248,8 @@ class LibraryBackup {
     final b = _LibraryMapBox.open(box);
     return [
       for (final key in b.keys)
-        if (!key.toString().startsWith('p:'))
-          _withoutCoverHeaders(b.get(key) ?? const {}),
+        if (!key.toString().startsWith('p:') && b.get(key) != null)
+          _withoutCoverHeaders(b.get(key)!),
     ];
   }
 
@@ -261,8 +261,8 @@ class LibraryBackup {
     final b = _LibraryMapBox.open(box);
     return {
       for (final key in b.keys)
-        if (key.toString().startsWith('p:'))
-          key.toString(): _withoutCoverHeaders(b.get(key) ?? const {}),
+        if (key.toString().startsWith('p:') && b.get(key) != null)
+          key.toString(): _withoutCoverHeaders(b.get(key)!),
     };
   }
 
@@ -274,8 +274,11 @@ class LibraryBackup {
   /// opened elsewhere (Box<Map> vs the untyped Box list_status uses) — Hive
   /// throws if you reopen a box under a different type parameter.
   Map<String, dynamic> _dumpKeyed(String box, {required bool asMap}) {
+    if (!Hive.isBoxOpen(box)) return const {};
+    // Scalar boxes (list_status) may be Box<String>, which
+    // _boxFor rejects; the typed readers below handle it.
     final b = _boxFor(box, map: asMap);
-    if (b == null) return const {};
+    if (asMap && b == null) return const {};
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       return {
@@ -328,7 +331,7 @@ class LibraryBackup {
       profileId,
       SmartCollectionStore.payloadKey,
     );
-    final smart = _boxFor(_smartBox, map: false);
+    final smart = _boxFor(_smartBox, map: true);
     if (smart == null) return const {};
     final value = smart.getRaw(key);
     return value == null ? const {} : {key: value};
@@ -839,8 +842,9 @@ class LibraryBackup {
     Object? raw, {
     required bool asMap,
   }) async {
+    if (raw is! Map || !Hive.isBoxOpen(box)) return;
     final b = _boxFor(box, map: asMap);
-    if (b == null || raw is! Map) return;
+    if (asMap && b == null) return;
     if (asMap) {
       final b = _LibraryMapBox.open(box);
       for (final e in raw.entries) {

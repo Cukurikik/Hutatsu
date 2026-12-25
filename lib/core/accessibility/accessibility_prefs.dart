@@ -150,9 +150,7 @@ abstract final class AccessibilityPrefs {
         subtitleScale: playback.subtitleScale,
       ).normalized();
 
-  static Future<Box> _open() async => Hive.isBoxOpen(boxName)
-      ? Hive.box(boxName)
-      : await openBoxSafely(boxName);
+  static Future<Box<dynamic>?> _open() => whitelistedBoxOrOpen(boxName);
 
   static bool _incognitoListenerAttached = false;
 
@@ -171,13 +169,13 @@ abstract final class AccessibilityPrefs {
       });
     }
     final box = await _open();
-    final storedScale = box.get(_fontScaleKey);
+    final storedScale = box?.get(_fontScaleKey);
     _fontScale = AccessibilityDraft.finiteScaleOrDefault(
       storedScale is num ? storedScale.toDouble() : 1.0,
       AccessibilityDraft.minFontScale,
       AccessibilityDraft.maxFontScale,
     );
-    _highContrast = box.get(_highContrastKey) == true;
+    _highContrast = box?.get(_highContrastKey) == true;
     AppColors.highContrast = _highContrast;
   }
 
@@ -190,8 +188,8 @@ abstract final class AccessibilityPrefs {
     final value = draft.normalized();
     _clearSessionSeams();
     final box = await _open();
-    await box.put(_fontScaleKey, value.fontScale);
-    await box.put(_highContrastKey, value.highContrast);
+    await box?.put(_fontScaleKey, value.fontScale);
+    await box?.put(_highContrastKey, value.highContrast);
     _fontScale = value.fontScale;
     _highContrast = value.highContrast;
     AppColors.highContrast = value.highContrast;

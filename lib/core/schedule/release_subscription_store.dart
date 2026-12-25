@@ -121,7 +121,14 @@ class ReleaseSubscriptionStore {
   }
 
   Future<bool> _putOrFalse(String key, Object value) async {
-    if (!Hive.isBoxOpen(boxName)) return false;
+    if (!Hive.isBoxOpen(boxName)) {
+      // Closed reopens on write and persists (pin201); foreign
+      // stays inert via whitelistedBoxOrOpen returning null.
+      final box = await whitelistedBoxOrOpen(boxName);
+      if (box == null) return false;
+      await box.put(key, value);
+      return true;
+    }
     for (final open in <Future<void> Function(String, Object) Function()>[
       () => Hive.box<dynamic>(boxName).put,
       () => Hive.box<Object?>(boxName).put,

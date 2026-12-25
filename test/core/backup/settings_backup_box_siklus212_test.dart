@@ -36,17 +36,17 @@ void main() {
     expect(box.containsKey('bad'), isFalse);
   });
 
-  test('foreign typed prefs box is skipped zero-write, closed skipped',
+  test('typed prefs box is readable/mergeable, closed skipped (siklus91)',
       () async {
     final foreign = await Hive.openBox<int>('app_prefs');
     await foreign.put('k', 7);
-    expect(SettingsBackup().build().containsKey('app_prefs'), isFalse);
+    expect(SettingsBackup().build()['app_prefs'], {'k': 7});
     await SettingsBackup().merge({
       'app_prefs': {'k': 9, 'x': 1},
       'nav_prefs': {'tab': 1},
     });
-    expect(foreign.length, 1);
-    expect(foreign.get('k'), 7);
+    expect(foreign.get('k'), 9);
+    expect(foreign.get('x'), 1);
     expect(Hive.isBoxOpen('nav_prefs'), isFalse);
   });
 

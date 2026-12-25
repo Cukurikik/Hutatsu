@@ -16,6 +16,11 @@ on:
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
+    inputs:
+      execute:
+        description: "Publish sungguhan ke R2 + commit index (default: dry-run validasi saja, nol publish)"
+        type: boolean
+        default: false
 
 concurrency:
   group: official-plugin-index-republish
@@ -61,24 +66,75 @@ jobs:
       - name: Verify regenerated index
         run: dart run tool/generate_official_plugin_index.dart --check
 
+      # Publish hanya pada cron terjadwal atau dispatch eksplisit
+      # execute=true (gerbang owner); dispatch polos = dry-run.
       - name: Publish artifact + entry first, index last
+        if: github.event_name == 'schedule' || inputs.execute
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ vars.R2_BUCKET }}
+          # R2 bukan AWS: region wajib auto, dan aws-cli baru
+          # mengirim checksum CRC (when_supported) + transfer
+          # client CRT yang ditolak R2 sebagai
+          # SignatureDoesNotMatch pada PutObject (run
+          # 50803858072, 21 Des 2026). when_required +
+          # preferred_transfer_client classic (config di bawah,
+          # setelan itu hanya hidup di config file) adalah
+          # jalur yang didokumentasikan Cloudflare untuk R2.
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          AWS_EC2_METADATA_DISABLED: "true"
         run: |
           set -euo pipefail
+          # Secret hasil paste bisa membawa spasi/newline ekor;
+          # satu byte itu saja membuat SigV4 tidak cocok.
+          # Nilai tidak pernah dicetak, hanya dibersihkan.
+          R2_ACCOUNT_ID="$(printf '%s' "${R2_ACCOUNT_ID:-}" | tr -d '[:space:]')"
+          AWS_ACCESS_KEY_ID="$(printf '%s' "${AWS_ACCESS_KEY_ID:-}" | tr -d '[:space:]')"
+          AWS_SECRET_ACCESS_KEY="$(printf '%s' "${AWS_SECRET_ACCESS_KEY:-}" | tr -d '[:space:]')"
+          R2_BUCKET="$(printf '%s' "${R2_BUCKET:-}" | tr -d '[:space:]')"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
           missing=""
-          [ -n "${R2_ACCOUNT_ID:-}" ] || missing="$missing R2_ACCOUNT_ID"
-          [ -n "${AWS_ACCESS_KEY_ID:-}" ] || missing="$missing R2_ACCESS_KEY_ID"
-          [ -n "${AWS_SECRET_ACCESS_KEY:-}" ] || missing="$missing R2_SECRET_ACCESS_KEY"
+          [ -n "$R2_ACCOUNT_ID" ] || missing="$missing R2_ACCOUNT_ID"
+          [ -n "$AWS_ACCESS_KEY_ID" ] || missing="$missing R2_ACCESS_KEY_ID"
+          [ -n "$AWS_SECRET_ACCESS_KEY" ] || missing="$missing R2_SECRET_ACCESS_KEY"
           if [ -n "$missing" ]; then
             echo "::error::Official index NOT published; missing secret(s):$missing"
             exit 1
           fi
+          if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
+            echo "::error::R2_ACCOUNT_ID bukan account id Cloudflare 32 hex; endpoint R2 pasti salah (nilai tidak dicetak)"
+            exit 1
+          fi
           bucket="${R2_BUCKET:-hutatsu-public-assets}"
           endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          export AWS_CONFIG_FILE="$RUNNER_TEMP/aws-r2-config"
+          printf '[default]\nregion = auto\nrequest_checksum_calculation = when_required\nresponse_checksum_validation = when_required\ns3 =\n    preferred_transfer_client = classic\n' > "$AWS_CONFIG_FILE"
+          aws --version
+          # Preflight bertanda tangan sebelum unggah apa pun:
+          # 404 = kredensial+endpoint+bucket lolos tanda tangan
+          # (objek memang belum ada); galat lain (mis.
+          # SignatureDoesNotMatch/AccessDenied) berhenti di
+          # sini tanpa unggahan parsial.
+          set +e
+          preflight="$(aws s3api head-object --bucket "$bucket" \
+            --key ext-index/plugins/index.json \
+            --endpoint-url "$endpoint" 2>&1)"
+          preflight_code=$?
+          set -e
+          if [ "$preflight_code" -ne 0 ]; then
+            case "$preflight" in
+              *404*|*NotFound*|*NoSuchKey*)
+                echo "preflight R2 lolos (index belum ada, 404)" ;;
+              *)
+                echo "::error::preflight R2 gagal sebelum unggah; periksa pasangan R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY milik akun R2_ACCOUNT_ID yang sama dan scope token ke bucket $bucket"
+                printf '%s\n' "$preflight" >&2
+                exit 1 ;;
+            esac
+          fi
           # Upload every seed artifact/entry named by the registry first,
           # so the index never points at a missing object.
           python3 - <<'PY' > /tmp/seed-paths.txt
@@ -100,6 +156,7 @@ jobs:
             --content-type application/json
 
       - name: Verify live index carries entrySha256 and fresh generatedAt
+        if: github.event_name == 'schedule' || inputs.execute
         run: |
           set -euo pipefail
           curl -fsS -m 30 \
@@ -119,6 +176,7 @@ jobs:
           PY
 
       - name: Upload regenerated index for commit job
+        if: github.event_name == 'schedule' || inputs.execute
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: official-plugin-index-${{ github.sha }}
@@ -131,6 +189,7 @@ jobs:
   # dari job republish lewat artifact, lalu commit [skip ci].
   commit-index:
     needs: republish
+    if: github.event_name == 'schedule' || inputs.execute
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
+import '../hive/safe_box.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 import '../platform/platform_info.dart';
@@ -75,14 +76,8 @@ class AppIconService {
   /// Null when the shared box is closed or was opened with a
   /// foreign type: a plain Hive.box call crashes HiveError
   /// there, and selectedId is read synchronously by Settings.
-  Box<dynamic>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   /// The selected icon id. Falls back to [defaultId] for anything unknown, so a
   /// build that drops an option can't leave the UI with no selection.

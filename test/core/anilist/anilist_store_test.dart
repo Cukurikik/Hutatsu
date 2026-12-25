@@ -362,6 +362,7 @@ void main() {
       await Hive.close();
       dir218 = await Directory.systemTemp.createTemp('pin218plum');
       Hive.init(dir218.path);
+      AniListStore.resetSessionCacheForTest();
     });
     tearDown(() async {
       await Hive.close();

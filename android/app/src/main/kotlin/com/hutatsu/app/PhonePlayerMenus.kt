@@ -223,13 +223,13 @@ internal fun PhonePlayerActivity.showSleepMenu() {
 }
 
 @UnstableApi
-internal fun PhonePlayerActivity.showMoreMenu() {
+internal fun PhonePlayerActivity.showMoreMenu(fullList: Boolean = false) {
     handler.removeCallbacks(hideRunnable)
     val portrait = isPortraitCard()
     val portraitShortcuts = setOf("tracks", "sources", "episodes", "rotate")
     val items = mutableListOf<Triple<String, Int, () -> Unit>>()
     fun add(label: Int, icon: Int, shortcut: String? = null, action: () -> Unit) {
-        if (shortcut != null) {
+        if (shortcut != null && !fullList) {
             val duplicate = if (portrait) {
                 shortcut in portraitShortcuts
             } else {

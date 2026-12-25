@@ -169,9 +169,9 @@ class SourceHealthStore extends ChangeNotifier {
 
   /// Opens the box. Call once during app bootstrap before constructing.
   static Future<void> init() async {
-    if (!Hive.isBoxOpen(boxName)) {
-      await openBoxSafely(boxName);
-    }
+    // Best-effort: Hive uninitialized/foreign must never throw
+    // into search or the health screen (CI hang root).
+    await whitelistedBoxOrOpen(boxName);
   }
 
   /// Null when the box is closed or already open with a foreign type;

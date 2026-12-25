@@ -69,14 +69,8 @@ class TorrentPrivacy {
   /// consent must fail closed (never consented, writes inert)
   /// instead of crashing on a plain Hive.box call. Reads never
   /// reopen the box; [init] is what opens it.
-  static Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  static Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   String get _key => 'p2pConsent:${_profileId()}';
 
@@ -109,7 +103,7 @@ class TorrentPrivacy {
   /// cleaned); the actual profile still has to consent once
   /// it loads — fail-safe, never a leak.
   Future<void> setConsented(bool value) async {
-    final box = _boxOrNull;
+    final box = await whitelistedBoxOrOpen(boxName);
     if (box == null) return;
     if (_profileId() == notLoadedProfileId) {
       await box.delete(_key);

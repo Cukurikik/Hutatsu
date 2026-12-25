@@ -67,11 +67,10 @@ class BannerStyle {
     } on HiveError {
       // Not Object-typed either.
     }
-    try {
-      return Hive.box<String>(boxName);
-    } on HiveError {
-      return null;
-    }
+    // String is foreign here: app_prefs is shared and a
+    // String-typed box must fail closed zero-write (pin159),
+    // never accept banner writes just because they are strings.
+    return null;
   }
 
   static EntityId get selectedId {

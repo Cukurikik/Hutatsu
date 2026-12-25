@@ -47,10 +47,6 @@ class PhonePlayerProgressOwnershipTest {
         val controller = Robolectric.buildActivity(PhonePlayerActivity::class.java, intent).create().start().resume()
         val activity = controller.get()
         fun field(name: String) = PhonePlayerActivity::class.java.getDeclaredField(name).apply { isAccessible = true }
-        fun call(name: String, vararg args: Any?) {
-            PhonePlayerActivity::class.java.declaredMethods.single { it.name == name }.apply { isAccessible = true }
-                .invoke(activity, *args)
-        }
         val messenger = Messenger()
         val channelField = PhonePlayerBridge::class.java.getDeclaredField("channel").apply { isAccessible = true }
         val previousChannel = channelField.get(null)
@@ -73,17 +69,17 @@ class PhonePlayerProgressOwnershipTest {
             field("everPlayed").setBoolean(activity, true)
             field("playbackStarted").setBoolean(activity, true)
             channelField.set(null, MethodChannel(messenger, "test/phone_player"))
-            call("loadEpisode", 3)
+            activity.loadEpisode(3)
             assertEquals(2, messenger.calls.first { it.method == "saveProgress" }.argument<Int>("index"))
             assertEquals(3, messenger.calls.first { it.method == "resolveEpisode" }.argument<Int>("index"))
-            if (fail) call("failSwitch", "Could not load")
+            if (fail) activity.failSwitch("Could not load")
             if (resolve) {
-                call("applyResolved", 3, mapOf("url" to "file:///new-episode"), field("mediaGeneration").get(activity))
+                activity.applyResolved(3, mapOf("url" to "file:///new-episode"), field("mediaGeneration").getInt(activity))
                 field("playbackStarted").setBoolean(activity, true)
-                call("sendProgress")
+                activity.sendProgress()
                 assertEquals(3, messenger.calls.last { it.method == "saveProgress" }.argument<Int>("index"))
             }
-            call("reportClosed", 42_000L, 100_000L)
+            activity.reportClosed(42_000L, 100_000L)
             val closed = messenger.calls.last { it.method == "playerClosed" }
             assertEquals(if (resolve) 3 else 2, closed.argument<Int>("episodeIndex"))
             assertEquals(42_000L, closed.argument<Long>("positionMs"))

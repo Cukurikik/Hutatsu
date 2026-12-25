@@ -58,6 +58,14 @@
                 android:textStyle="bold" />
         </com.hutatsu.app.PlaybackTitlePulse>
 
+        <com.hutatsu.app.PhoneLoadingIndicatorView
+            android:id="@+id/loading_spinner"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:contentDescription="@string/phone_player_desc_loading" />
+
         <TextView
             android:id="@+id/loading_episode"
             android:layout_width="wrap_content"

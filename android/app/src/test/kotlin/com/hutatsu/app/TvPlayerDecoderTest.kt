@@ -50,9 +50,7 @@ class TvPlayerDecoderTest {
         val intent = Intent(context, TvPlayerActivity::class.java)
         if (mode != null) intent.putExtra(TvPlayerActivity.EXTRA_DECODER_MODE, mode)
         val activity = Robolectric.buildActivity(TvPlayerActivity::class.java, intent).get()
-        return TvPlayerActivity::class.java.getDeclaredMethod("renderersFactory").apply {
-            isAccessible = true
-        }.invoke(activity) as DefaultRenderersFactory
+        return activity.renderersFactory() as DefaultRenderersFactory
     }
 
     private fun setting(factory: DefaultRenderersFactory, name: String): Any =

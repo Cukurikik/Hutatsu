@@ -39,8 +39,9 @@ class TorrentStopCompletionTest {
             override fun error(code: String, message: String?, details: Any?) { fail(code) }
             override fun notImplemented() { fail("stop not implemented") }
         }
-        TorrentEngine::class.java.getDeclaredMethod("stopStream", String::class.java, MethodChannel.Result::class.java)
-            .apply { isAccessible = true }.invoke(engine, "", result)
+        TorrentEngine::class.java.getDeclaredMethod(
+            "stopStream", Int::class.javaPrimitiveType, MethodChannel.Result::class.java,
+        ).apply { isAccessible = true }.invoke(engine, 1, result)
         val deadline = System.currentTimeMillis() + 5000
         while (!complete.get() && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()

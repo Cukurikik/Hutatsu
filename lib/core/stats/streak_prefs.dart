@@ -53,14 +53,8 @@ class StreakPrefs {
   /// opened with a foreign type: a plain Hive.box call crashes
   /// with HiveError in both states, so reads fall back to the
   /// shipped default and writes are inert instead.
-  static Box? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  static Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   /// True unless this identity turned the streak off. A missing
   /// box or a wrong-typed value reads as the shipped default.

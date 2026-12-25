@@ -33,9 +33,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java
+        # zulu, BUKAN temurin: run 24 Des 2026 step ini gagal
+        # karena temurin bergantung API Adoptium yang offline
+        # (balasan HTML). ci.yml + native-tests.yml sudah zulu
+        # 17.0.13 dan hijau; selaraskan distribusinya.
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: "17.0.13"
 
       - name: Set up Flutter

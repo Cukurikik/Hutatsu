@@ -227,14 +227,23 @@ void main() {
         isFalse,
       );
       expect(store.profiles.where((p) => p.id == 'prof-x').single.isKids, isFalse);
-      // _saveLocal failure (box closed) must not throw or keep a
-      // phantom in-memory profile.
+      // Closed box reopens through the whitelist opener and the
+      // adopt persists (RB5); a real _saveLocal failure (fault
+      // injector) must not throw or keep a phantom profile.
       await Hive.box('viewer_profiles').close();
       expect(
         await store.adoptTransferredProfile({'id': 'prof-y', 'name': 'Why'}),
+        isTrue,
+      );
+      expect(store.profiles.where((p) => p.id == 'prof-y'), hasLength(1));
+      final failing = ViewerProfileStore(
+        saveLocalFaultInjector: () async => throw StateError('disk full'),
+      );
+      expect(
+        await failing.adoptTransferredProfile({'id': 'prof-z', 'name': 'Zed'}),
         isFalse,
       );
-      expect(store.profiles.where((p) => p.id == 'prof-y'), isEmpty);
+      expect(failing.profiles.where((p) => p.id == 'prof-z'), isEmpty);
     });
   });
 

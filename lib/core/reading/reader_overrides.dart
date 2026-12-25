@@ -31,14 +31,8 @@ class ReaderOverrideStore {
   /// override reads happen synchronously while building the
   /// reader. Fail closed — no override, global prefs apply,
   /// setters inert — instead of crashing the reading surface.
-  Box<dynamic>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   String _key(SourceId sourceId, ShowId showId) =>
       hiveKey('$sourceId:$showId');
@@ -58,8 +52,8 @@ class ReaderOverrideStore {
     // Junk entries may carry non-String keys; Map.from would
     // throw on those, so keep only the String-keyed fields.
     return {
-      for (final e in raw.entries)
-        if (e.key is String) e.key as String: e.value,
+      if (_valid(raw['mode'], _modes) != null) 'mode': raw['mode'],
+      if (_valid(raw['fit'], _fits) != null) 'fit': raw['fit'],
     };
   }
 

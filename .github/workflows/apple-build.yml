@@ -30,9 +30,15 @@ name: Apple build (iOS no-codesign)
 # terverifikasi oleh workflow ini.
 on:
   schedule:
-    # 09:15 UTC, sesudah nightly.yml (08:30 UTC) supaya dua build
-    # malam tidak berebut perhatian saat merah bersamaan.
-    - cron: "15 9 * * *"
+    # 03:47 UTC = 12:47 JST (malam AS, jam sepi runner macOS).
+    # Run 23-24 Des 2026 job iOS cancelled tanpa runner sama sekali:
+    # annotation GitHub "not acquired by Runner of type hosted" +
+    # "capacity constraints ... macOS arm64 runners" sesudah ~15
+    # menit antre. Itu kekurangan kapasitas pool arm64, BUKAN
+    # timeout-minutes (hitungan timeout mulai sesudah runner
+    # didapat) — menaikkan timeout tidak menolong. Mitigasi:
+    # jadwal jam sepi + pool Intel di bawah.
+    - cron: "47 3 * * *"
   workflow_dispatch:
     inputs:
       build_tvos:
@@ -51,7 +57,11 @@ permissions:
 jobs:
   ios:
     name: iOS release build (no codesign)
-    runs-on: macos-15
+    # Pool Intel terpisah dari arm64 yang kehabisan kapasitas
+    # (label resmi GitHub, 4 CPU/14 GB, tersedia sampai Agu 2027).
+    # Bukti compile+link sama; arsitektur host tidak mengubah
+    # target iphoneos arm64 yang dibangun.
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -131,7 +141,7 @@ jobs:
   tvos-probe:
     name: tvOS probe (manual, toolchain flutter-tvos belum dipin)
     if: github.event_name == 'workflow_dispatch' && inputs.build_tvos
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

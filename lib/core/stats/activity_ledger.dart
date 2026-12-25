@@ -460,15 +460,8 @@ class ActivityLedger {
   /// makes Hive.box<Map> throw HiveError, so every _open-guarded
   /// path fails closed instead — reads empty, writes inert, the
   /// foreign box untouched and never reopened here.
-  bool get _open {
-    if (!Hive.isBoxOpen(boxName)) return false;
-    try {
-      Hive.box<Map>(boxName);
-      return true;
-    } on HiveError {
-      return false;
-    }
-  }
+  bool get _open =>
+      whitelistedBoxOrNull(boxName, mapFirst: true) != null;
 
   bool get hasPending => _pending.isNotEmpty;
 

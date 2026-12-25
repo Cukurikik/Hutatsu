@@ -283,10 +283,13 @@ void main() {
         'id': '2',
         'title': 'Other profile',
       });
-      await box.put('s::3', 'mistyped-row');
       final snap = snap217();
       expect(snap.myList.length, 1);
       expect(snap.myList.single['title'], 'Mine');
+      // Junk identity row fails closed damaged (siklus257),
+      // never a silently incomplete export.
+      await box.put('s::3', 'mistyped-row');
+      expect(snap217, throwsA(isA<TransferException>()));
     });
 
     test('pin217 box Object sah terbaca snapshot', () async {
@@ -295,10 +298,11 @@ void main() {
       expect(snap217().myList.length, 1);
     });
 
-    test('pin217 box asing int snapshot kosong zero-write utuh', () async {
+    test('pin217 box asing int snapshot damaged zero-write utuh', () async {
       final box = await Hive.openBox<int>('my_list');
       await box.put('sentinel', 7);
-      expect(snap217().myList, isEmpty);
+      // siklus247: foreign source box fails closed damaged.
+      expect(snap217, throwsA(isA<TransferException>()));
       expect(box.get('sentinel'), 7);
       expect(box.length, 1);
     });

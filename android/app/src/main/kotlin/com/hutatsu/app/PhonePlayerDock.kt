@@ -190,6 +190,11 @@ internal fun PhonePlayerActivity.setUnlockHintVisible(visible: Boolean) {
         if (visible) {
             if (v.visibility != View.VISIBLE) { v.alpha = 0f; v.visibility = View.VISIBLE }
             v.animate().alpha(1f).setDuration(200L).start()
+        } else if (!controlsLocked) {
+            // Unlocked: the hint must not linger (or stay tappable) while
+            // a fade runs; only the locked auto-hide fades out.
+            v.alpha = 0f
+            v.visibility = View.GONE
         } else {
             v.animate().alpha(0f).setDuration(200L)
                 .withEndAction { if (v.alpha == 0f) v.visibility = View.GONE }.start()

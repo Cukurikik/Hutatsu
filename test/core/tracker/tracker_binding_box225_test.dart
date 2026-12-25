@@ -39,9 +39,9 @@ void main() {
     await foreign.put('keep', 7);
     final s = TrackerBindingStore();
     expect(s.get('k'), isEmpty);
-    await s.set('k', 'AniList', EntityId('999'));
-    await s.remove('k', 'AniList');
-    await s.clear('k');
+    await expectLater(s.set('k', 'AniList', EntityId('999')), throwsStateError);
+    await expectLater(s.remove('k', 'AniList'), throwsStateError);
+    await expectLater(s.clear('k'), throwsStateError);
     expect(foreign.get('keep'), 7);
     expect(foreign.length, 1);
     expect(Hive.isBoxOpen(TrackerBindingStore.boxName), isTrue);
@@ -50,8 +50,8 @@ void main() {
   test('225 tertutup inert kosong tanpa reopen', () async {
     final s = TrackerBindingStore();
     expect(s.get('k'), isEmpty);
-    await s.set('k', 'AniList', EntityId('999'));
-    await s.clear('k');
+    await expectLater(s.set('k', 'AniList', EntityId('999')), throwsStateError);
+    await expectLater(s.clear('k'), throwsStateError);
     expect(Hive.isBoxOpen(TrackerBindingStore.boxName), isFalse);
   });
 }

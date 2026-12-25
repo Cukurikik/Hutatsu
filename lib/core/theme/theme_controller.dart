@@ -51,14 +51,8 @@ class ThemeController {
   /// foreign type: a plain Hive.box call crashes HiveError
   /// there, and theme getters are read synchronously while
   /// building Detail/Settings/player surfaces.
-  static Box<dynamic>? get _boxOrNull {
-    if (!Hive.isBoxOpen(boxName)) return null;
-    try {
-      return Hive.box(boxName);
-    } on HiveError {
-      return null;
-    }
-  }
+  static Box<dynamic>? get _boxOrNull =>
+      whitelistedBoxOrNull(boxName);
 
   static bool _bool(String key, bool fallback) {
     final v = _boxOrNull?.get(key);

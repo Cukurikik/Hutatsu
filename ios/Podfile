@@ -35,9 +35,21 @@ target 'Runner' do
     inherit! :search_paths
   end
   # Patrol E2E UI tests (see patrol_test/README.md for the one-time
-  # Xcode target creation this entry pairs with).
-  target 'RunnerUITests' do
-    inherit! :complete
+  # Xcode target creation this entry pairs with). The Xcode target
+  # does not exist in Runner.xcodeproj yet, and declaring it here
+  # unconditionally makes every `pod install` fail ("Unable to find
+  # a target named RunnerUITests"), which turned the Apple nightly
+  # build red on 21-22 Dec 2026. Declare it only once the target
+  # really exists; creating it in Xcode re-enables this entry with
+  # no Podfile change.
+  runner_pbxproj = File.expand_path(
+    'Runner.xcodeproj/project.pbxproj', __dir__
+  )
+  if File.exist?(runner_pbxproj) &&
+     File.read(runner_pbxproj).include?('RunnerUITests')
+    target 'RunnerUITests' do
+      inherit! :complete
+    end
   end
 end
 

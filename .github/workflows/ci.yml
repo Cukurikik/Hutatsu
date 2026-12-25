@@ -169,7 +169,11 @@ jobs:
         # lagi di 90 min (0 [E], hang di gate berat), jadi hang
         # guard 150 min, job guard 210 min (fold RB5 vc23915).
         timeout-minutes: 150
-        run: flutter test --concurrency=2
+        # --timeout=120s: per-test hang guard. vc23915 run
+        # 51773817594 went silent after 11:58UTC and burned the
+        # full 150m step timeout; a wedged test must fail fast
+        # and name itself instead of hanging both workers.
+        run: flutter test --concurrency=2 --timeout=120s
 
       - name: Provide google-services.json when the secret exists
         # Firebase config is gitignored (android/.gitignore) and only exists

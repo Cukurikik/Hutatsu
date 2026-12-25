@@ -1847,7 +1847,11 @@ class HiveDetailOfflineStore implements DetailOfflineStore {
     ]) {
       try {
         return open();
-      } catch (_) {}
+      } catch (_) {
+        // Not this spelling of the box; try the next one. If none
+        // match the box is foreign-typed and _boxOrNull returns
+        // null (fail-closed), so silence here is safe.
+      }
     }
     return null;
   }

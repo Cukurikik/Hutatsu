@@ -43,8 +43,11 @@ void main() {
     final svc = AppIconService();
     expect(svc.selectedId, AppIconService.defaultId);
     await svc.select(const EntityId('crescent'));
+    // Legacy id is not selectable; reconciled migrates to torii
+    // and tries the native set exactly once.
+    expect(calls.where((c) => c.method == 'set').length, 0);
+    expect(await svc.reconciledId(), AppIconService.defaultId);
     expect(calls.where((c) => c.method == 'set').length, 1);
-    expect(await svc.reconciledId(), 'crescent');
     expect(foreign.length, 1);
     expect(foreign.get('appIconId'), ['crescent']);
   });
@@ -53,7 +56,8 @@ void main() {
     final svc = AppIconService();
     expect(svc.selectedId, AppIconService.defaultId);
     await svc.select(const EntityId('crescent'));
-    expect(calls.where((c) => c.method == 'set').length, 1);
+    // Closed box + legacy id: inert, no native call (siklus164).
+    expect(calls.where((c) => c.method == 'set').length, 0);
     expect(await svc.reconciledId(), AppIconService.defaultId);
   });
 
@@ -61,7 +65,7 @@ void main() {
     final box = await Hive.openBox<Object>(AppIconService.boxName);
     await box.put('appIconId', 'crescent');
     final svc = AppIconService();
-    expect(svc.selectedId, const EntityId('crescent'));
+    expect(svc.selectedId, AppIconService.defaultId);
     await box.put('appIconId', 'classic');
     expect(await svc.reconciledId(), AppIconService.defaultId);
     expect(box.get('appIconId'), AppIconService.defaultId);

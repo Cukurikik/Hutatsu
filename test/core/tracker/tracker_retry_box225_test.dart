@@ -49,7 +49,7 @@ void main() {
     await foreign.put('keep', 7);
     final s = HiveTrackerRetryStore();
     expect(await s.load(), isEmpty);
-    await s.save([_w()]);
+    await expectLater(s.save([_w()]), throwsStateError);
     expect(foreign.get('keep'), 7);
     expect(foreign.length, 1);
     expect(Hive.isBoxOpen(HiveTrackerRetryStore.boxName), isTrue);

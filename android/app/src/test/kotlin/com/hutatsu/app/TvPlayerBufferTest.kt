@@ -56,9 +56,7 @@ class TvPlayerBufferTest {
             .putExtra(TvPlayerActivity.EXTRA_BUF_BYTES, bytes)
             .putExtra(TvPlayerActivity.EXTRA_BUF_BACK_MS, backMs)
         val activity = Robolectric.buildActivity(TvPlayerActivity::class.java, intent).get()
-        return TvPlayerActivity::class.java.getDeclaredMethod("loadControl").apply {
-            isAccessible = true
-        }.invoke(activity)!!
+        return activity.loadControl()
     }
 
     private fun field(control: Any, name: String): Any =

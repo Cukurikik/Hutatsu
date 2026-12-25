@@ -246,7 +246,7 @@ internal fun PhonePlayerActivity.onCreateBody(savedInstanceState: Bundle?) {
     }
     findViewById<View>(R.id.btn_more).setOnClickListener {
         bumpControls()
-        showMoreMenu()
+        showMoreMenu(fullList = true)
     }
     // The XML inflates the two-row actions; the portrait mini-card swaps
     // in its single-row variant before anything binds to it.

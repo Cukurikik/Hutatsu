@@ -1,0 +1,63 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Gerbang WORKFLOW-INDEX (25 Des 2026): publish index plugin
+/// resmi ke R2 gagal SignatureDoesNotMatch (run 50803858072,
+/// 21 Des 2026) karena aws-cli runner tanpa region auto,
+/// checksum when_required, dan transfer client classic.
+/// Pin disjoint dari ci_hardening_gate_test (AY83): file ini
+/// hanya memin kontrak publish R2 + gerbang dry-run dispatch.
+void main() {
+  final text = File('.github/workflows/'
+          'official-plugin-index-republish.yml')
+      .readAsStringSync();
+
+  test('dispatch polos dry-run, publish hanya schedule/execute', () {
+    expect(text, contains('execute:'));
+    expect(text, contains('default: false'));
+    expect(
+      "github.event_name == 'schedule' || inputs.execute"
+          .allMatches(text)
+          .length,
+      greaterThanOrEqualTo(4),
+      reason: 'publish/verify-live/upload/commit wajib tergerbang',
+    );
+  });
+
+  test('aws-cli R2: region auto + checksum when_required', () {
+    expect(text, contains('AWS_DEFAULT_REGION: auto'));
+    expect(
+        text,
+        contains(
+            'AWS_REQUEST_CHECKSUM_CALCULATION: when_required'));
+    expect(
+        text,
+        contains(
+            'AWS_RESPONSE_CHECKSUM_VALIDATION: when_required'));
+    expect(text, contains('AWS_EC2_METADATA_DISABLED: "true"'));
+    expect(text, contains('preferred_transfer_client = classic'));
+  });
+
+  test('secret dibersihkan whitespace + account id divalidasi', () {
+    expect(text, contains("tr -d '[:space:]'"));
+    expect(text, contains('[0-9a-f]{32}'));
+    expect(
+      text,
+      contains('bucket="\${R2_BUCKET:-hutatsu-public-assets}"'),
+    );
+  });
+
+  test('preflight head-object sebelum unggahan pertama', () {
+    final preflight = text.indexOf('head-object');
+    final upload = text.indexOf('aws s3 cp');
+    expect(preflight, greaterThan(0));
+    expect(upload, greaterThan(preflight));
+    // Index tetap unggahan terakhir (tidak pernah menunjuk
+    // objek yang belum naik).
+    expect(
+      text.lastIndexOf('aws s3 cp'),
+      greaterThan(text.indexOf('done < /tmp/seed-paths.txt')),
+    );
+  });
+}

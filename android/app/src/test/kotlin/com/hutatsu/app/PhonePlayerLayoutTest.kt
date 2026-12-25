@@ -102,9 +102,9 @@ class PhonePlayerLayoutTest {
         observer.onOrientationChanged(0)
         val video = activity.findViewById<View>(R.id.player_view)
         activity.findViewById<View>(R.id.btn_rotate).performClick()
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, activity.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activity.requestedOrientation)
         observer.onOrientationChanged(90)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, activity.requestedOrientation)
 
         val landscape = Configuration(activity.resources.configuration).apply {
             orientation = Configuration.ORIENTATION_LANDSCAPE
@@ -116,7 +116,7 @@ class PhonePlayerLayoutTest {
         activity.findViewById<View>(R.id.btn_back).performClick()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.requestedOrientation)
         observer.onOrientationChanged(0)
-        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.requestedOrientation)
         assertSame(video, activity.findViewById<View>(R.id.player_view))
         val portrait = Configuration(activity.resources.configuration).apply {
             orientation = Configuration.ORIENTATION_PORTRAIT

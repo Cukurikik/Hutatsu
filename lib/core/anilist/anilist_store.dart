@@ -137,8 +137,22 @@ class AniListStore {
   static _AniListBox get _box => const _AniListBox();
 
   // ── Session ────────────────────────────────────────────────────────────────
-  String? get token =>
-      _cleanToken(_cacheLoaded ? _cachedToken : _box.get(_legacyTokenKey));
+  String? get token {
+    // Closed/foreign box: no session can be proven, fail
+    // closed instead of resurrecting the in-memory cache
+    // after a wipe/reinit (pin218).
+    if (whitelistedBoxOrNull(boxName) == null) return null;
+    return _cleanToken(
+        _cacheLoaded ? _cachedToken : _box.get(_legacyTokenKey));
+  }
+
+  /// Test seam: drop the shared session cache between suites
+  /// that reinit Hive in a fresh directory.
+  static void resetSessionCacheForTest() {
+    _cachedToken = null;
+    _cacheLoaded = false;
+    _generation++;
+  }
 
   /// Persist [value] as the session token: secure storage first, Hive
   /// legacy key removed. If the keystore write fails the token falls back

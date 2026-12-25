@@ -153,6 +153,13 @@ Future<Box<E>> _openBoxSafelyOnce<E>(String name) async {
   try {
     return await Hive.openBox<E>(name);
   } catch (e) {
+    // Already open with another type, or Hive not initialized:
+    // quarantining would move a live foreign box file aside (or
+    // delete by a null path) and still fail. Rethrow untouched;
+    // fail-closed callers use whitelistedBoxOrOpen instead.
+    if (Hive.isBoxOpen(name) || e.toString().contains('initialize Hive')) {
+      rethrow;
+    }
     debugLog('box "$name" is unreadable ($e) — quarantining it.', context: 'Hive');
     await _quarantine(name);
     quarantinedBoxes.add(name);
@@ -194,6 +201,52 @@ Future<void> _quarantine(String name) async {
     debugLog(
       'cleanup of "$name" hit $deleteError — reopening anyway.', context: 'Hive',
     );
+  }
+}
+
+/// Already-open box whose exact type is whitelisted
+/// (dynamic/Object?/Object, plus Map when [mapFirst]), cast to
+/// Box<dynamic>; null when closed or foreign-typed. Hive checks
+/// exact valueType, so Hive.box<dynamic> alone throws HiveError
+/// for a box opened as Box<Object> even though the values are
+/// perfectly readable -- that mismatch is the CI vc23915 root:
+/// pins opened Object/Object? boxes and stores read defaults.
+/// Foreign types (String/int/List/bool/...) stay fail-closed:
+/// reads default, writes inert, box left exactly as found.
+Box<dynamic>? whitelistedBoxOrNull(String name, {bool mapFirst = false}) {
+  if (!Hive.isBoxOpen(name)) return null;
+  final openers = <Box<dynamic> Function()>[
+    if (mapFirst) () => Hive.box<Map>(name),
+    () => Hive.box<dynamic>(name),
+    () => Hive.box<Object?>(name),
+    () => Hive.box<Object>(name),
+  ];
+  for (final open in openers) {
+    try {
+      return open();
+    } on HiveError {
+      continue;
+    }
+  }
+  return null;
+}
+
+/// [whitelistedBoxOrNull], opening the box first when it is
+/// closed (never when foreign-typed: that stays inert). Null
+/// when foreign or when Hive itself is not initialized yet, so
+/// best-effort stores fail closed instead of throwing into
+/// widget/search paths (source_health CI hang: an unhandled
+/// HiveError after test completion wedged the tester isolate).
+Future<Box<dynamic>?> whitelistedBoxOrOpen(String name,
+    {bool mapFirst = false}) async {
+  if (Hive.isBoxOpen(name)) {
+    return whitelistedBoxOrNull(name, mapFirst: mapFirst);
+  }
+  try {
+    if (mapFirst) return await openBoxSafely<Map>(name);
+    return await openBoxSafely<dynamic>(name);
+  } catch (_) {
+    return null;
   }
 }
 
@@ -254,7 +307,8 @@ class WhitelistedBox {
   }
 
   dynamic get(Object? key, {Object? defaultValue}) => _get(key) ?? defaultValue;
-  Future<void> put(Object? key, Object? value) => _put(key, value);
+  Future<void> put(Object? key, Object? value) =>
+      value == null ? _delete(key) : _put(key, value);
   Future<void> delete(Object? key) => _delete(key);
   Future<void> clear() => _clear();
   Iterable<dynamic> get keys => _keys();
