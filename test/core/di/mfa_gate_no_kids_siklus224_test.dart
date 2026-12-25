@@ -11,12 +11,7 @@ void main() {
     expect(end, greaterThan(start));
     final gate = src.substring(start, end);
     expect(gate.contains('activeProfile.isKids'), isFalse);
-    expect(
-      gate.contains(
-        'isKids: !(profileStore?.isLoadedForCurrentUser ?? false)',
-      ),
-      isTrue,
-    );
+    expect(gate.contains('isKids'), isFalse); // gate umur dihapus total
     expect(
       gate.contains(
         'identityLoaded: profileStore?.isLoadedForCurrentUser ?? false',

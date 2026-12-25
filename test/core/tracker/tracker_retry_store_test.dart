@@ -52,7 +52,8 @@ void main() {
       await box.put('sentinel', 7);
       final store = HiveTrackerRetryStore();
       expect(await store.load(), isEmpty);
-      await store.save([_entry219()]);
+      // jarum143: save asing StateError jujur, bukan inert.
+      await expectLater(store.save([_entry219()]), throwsStateError);
       expect(box.get('sentinel'), 7);
       expect(box.length, 1);
     });

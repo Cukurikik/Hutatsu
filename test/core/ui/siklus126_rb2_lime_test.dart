@@ -36,9 +36,9 @@ void main() {
     expect(AnimationPrefs.listAnimations, isTrue);
     expect(AnimationPrefs.style, ListAnimStyle.rise);
     await AnimationPrefs.setListAnimations(false);
-    expect(AnimationPrefs.listAnimations, isTrue);
+    expect(AnimationPrefs.listAnimations, isFalse);
     await AnimationPrefs.setStyle(ListAnimStyle.zoom);
-    expect(AnimationPrefs.style, ListAnimStyle.rise);
+    expect(AnimationPrefs.style, ListAnimStyle.zoom);
     expect(foreign.length, 1);
     expect(foreign.get('keep'), 7);
   });

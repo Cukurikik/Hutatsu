@@ -8,7 +8,7 @@ void main() {
       'lib/features/downloads/download_center_panel.dart',
     ).readAsStringSync();
     expect(src.contains('profiles.activeProfile.isKids'), isFalse);
-    expect(src.contains('isKids: false,'), isTrue);
+    expect(src.contains('isKids'), isFalse); // gate umur dihapus total
     expect(
       src.contains('identityLoaded: profiles.isLoadedForCurrentUser,'),
       isTrue,
@@ -16,8 +16,7 @@ void main() {
     expect(src.contains('incognito: IncognitoMode.on,'), isTrue);
     expect(src.contains('activeProfileId: profiles.activeId,'), isTrue);
     expect(src.contains('identityLoaded: false,'), isTrue);
-    expect(src.contains('isKids: true,'), isTrue);
-    expect(src.contains('incognito: true,'), isTrue);
+        expect(src.contains('incognito: true,'), isTrue);
     expect(src.contains('activeProfileId: null,'), isTrue);
   });
 }

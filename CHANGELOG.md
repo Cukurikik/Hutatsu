@@ -1549,6 +1549,11 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi RB6 vc23920: TapZone finite out-of-range utuh, banner
+  Box<String> sah (siklus248), pin animasi/detail siklus126/127
+  diselaraskan in-memory, gate umur dihapus dari host gate
+  sync/mfa/account/metered/download/local-library, pin219
+  tracker retry StateError; pin version code ke 23920.
 - Rotasi CI-fix vc23919: pin animasi/detail siklus151/165 diselaraskan
   ke semantik siklus126 (in-memory berlaku, box asing zero-write),
   urutan kategori Unreleased dipulihkan, ratchet dynamic diturunkan;

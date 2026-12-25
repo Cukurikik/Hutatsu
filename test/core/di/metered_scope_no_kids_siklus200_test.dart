@@ -11,7 +11,7 @@ void main() {
     expect(end, greaterThan(start));
     final gate = src.substring(start, end);
     expect(gate.contains('activeProfile.isKids'), isFalse);
-    expect(gate.contains('isKids: !store.isLoadedForCurrentUser'), isTrue);
+    expect(gate.contains('isKids'), isFalse); // gate umur dihapus total
     expect(gate.contains('identityKnown: store.isLoadedForCurrentUser'), isTrue);
     expect(gate.contains('IncognitoMode.on'), isTrue);
     expect(gate.contains('ownerKey'), isTrue);

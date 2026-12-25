@@ -67,9 +67,13 @@ class BannerStyle {
     } on HiveError {
       // Not Object-typed either.
     }
-    // String is foreign here: app_prefs is shared and a
-    // String-typed box must fail closed zero-write (pin159),
-    // never accept banner writes just because they are strings.
+    try {
+      // Box<String> sah (siklus248): nilai banner memang String.
+      final box = Hive.box<String>(boxName);
+      if (box.runtimeType.toString().contains('<String>')) return box;
+    } on HiveError {
+      // Not String-typed either.
+    }
     return null;
   }
 
