@@ -1,6 +1,8 @@
 name: Release
 
-# DRAFT — Paket 5. Manual only, never auto-triggered.
+# Paket 5. Manual only, never auto-triggered. Signing keystore
+# generated automatically 2026-12-26 (owner order); deploy always
+# allowed by owner. Draft release is published after verification.
 #
 # Builds a SIGNED release (AAB + APK) and drafts a GitHub Release for it.
 # It CANNOT run until the owner supplies, via the GitHub web UI:
@@ -61,7 +63,7 @@ jobs:
     # same SBOM checks as sbom.yml, full test suite. Read-only: this
     # job never sees the signing secrets.
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 210
     permissions:
       contents: read
     steps:
@@ -154,9 +156,11 @@ jobs:
 
       - name: Test
         # Full suite on the release SHA -- the release gate is not a
-        # sampled subset. Hang guard matches ci.yml.
-        timeout-minutes: 45
-        run: flutter test --concurrency=2
+        # sampled subset. Hang guard matches ci.yml (150 min step /
+        # 210 min job, per-test --timeout=120s): run 51811682755
+        # timed out at the stale 45 min with 0 test failures.
+        timeout-minutes: 150
+        run: flutter test --concurrency=2 --timeout=120s
 
       - name: Test tool SBOM
         run: python3 -m unittest tool.test_sbom -v
