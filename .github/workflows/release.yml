@@ -4,7 +4,9 @@ name: Release
 # generated automatically 2026-12-26 (owner order); deploy always
 # allowed by owner. Draft release is published after verification.
 #
-# Builds a SIGNED release (AAB + APK) and drafts a GitHub Release for it.
+# Builds a SIGNED release (AAB + split APK per ABI: armeabi-v7a,
+# arm64-v8a, x86_64 -- owner decision 2026-12-26, no universal APK)
+# and drafts a GitHub Release for it.
 # It CANNOT run until the owner supplies, via the GitHub web UI:
 #   ANDROID_KEYSTORE_BASE64  — the release keystore, base64-encoded
 #   ANDROID_KEYSTORE_PASSWORD — store password
@@ -65,7 +67,7 @@ jobs:
     name: verify (shard ${{ matrix.shard }}/16)
     runs-on: ubuntu-24.04
     timeout-minutes: 210
-    # Same 16-shard split as ci.yml vc23925: the full suite exceeds
+    # Same 16-shard split as ci.yml vc23924 (was 8 at vc23922): the full suite exceeds
     # the 150 min hang guard on one runner (release runs
     # 51811682755 + 51817686952 timed out, 0 test failures).
     # Every test still runs; analyze + SBOM audit run on shard 0.
@@ -117,7 +119,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Analyze
+      - name: Test tool split APK verifier
+        # Synthetic, SDK-free proof that tool/verify_split_apk.py
+        # rejects universal/mixed/wrongly-signed artifacts before any
+        # release artifact is built from this SHA.
+        run: python3 tool/test_verify_split_apk.py
+
+      - name: Analyze (shard 0/16)
         if: matrix.shard == 0
         # Same info ratchet as ci.yml: baseline 0, warnings/errors fatal.
         timeout-minutes: 15
@@ -164,25 +172,25 @@ jobs:
           echo "38e8e9fd71bb040ef3bfb26b32b8866687be20492c1f03ed0c31578abeecf9da  $SO" | sha256sum -c -
           echo "LIBQUICKJSC_TEST_PATH=$SO" >> "$GITHUB_ENV"
 
-      - name: Test
+      - name: Test (shard ${{ matrix.shard }}/16)
         # Full suite on the release SHA -- the release gate is not a
         # sampled subset. Hang guard matches ci.yml (150 min step /
         # 210 min job, per-test --timeout=120s): run 51811682755
         # timed out at the stale 45 min with 0 test failures.
         timeout-minutes: 150
-        run: flutter test --concurrency=2 --timeout=120s --total-shards=16 --shard-index=${{ matrix.shard }} --reporter expanded
+        run: flutter test --concurrency=2 --timeout=120s --total-shards=16 --shard-index=${{ matrix.shard }}
 
-      - name: Test tool SBOM
+      - name: SBOM tool test (shard 0/16)
         if: matrix.shard == 0
         run: python3 -m unittest tool.test_sbom -v
 
-      - name: SBOM segar terhadap lockfile
+      - name: SBOM segar terhadap lockfile (shard 0/16)
         if: matrix.shard == 0
         run: |
           python3 tool/sbom/sbom.py generate --out tool/sbom/sbom.cdx.json
           git diff --exit-code -- tool/sbom/sbom.cdx.json
 
-      - name: Audit lisensi + kerentanan OSV
+      - name: SBOM audit lisensi + OSV (shard 0/16)
         if: matrix.shard == 0
         run: python3 tool/sbom/sbom.py audit --report sbom-audit.json
 
@@ -322,7 +330,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
-      - name: Build release AAB + APK
+      - name: Build release AAB + split APKs per ABI
         timeout-minutes: 45
         env:
           HUTATSU_NO_DISCORD: "1"
@@ -330,51 +338,61 @@ jobs:
           # artifact, never a silent debug-signed "release".
           HUTATSU_REQUIRE_RELEASE_SIGNING: "1"
         run: |
-          # Universal: every runnable Flutter release ABI in one
-          # artifact, no ABI splits. 32-bit x86 is not a Flutter
-          # release target and is stripped in packaging (build.gradle).
+          # AAB for Play (all ABIs, Play splits delivery itself) plus
+          # one split APK per ABI for direct download, each verified
+          # alone below. 32-bit x86 is not a Flutter release target
+          # and is stripped in packaging (build.gradle).
           flutter build appbundle --release --target-platform=android-arm,android-arm64,android-x64
-          flutter build apk --release --target-platform=android-arm,android-arm64,android-x64
+          flutter build apk --release --split-per-abi --target-platform=android-arm,android-arm64,android-x64
 
       - name: Verify release signatures
         # A release that is not actually signed must fail here, loudly,
-        # instead of shipping as a "release".
+        # instead of shipping as a "release". Every split APK is
+        # verified on its own: only its ABI lib folder, libapp +
+        # libflutter present, aapt2 badging package/versionName/
+        # native-code/split versionCode, apksigner fingerprint equal
+        # across all three and equal to the owner keystore alias
+        # certificate (fingerprint compared, never printed), never
+        # CN=Android Debug. The AAB must carry exactly the 3 ABIs.
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -e
           BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/36.0.0"
-          "$BUILD_TOOLS/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
-          PATH="$BUILD_TOOLS:$PATH" python3 tool/verify_universal_apk.py --expect-release build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
-          # The APK signer must be the OWNER key from the keystore, not the
-          # shared Android debug key. Compare SHA-256 certificate
-          # fingerprints (public values) apksigner vs keytool; a mismatch
-          # or a debug certificate fails the release loudly.
-          APK_FP=$("$BUILD_TOOLS/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA-256" | head -1 | sed 's/.*: //' | tr -d ': ' | tr 'A-F' 'a-f')
-          KS_FP=$(keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i "SHA256:" | head -1 | sed 's/.*SHA256: //' | tr -d ': ' | tr 'A-F' 'a-f')
-          if [ -z "$APK_FP" ] || [ -z "$KS_FP" ] || [ "$APK_FP" != "$KS_FP" ]; then
-            echo "::error::APK signing certificate does not match the owner keystore alias certificate"
+          if [ ! -x "$BUILD_TOOLS/aapt2" ] || [ ! -x "$BUILD_TOOLS/apksigner" ]; then
+            echo "::error::aapt2/apksigner not found in $BUILD_TOOLS (fail-closed)"
             exit 1
           fi
-          if "$BUILD_TOOLS/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -qi "CN=Android Debug"; then
-            echo "::error::APK is signed with the Android debug key -- not a release"
-            exit 1
-          fi
-          echo "APK signer matches owner keystore certificate (fingerprint not printed)."
-          # Universal-ABI proof: libapp.so must exist for every runnable
-          # Flutter release ABI in the single APK (and the AAB base
-          # module), and no incomplete 32-bit x86 folder may ship.
           for abi in armeabi-v7a arm64-v8a x86_64; do
-            unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/$abi/libapp.so" || { echo "::error::universal APK missing lib/$abi/libapp.so"; exit 1; }
-            unzip -l build/app/outputs/bundle/release/app-release.aab | grep -q "base/lib/$abi/libapp.so" || { echo "::error::AAB missing base/lib/$abi/libapp.so"; exit 1; }
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "build/app/outputs/flutter-apk/app-$abi-release.apk"
           done
-          if unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -q "lib/x86/"; then
-            echo "::error::universal APK ships an incomplete 32-bit x86 lib folder (no Flutter x86 release engine)"
+          # The APK signer must be the OWNER key from the keystore, not
+          # the shared Android debug key (keytool fingerprint is the
+          # expected value; it is never printed).
+          KS_FP=$(keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" 2>/dev/null | grep -i "SHA256:" | head -1 | sed 's/.*SHA256: //' | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ -z "$KS_FP" ]; then
+            echo "::error::could not read owner keystore alias certificate fingerprint"
             exit 1
           fi
-          echo "Universal ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
-          ls -lh build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-release.apk
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//')
+          VN="${VERSION%%+*}"
+          VC="${VERSION##*+}"
+          python3 tool/verify_split_apk.py --mode release \
+            --package com.hutatsu.app \
+            --version-name "$VN" --version-code "$VC" \
+            --aapt2 "$BUILD_TOOLS/aapt2" \
+            --apksigner "$BUILD_TOOLS/apksigner" \
+            --expected-cert-sha256 "$KS_FP" \
+            --aab build/app/outputs/bundle/release/app-release.aab \
+            --apk armeabi-v7a=build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            --apk arm64-v8a=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            --apk x86_64=build/app/outputs/flutter-apk/app-x86_64-release.apk || {
+            echo "::error::split APK signer does not match the owner keystore certificate, or split verify failed"
+            exit 1
+          }
+          echo "Split release APK signer matches owner keystore certificate (fingerprint not printed)."
+          ls -lh build/app/outputs/bundle/release/app-release.aab build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk build/app/outputs/flutter-apk/app-arm64-v8a-release.apk build/app/outputs/flutter-apk/app-x86_64-release.apk
 
       - name: Generate SBOM + checksums for the draft
         # The SBOM attached to the draft is regenerated here from the
@@ -387,7 +405,9 @@ jobs:
           test -s hutatsu-sbom.cdx.json
           sha256sum \
             build/app/outputs/bundle/release/app-release.aab \
-            build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            build/app/outputs/flutter-apk/app-x86_64-release.apk \
             hutatsu-sbom.cdx.json > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
@@ -425,6 +445,8 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             build/app/outputs/bundle/release/app-release.aab
-            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk
             hutatsu-sbom.cdx.json
             SHA256SUMS.txt

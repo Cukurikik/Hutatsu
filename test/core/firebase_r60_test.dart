@@ -31,7 +31,7 @@ void main() {
       final decode = release.indexOf(
         'Provide google-services.json (required for release)',
       );
-      final build = release.indexOf('Build release AAB + APK');
+      final build = release.indexOf('Build release AAB + split APKs per ABI');
       expect(decode, greaterThanOrEqualTo(0));
       expect(build, greaterThan(decode));
       expect(

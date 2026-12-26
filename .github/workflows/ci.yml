@@ -32,10 +32,12 @@ jobs:
     # Rotasi CI-fix vc23922: shard 3 timeout 150m dua run berturut
     # (vc23920+vc23921, ~4.576 test selesai lalu senyap), shard lain
     # 48-54m; suite dipecah 8 shard, semua test tetap jalan.
-    # Rotasi CI-fix vc23925: shard 7/8 hang senyap tiga run berturut
-    # (2092 test selesai lalu tidak ada penyelesaian >40m); suite
-    # dipecah 16 shard + reporter expanded agar test yang hang
-    # terlihat namanya, semua test tetap jalan.
+    # Rotasi CI-fix vc23924: 8 shard tidak seimbang (2.060-3.206
+    # test, 46-67m; shard7 senyap 99m oleh satu test sinkron
+    # notify_write_deadline yang kini 3 detik). Suite dipecah
+    # 16 shard: maks ~2.127 test/shard dari distribusi irisan
+    # log run 51898559180, estimasi shard terlama ~46-55m,
+    # jauh di bawah hang guard 150m (tidak dinaikkan).
     name: test (shard ${{ matrix.shard }}/16)
     runs-on: ubuntu-24.04
     timeout-minutes: 210
@@ -64,7 +66,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: Analyze
+      - name: Analyze (shard 0/16)
         if: matrix.shard == 0
         # Info ratchet: --no-fatal-infos alone let info findings grow
         # without bound (251 at run #4). Baseline measured on this
@@ -155,7 +157,7 @@ jobs:
           ls -l "$SO"
           echo "LIBQUICKJSC_TEST_PATH=$SO" >> "$GITHUB_ENV"
 
-      - name: Test
+      - name: Test (shard ${{ matrix.shard }}/16)
         # *_test.dart files under test/ (unit + widget tests, run with
         # flutter_test on the host — no device, emulator, or GPU needed).
         # Golden tests live in four matchesGoldenFile owners
@@ -188,7 +190,21 @@ jobs:
         # 51773817594 went silent after 11:58UTC and burned the
         # full 150m step timeout; a wedged test must fail fast
         # and name itself instead of hanging both workers.
-        run: flutter test --concurrency=2 --timeout=120s --total-shards=16 --shard-index=${{ matrix.shard }} --reporter expanded
+        run: flutter test --concurrency=2 --timeout=120s --total-shards=16 --shard-index=${{ matrix.shard }}
+
+      - name: SBOM tool test (shard 0/16)
+        if: matrix.shard == 0
+        run: python3 -m unittest tool.test_sbom -v
+
+      - name: SBOM segar terhadap lockfile (shard 0/16)
+        if: matrix.shard == 0
+        run: |
+          python3 tool/sbom/sbom.py generate --out tool/sbom/sbom.cdx.json
+          git diff --exit-code -- tool/sbom/sbom.cdx.json
+
+      - name: SBOM audit lisensi + OSV (shard 0/16)
+        if: matrix.shard == 0
+        run: python3 tool/sbom/sbom.py audit --report sbom-audit.json
 
 
   build:
@@ -257,37 +273,69 @@ jobs:
         timeout-minutes: 40
         env:
           HUTATSU_NO_DISCORD: "1"
-        run: flutter build apk --debug
+        run: flutter build apk --debug --split-per-abi --target-platform=android-arm,android-arm64,android-x64
 
-      - name: Verify debug APK ABI
-        # Universal-ABI proof for the debug artifact people actually
-        # download: libflutter.so (the debug engine; libapp.so only
-        # exists in release/profile) must be present for every runnable
-        # Flutter ABI in the single APK, and no incomplete 32-bit x86
-        # folder may ship. Same contract release.yml proves for the
-        # release APK/AAB, minus the signer check.
+      - name: Verify debug APKs per ABI
+        # Split-per-ABI proof (owner decision 2026-12-26: one APK per
+        # ABI, each verified on its own, no universal APK): every
+        # app-<abi>-debug.apk must carry ONLY its own ABI lib folder
+        # with libflutter.so, and aapt2 badging must prove package,
+        # versionName, native-code exactly [abi] and the split
+        # versionCode (ABI offset * 1000 + pubspec versionCode).
+        # aapt2 missing = fail-closed, never a skipped check.
         run: |
           set -e
-          for abi in armeabi-v7a arm64-v8a x86_64; do
-            unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/$abi/libflutter.so" || { echo "::error::debug APK missing lib/$abi/libflutter.so"; exit 1; }
-          done
-          if unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/x86/"; then
-            echo "::error::debug APK ships an incomplete 32-bit x86 lib folder (no Flutter x86 engine)"
+          AAPT2="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+          if [ ! -x "$AAPT2" ]; then
+            echo "::error::aapt2 not found at $AAPT2 (fail-closed)"
             exit 1
           fi
-          echo "Debug APK ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//')
+          VN="${VERSION%%+*}"
+          VC="${VERSION##*+}"
+          python3 tool/verify_split_apk.py --mode debug \
+            --package com.hutatsu.app \
+            --version-name "$VN" --version-code "$VC" \
+            --aapt2 "$AAPT2" \
+            --apk armeabi-v7a=build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk \
+            --apk arm64-v8a=build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk \
+            --apk x86_64=build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          echo "Split debug APK check passed: armeabi-v7a + arm64-v8a + x86_64, each verified alone."
 
-      - name: Checksum APK
+      - name: Checksum APKs
         run: |
           cd build/app/outputs/flutter-apk
-          sha256sum app-debug.apk > app-debug.apk.sha256
-          cat app-debug.apk.sha256
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            sha256sum "app-$abi-debug.apk" > "app-$abi-debug.apk.sha256"
+            cat "app-$abi-debug.apk.sha256"
+          done
 
-      - name: Upload APK
+      - name: Upload APK (armeabi-v7a)
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: hutatsu-ci-debug-${{ github.sha }}
+          name: hutatsu-ci-debug-armeabi-v7a-${{ github.sha }}
+          if-no-files-found: error
           path: |
-            build/app/outputs/flutter-apk/app-debug.apk
-            build/app/outputs/flutter-apk/app-debug.apk.sha256
+            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk.sha256
+          retention-days: 14
+
+      - name: Upload APK (arm64-v8a)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-ci-debug-arm64-v8a-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk.sha256
+          retention-days: 14
+
+      - name: Upload APK (x86_64)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-ci-debug-x86_64-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            build/app/outputs/flutter-apk/app-x86_64-debug.apk
+            build/app/outputs/flutter-apk/app-x86_64-debug.apk.sha256
           retention-days: 14

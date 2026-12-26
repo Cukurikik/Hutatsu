@@ -23,6 +23,7 @@ import 'package:hutatsu/core/theme/app_colors.dart';
 import 'package:hutatsu/features/detail/detail_episodes_header.dart';
 import 'package:hutatsu/core/models/episode_filter.dart';
 import 'package:hutatsu/features/detail/detail_thumbnail_progress.dart';
+import 'package:hutatsu/features/onboarding/hutatsu_splash.dart';
 
 import '../support/golden_matrix_harness.dart';
 
@@ -250,14 +251,15 @@ void main() {
       testWidgets('golden boot ${matrixCase.slug}', (tester) async {
         const key = Key('matrix-golden-boot');
         await tester.pumpMatrix(_bootFailed(key: key), matrixCase);
-        // The torii artwork decodes asynchronously; precache it so the
-        // capture never races the asset load (first-in-shard diff).
-        await tester.runAsync(() async {
-          await precacheImage(
-            const AssetImage('assets/brand/hutatsu-mark.png'),
+        // Artwork asset harus ter-decode sebelum capture: golden
+        // pertama di isolate (irisan shard bisa menjadikannya
+        // fold_open) menangkap torii kosong, diff 3,80% vc23923.
+        await tester.runAsync(
+          () => precacheImage(
+            const AssetImage(HutatsuSplash.artworkAsset),
             tester.element(find.byKey(key)),
-          );
-        });
+          ),
+        );
         await tester.pump();
         await expectLater(
           find.byKey(key),

@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// B5 guard: universal APK contract + Paket 5 fail-closed signing.
+/// B5 guard: split APK per ABI contract + Paket 5 fail-closed signing.
 /// Reads build files only; artifact proof lives in
-/// tool/verify_universal_apk.py (+ its synthetic tests).
+/// tool/verify_split_apk.py (+ its synthetic tests).
 void main() {
   final gradle = File('android/app/build.gradle.kts').readAsStringSync();
   final workflow = File('.github/workflows/release.yml').readAsStringSync();
@@ -33,10 +33,12 @@ void main() {
     expect(workflow, contains('HUTATSU_REQUIRE_RELEASE_SIGNING: "1"'));
   });
 
-  test('workflow builds universal target platforms and verifies artifact', () {
+  test('workflow builds split APKs per ABI and verifies each', () {
     expect(workflow, contains('--target-platform=android-arm,android-arm64,android-x64'));
-    expect(workflow, contains('tool/verify_universal_apk.py --expect-release'));
-    expect(workflow, isNot(contains('--split-per-abi')));
+    expect(workflow, contains('flutter build apk --release --split-per-abi'));
+    expect(workflow, contains('tool/verify_split_apk.py --mode release'));
+    expect(workflow, isNot(contains('verify_universal_apk')));
+    expect(workflow, isNot(contains('app-release.apk')));
   });
 
   test('R8 stays off with documented plugin-DEX reason', () {
@@ -45,8 +47,9 @@ void main() {
   });
 
   test('verifier tool exists and rejects debug certs fail-closed', () {
-    final tool = File('tool/verify_universal_apk.py').readAsStringSync();
+    final tool = File('tool/verify_split_apk.py').readAsStringSync();
     expect(tool, contains('CN=Android Debug'));
     expect(tool, contains('REQUIRED_ABIS'));
+    expect(tool, contains('ABI_VERSION_CODE'));
   });
 }

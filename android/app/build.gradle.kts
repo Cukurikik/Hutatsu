@@ -157,9 +157,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Universal APK: every ABI Flutter 3.44.7 can actually run in
-        // release (android-arm, android-arm64, android-x64), in ONE APK
-        // with no ABI splits. 32-bit x86 has no Flutter release
+        // Split APK per ABI (owner decision 2026-12-26): every ABI
+        // Flutter 3.44.7 can actually run in release (android-arm,
+        // android-arm64, android-x64) ships as its own APK, verified
+        // alone. 32-bit x86 has no Flutter release
         // engine/AOT target at all, so it is deliberately absent here
         // and stripped in packaging below: shipping x86 native extras
         // (libmpv, keyframe thumbs) without libflutter/libapp would let
@@ -195,8 +196,8 @@ android {
     // libapp and must not ship. x86_64 is KEPT: it is a real Flutter
     // release target and media_kit, nextlib, ML Kit translate and the
     // keyframe thumbs all ship x86_64 builds; libtorrent gets its
-    // x86_64 artifact in dependencies below. Result: one universal APK
-    // carrying armeabi-v7a + arm64-v8a + x86_64, no ABI splits.
+    // x86_64 artifact in dependencies below. Result: each split APK
+    // carries exactly one of armeabi-v7a / arm64-v8a / x86_64.
     packaging {
         jniLibs {
             excludes += listOf("**/x86/**")
@@ -433,7 +434,7 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
 
     // Torrent streaming engine (native libtorrent). One artifact per ABI;
-    // the universal APK carries every runnable Flutter ABI, so x86_64
+    // every split APK carries its own ABI, so x86_64
     // must be declared too or torrenting would die on x64 devices. The
     // x86 artifact exists upstream but is NOT declared: no Flutter
     // release engine runs on 32-bit x86 (see packaging above).

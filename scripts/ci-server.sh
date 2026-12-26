@@ -168,12 +168,14 @@ if [ "$SKIP_BUILD" = "1" ]; then
   echo "Build dilewati (--skip-build)."
   exit 0
 fi
-step "Build debug APK"
-timeout "$((BUILD_TIMEOUT_MINUTES * 60))" flutter build apk --debug
+step "Build debug APKs per ABI"
+timeout "$((BUILD_TIMEOUT_MINUTES * 60))" flutter build apk --debug --split-per-abi --target-platform=android-arm,android-arm64,android-x64
 
-APK="build/app/outputs/flutter-apk/app-debug.apk"
 step "Hasil"
-ls -lh "$APK"
-sha256sum "$APK"
+for abi in armeabi-v7a arm64-v8a x86_64; do
+  APK="build/app/outputs/flutter-apk/app-$abi-debug.apk"
+  ls -lh "$APK"
+  sha256sum "$APK"
+done
 df -h "$REPO_ROOT" | tail -n 1
 echo "Selesai $(date '+%H:%M:%S') — Analyze + Test + Build berurutan, hijau."

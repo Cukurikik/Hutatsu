@@ -60773,14 +60773,14 @@ void main() {
               '$_pinnedTestCount; perbarui keduanya dari suite penuh baru');
     });
 
-    test('build section warns debug signing and universal target', () {
+    test('build section warns debug signing and split ABI target', () {
       final readme = _readme();
       expect(
           readme.contains(
-              'flutter build apk --release '
+              'flutter build apk --release --split-per-abi '
               '--target-platform android-arm,android-arm64,android-x64'),
           isTrue,
-          reason: 'perintah build README wajib target universal');
+          reason: 'perintah build README wajib split per ABI');
       expect(readme.toLowerCase().contains('debug signing'), isTrue,
           reason: 'README wajib memperingatkan fallback debug signing');
       expect(readme.contains('key.properties'), isTrue);

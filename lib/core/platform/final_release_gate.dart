@@ -1,7 +1,7 @@
 /// Gerbang audit rilis akhir — fail-closed, fakta saja, tanpa secret.
 ///
-/// Mengagregasi gerbang yang sudah ada (signing Paket 5, APK universal,
-/// cutover platform, uji perangkat) menjadi satu verdict rilis stabil.
+/// Mengagregasi gerbang yang sudah ada (signing Paket 5, APK split per
+/// ABI, cutover platform, uji perangkat) menjadi satu verdict rilis stabil.
 /// Modul ini tidak memegang nilai secret, tidak menjalankan build, dan
 /// tidak pernah mengubah konfigurasi live: pemanggil menyerahkan fakta
 /// yang diverifikasi manusia/CI, gerbang menyebut pemblokirnya.
@@ -9,7 +9,8 @@
 /// Aturan yang dikunci:
 /// - Rilis stabil hanya untuk artefak persis: version code sama dengan
 ///   rencana merge final, version name SemVer rilis (bukan build
-///   internal), satu aplikasi, ABI universal persis, tanpa ABI splits.
+///   internal), satu aplikasi, split APK per ABI (persis satu ABI dari
+///   armeabi-v7a/arm64-v8a/x86_64 per artefak; universal memblokir).
 /// - Signing wajib kunci owner terbukti dan fingerprint penanda tangan
 ///   cocok dengan keystore owner serta bukan kunci debug. Debug-signed
 ///   tidak pernah lolos sebagai rilis, sehijau apa pun suite-nya.
@@ -27,10 +28,11 @@
 ///   artefak rilis sebelumnya wajib dipertahankan untuk rollback.
 library;
 
-/// ABI universal yang benar-benar bisa jalan di rilis Flutter:
-/// armeabi-v7a + arm64-v8a + x86_64. x86 32-bit tidak punya engine
-/// rilis dan kehadirannya memblokir (lihat audit APK universal).
-const Set<String> finalReleaseUniversalAbis = <String>{
+/// ABI split yang benar-benar bisa jalan di rilis Flutter:
+/// armeabi-v7a, arm64-v8a, x86_64 -- satu per split APK (keputusan
+/// owner 2026-12-26). x86 32-bit tidak punya engine rilis dan
+/// kehadirannya memblokir.
+const Set<String> finalReleaseSplitAbis = <String>{
   'armeabi-v7a',
   'arm64-v8a',
   'x86_64',
@@ -49,7 +51,7 @@ class FinalReleaseSnapshot {
     this.releaseVersionName,
     this.applicationId,
     this.artifactAbis = const <String>{},
-    this.hasAbiSplits = true,
+    this.hasAbiSplits = false,
     this.ownerKeystorePresent = false,
     this.releaseSigningSecretsPresent = false,
     this.signerFingerprintMatchesOwner = false,
@@ -80,7 +82,12 @@ class FinalReleaseSnapshot {
   final String? releaseVersionName;
 
   final String? applicationId;
+
+  /// Folder ABI artefak; wajib persis satu dari [finalReleaseSplitAbis].
   final Set<String> artifactAbis;
+
+  /// True bila artefak adalah split APK per ABI. False (universal)
+  /// memblokir rilis stabil.
   final bool hasAbiSplits;
 
   /// Gerbang owner Paket 5: kehadiran + bukti, bukan nilai.
@@ -118,8 +125,8 @@ enum FinalReleaseBlocker {
   artifactVersionCodeMismatch,
   versionNameNotRelease,
   applicationIdMismatch,
-  universalAbisIncomplete,
-  abiSplitsPresent,
+  splitAbiInvalid,
+  abiSplitsMissing,
   ownerKeystoreMissing,
   releaseSigningSecretsMissing,
   signerFingerprintUnproven,
@@ -179,11 +186,11 @@ FinalReleaseVerdict evaluateFinalRelease(FinalReleaseSnapshot s) {
     FinalReleaseBlocker.applicationIdMismatch,
   );
   block(
-    s.artifactAbis.length != finalReleaseUniversalAbis.length ||
-        !s.artifactAbis.containsAll(finalReleaseUniversalAbis),
-    FinalReleaseBlocker.universalAbisIncomplete,
+    s.artifactAbis.length != 1 ||
+        !finalReleaseSplitAbis.containsAll(s.artifactAbis),
+    FinalReleaseBlocker.splitAbiInvalid,
   );
-  block(s.hasAbiSplits, FinalReleaseBlocker.abiSplitsPresent);
+  block(!s.hasAbiSplits, FinalReleaseBlocker.abiSplitsMissing);
   block(!s.ownerKeystorePresent, FinalReleaseBlocker.ownerKeystoreMissing);
   block(
     !s.releaseSigningSecretsPresent,

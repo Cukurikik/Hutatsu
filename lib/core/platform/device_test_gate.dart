@@ -6,7 +6,7 @@
 ///
 /// 1. Apakah artefak yang akan diuji teridentifikasi persis dan aman
 ///    mulai diuji di perangkat fisik (version code persis, satu
-///    aplikasi `com.hutatsu.app`, APK universal tanpa ABI splits,
+///    aplikasi `com.hutatsu.app`, APK split per ABI (satu ABI saja),
 ///    signing debug/release yang jujur, aplikasi lama sudah
 ///    di-uninstall manual, boot ketukan tanpa auto-Continue, gate
 ///    Kids/incognito/NSFW fail-closed).
@@ -25,17 +25,20 @@
 ///   `com.hutatsu.app`; mengklaim tertimpa adalah pemblokir keras.
 /// - Signing debug boleh diuji di perangkat, tetapi tidak pernah
 ///   boleh diklaim sebagai rilis.
-/// - APK universal = satu APK tanpa splits berisi armeabi-v7a +
-///   arm64-v8a + x86_64 persis. x86 32-bit tidak punya engine rilis
-///   Flutter; folder lib/x86 tidak boleh ikut.
+/// - APK per ABI terpisah (keputusan owner 2026-12-26): artefak yang
+///   diuji adalah satu split APK berisi persis satu dari armeabi-v7a /
+///   arm64-v8a / x86_64. APK universal (3 ABI dalam satu file) bukan
+///   artefak yang dikirim dan memblokir. x86 32-bit tidak punya engine
+///   rilis Flutter; folder lib/x86 tidak boleh ikut.
 library;
 
 /// Satu-satunya applicationId yang boleh diuji sebagai Hutatsu.
 const String deviceTestApplicationId = 'com.hutatsu.app';
 
 
-/// ABI persis di dalam satu APK universal tanpa splits.
-const Set<String> deviceTestUniversalAbis = <String>{
+/// ABI yang sah untuk satu split APK: artefak wajib berisi persis
+/// satu ABI dari himpunan ini.
+const Set<String> deviceTestSplitAbis = <String>{
   'armeabi-v7a',
   'arm64-v8a',
   'x86_64',
@@ -137,7 +140,7 @@ class DeviceCheckResult {
 /// belum ada perangkat teruji — keadaan jujur hari ini.
 ///
 /// Satu snapshot mengikat satu version code: ABI/signing di sini
-/// adalah artefak Android (APK universal), sedangkan hasil iOS
+/// adalah artefak Android (satu split APK per ABI), sedangkan hasil iOS
 /// dicatat untuk build iOS dengan version code yang sama persis.
 class DeviceTestSnapshot {
   const DeviceTestSnapshot({
@@ -169,12 +172,13 @@ class DeviceTestSnapshot {
   /// applicationId artefak; wajib persis [deviceTestApplicationId].
   final String? applicationId;
 
-  /// Folder ABI di dalam artefak; wajib persis
-  /// [deviceTestUniversalAbis] untuk APK Android.
+  /// Folder ABI di dalam artefak; wajib persis satu ABI dari
+  /// [deviceTestSplitAbis] untuk split APK Android.
   final Set<String> artifactAbis;
 
-  /// True bila artefak ternyata hasil ABI splits, bukan satu APK
-  /// universal. Pemblokir: yang diuji harus artefak yang dikirim.
+  /// True bila artefak adalah hasil ABI splits (satu APK per ABI).
+  /// False memblokir: yang diuji harus artefak yang dikirim, dan
+  /// artefak yang dikirim adalah split per ABI, bukan universal.
   final bool abiSplitsPresent;
 
   final DeviceTestSigning signing;
@@ -220,9 +224,9 @@ enum DeviceTestBlocker {
   artifactVersionCodeMissing,
   versionCodeMismatch,
   applicationIdMismatch,
-  universalAbisIncomplete,
+  splitAbiInvalid,
   x86_32BitPresent,
-  abiSplitsPresent,
+  abiSplitsMissing,
   signingUnknown,
   debugClaimedAsRelease,
   legacyClaimedOverwritten,
@@ -288,12 +292,12 @@ DeviceTestVerdict evaluateDeviceTest(DeviceTestSnapshot s) {
   if (s.artifactAbis.contains('x86')) {
     readiness.add(DeviceTestBlocker.x86_32BitPresent);
   }
-  if (s.artifactAbis.length != deviceTestUniversalAbis.length ||
-      !s.artifactAbis.containsAll(deviceTestUniversalAbis)) {
-    readiness.add(DeviceTestBlocker.universalAbisIncomplete);
+  if (s.artifactAbis.length != 1 ||
+      !deviceTestSplitAbis.containsAll(s.artifactAbis)) {
+    readiness.add(DeviceTestBlocker.splitAbiInvalid);
   }
-  if (s.abiSplitsPresent) {
-    readiness.add(DeviceTestBlocker.abiSplitsPresent);
+  if (!s.abiSplitsPresent) {
+    readiness.add(DeviceTestBlocker.abiSplitsMissing);
   }
   if (s.signing == DeviceTestSigning.unknown) {
     readiness.add(DeviceTestBlocker.signingUnknown);

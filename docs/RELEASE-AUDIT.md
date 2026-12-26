@@ -27,8 +27,9 @@ hijau di GitHub — itu tetap butuh run nyata sesudah push owner.
 
 1. Version code artefak = rencana final urutan merge; version name =
    SemVer rilis yang diputuskan (usulan 2.4.0), bukan build internal.
-2. Satu aplikasi `com.hutatsu.app`, APK universal tanpa ABI splits:
-   persis armeabi-v7a + arm64-v8a + x86_64. Folder x86 32-bit absen.
+2. Satu aplikasi `com.hutatsu.app`, APK per ABI terpisah
+   (armeabi-v7a, arm64-v8a, x86_64), masing-masing diverifikasi
+   sendiri. Folder x86 32-bit absen.
 3. Signing kunci owner terbukti: fingerprint penanda tangan APK cocok
    sertifikat alias keystore owner dan bukan `CN=Android Debug`;
    `HUTATSU_REQUIRE_RELEASE_SIGNING=1` aktif di jalur rilis.
@@ -65,7 +66,8 @@ hijau di GitHub — itu tetap butuh run nyata sesudah push owner.
 - Menyebut debug-signed sebagai rilis, atau suite server hijau
   sebagai bukti perangkat lulus.
 - Menyebut universal 4 ABI: x86 32-bit tidak punya engine rilis
-  Flutter; universal yang jujur adalah 3 ABI di atas tanpa splits.
+  Flutter; artefak jujurnya adalah APK per ABI terpisah untuk
+  3 ABI di atas.
 - Menyebut Ekstensi Terkelola live, cutover selesai, atau changelog
   terbit sebelum faktanya terbukti di artefak/repo.
 - Publish dari head yang belum suite penuh + Analyze hijau, atau

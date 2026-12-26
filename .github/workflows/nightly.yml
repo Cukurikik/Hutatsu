@@ -54,37 +54,69 @@ jobs:
         env:
           HUTATSU_NO_DISCORD: "1"
           HUTATSU_NIGHTLY: "1"
-        run: flutter build apk --debug
+        run: flutter build apk --debug --split-per-abi --target-platform=android-arm,android-arm64,android-x64
 
-      - name: Verify debug APK ABI
-        # Universal-ABI proof for the debug artifact people actually
-        # download: libflutter.so (the debug engine; libapp.so only
-        # exists in release/profile) must be present for every runnable
-        # Flutter ABI in the single APK, and no incomplete 32-bit x86
-        # folder may ship. Same contract release.yml proves for the
-        # release APK/AAB, minus the signer check.
+      - name: Verify debug APKs per ABI
+        # Split-per-ABI proof (owner decision 2026-12-26: one APK per
+        # ABI, each verified on its own, no universal APK): every
+        # app-<abi>-debug.apk must carry ONLY its own ABI lib folder
+        # with libflutter.so, and aapt2 badging must prove package,
+        # versionName, native-code exactly [abi] and the split
+        # versionCode (ABI offset * 1000 + pubspec versionCode).
+        # aapt2 missing = fail-closed, never a skipped check.
         run: |
           set -e
-          for abi in armeabi-v7a arm64-v8a x86_64; do
-            unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/$abi/libflutter.so" || { echo "::error::debug APK missing lib/$abi/libflutter.so"; exit 1; }
-          done
-          if unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep -q "lib/x86/"; then
-            echo "::error::debug APK ships an incomplete 32-bit x86 lib folder (no Flutter x86 engine)"
+          AAPT2="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt2"
+          if [ ! -x "$AAPT2" ]; then
+            echo "::error::aapt2 not found at $AAPT2 (fail-closed)"
             exit 1
           fi
-          echo "Debug APK ABI check passed: armeabi-v7a + arm64-v8a + x86_64, no x86 folder."
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//')
+          VN="${VERSION%%+*}"
+          VC="${VERSION##*+}"
+          python3 tool/verify_split_apk.py --mode debug \
+            --package com.hutatsu.app.nightly \
+            --version-name "$VN" --version-code "$VC" \
+            --aapt2 "$AAPT2" \
+            --apk armeabi-v7a=build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk \
+            --apk arm64-v8a=build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk \
+            --apk x86_64=build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          echo "Split debug APK check passed: armeabi-v7a + arm64-v8a + x86_64, each verified alone."
 
-      - name: Checksum APK
+      - name: Checksum APKs
         run: |
           cd build/app/outputs/flutter-apk
-          sha256sum app-debug.apk > app-debug.apk.sha256
-          cat app-debug.apk.sha256
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            sha256sum "app-$abi-debug.apk" > "app-$abi-debug.apk.sha256"
+            cat "app-$abi-debug.apk.sha256"
+          done
 
-      - name: Upload APK
+      - name: Upload APK (armeabi-v7a)
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: hutatsu-nightly-${{ github.sha }}
+          name: hutatsu-nightly-armeabi-v7a-${{ github.sha }}
+          if-no-files-found: error
           path: |
-            build/app/outputs/flutter-apk/app-debug.apk
-            build/app/outputs/flutter-apk/app-debug.apk.sha256
+            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk.sha256
+          retention-days: 14
+
+      - name: Upload APK (arm64-v8a)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-nightly-arm64-v8a-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk.sha256
+          retention-days: 14
+
+      - name: Upload APK (x86_64)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-nightly-x86_64-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            build/app/outputs/flutter-apk/app-x86_64-debug.apk
+            build/app/outputs/flutter-apk/app-x86_64-debug.apk.sha256
           retention-days: 14

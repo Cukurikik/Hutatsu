@@ -1,14 +1,15 @@
-// Guards the universal-APK ABI contract so a careless edit cannot
-// silently drop x86_64 again (packaging used to exclude x86 AND
-// x86_64, so the "universal" APK was really arm-only), reintroduce
-// ABI splits, or ship an incomplete 32-bit x86 lib folder.
+// Guards the split-per-ABI APK contract (owner decision 2026-12-26:
+// one APK per ABI, each verified alone, no universal APK) so a
+// careless edit cannot silently drop x86_64 again (packaging used to
+// exclude x86 AND x86_64), go back to one fat artifact, or ship an
+// incomplete 32-bit x86 lib folder.
 //
 // Flutter 3.44.7 release targets are exactly android-arm,
-// android-arm64 and android-x64 (); there
-// is no android-x86 release engine/AOT. So the honest universal APK
-// carries armeabi-v7a + arm64-v8a + x86_64 in ONE artifact, and x86
-// native extras (libmpv, keyframe thumbs) are stripped so an x86
-// device can never select an ABI folder without libflutter/libapp.
+// android-arm64 and android-x64; there is no android-x86 release
+// engine/AOT. So armeabi-v7a, arm64-v8a and x86_64 each ship as
+// their own split APK, and x86 native extras (libmpv, keyframe
+// thumbs) are stripped so an x86 device can never select an ABI
+// folder without libflutter/libapp.
 import "dart:io";
 
 import "package:flutter_test/flutter_test.dart";
@@ -16,7 +17,7 @@ import "package:flutter_test/flutter_test.dart";
 String read(String path) => File(path).readAsStringSync();
 
 void main() {
-  group("universal APK ABI contract", () {
+  group("split APK per ABI contract", () {
     test("abiFilters carry every runnable Flutter release ABI, no x86", () {
       final gradle = read("android/app/build.gradle.kts");
       expect(
@@ -57,18 +58,23 @@ void main() {
       }
     });
 
-    test("release workflow builds one universal artifact, no splits", () {
+    test("release workflow builds split APKs per ABI + AAB", () {
       final workflow = read(".github/workflows/release.yml");
       const targets =
           "--target-platform=android-arm,android-arm64,android-x64";
       expect(workflow, contains("flutter build appbundle --release $targets"));
-      expect(workflow, contains("flutter build apk --release $targets"));
-      expect(workflow, isNot(contains("--split-per-abi")));
-      // The workflow must prove the ABI folders really landed in the
-      // built artifacts, not just trust the flags.
-      expect(workflow, contains(r"lib/$abi/libapp.so"));
-      expect(workflow, contains(r"base/lib/$abi/libapp.so"));
-      expect(workflow, contains("lib/x86/"));
+      expect(
+        workflow,
+        contains("flutter build apk --release --split-per-abi $targets"),
+      );
+      // Each split APK is verified alone by the tool (own ABI lib
+      // folder only, badging, signer); no universal artifact remains.
+      expect(workflow, contains("tool/verify_split_apk.py --mode release"));
+      for (final abi in <String>["armeabi-v7a", "arm64-v8a", "x86_64"]) {
+        expect(workflow, contains("app-$abi-release.apk"), reason: abi);
+      }
+      expect(workflow, isNot(contains("app-release.apk")));
+      expect(workflow, isNot(contains("verify_universal_apk")));
     });
   });
 }

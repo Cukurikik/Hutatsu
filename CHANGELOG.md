@@ -1440,6 +1440,10 @@ build internal; nomor final rilis mengikuti urutan merge).
   aplikasi yang memakainya; fondasinya siap disambungkan.
 
 ### Changed
+- APK Android kini per ABI terpisah (armeabi-v7a, arm64-v8a, x86_64),
+  masing-masing diverifikasi sendiri (isi lib, badging, tanda tangan
+  rilis); tidak ada lagi APK universal. AAB tetap untuk Play.
+
 - Dokumentasi publik disinkronkan dengan keadaan nyata: angka test
   README diperbarui ke hitungan suite penuh terakhir (14.646 lulus)
   dan dipin gate klaim README supaya tidak basi diam-diam, bagian
@@ -1549,10 +1553,18 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
-- Rotasi CI-fix vc23926: mock path_provider per-file poster_card
-  agar CachedNetworkImage tidak MissingPlugin di shard baru.
-- Rotasi CI-fix vc23925: suite CI/Release dipecah 16 shard dengan
-  reporter expanded sesudah shard 7/8 hang senyap tiga run berturut.
+- Rotasi P0/CI vc23927: gate workflow split ABI diselaraskan (apksigner --print-certs per APK rilis, verifikasi+checksum debug per ABI di CI/nightly, urutan kategori changelog), suite fleet 16 shard di atas vc23926 (mock path_provider poster_card main).
+- Rotasi CI-fix vc23926: mock path_provider per-file poster_card agar CachedNetworkImage tidak MissingPlugin di shard baru.
+- Rotasi P0/CI vc23925: built-in tidak lagi di-purge sesudah seed
+  di boot (ekstensi bawaan tetap tampil fresh-install), suite
+  16 shard + APK split per ABI digabung di atas vc23924.
+- Rotasi CI-fix vc23924: shard7 CI senyap 99 menit oleh satu test
+  sinkron notify_write_deadline (pola regex handler-name 1,19 MB
+  backtracking eksponensial pada literal bersarang; kini scanner
+  linear + memo, 2:09 -> 0:03), suite dipecah 16 shard seimbang
+  (maks ~2.127 test/shard, estimasi 46-55m, guard 150m tetap),
+  grup bloc search_v2 init Hive sendiri (irisan shard), golden
+  boot precache artwork torii sebelum capture.
 - Rotasi CI-fix vc23924: grup bloc search_v2 menginisialisasi Hive
   sendiri (shard bisa menjalankannya tanpa grup history), dan golden
   boot memuat artwork torii sebelum capture.

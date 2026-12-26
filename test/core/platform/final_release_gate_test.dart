@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23926;
+const int vc = 23927;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
   plannedVersionCode: vc,
@@ -16,8 +16,8 @@ FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
   artifactVersionName: '2.4.0',
   releaseVersionName: '2.4.0',
   applicationId: finalReleaseApplicationId,
-  artifactAbis: finalReleaseUniversalAbis,
-  hasAbiSplits: false,
+  artifactAbis: <String>{'arm64-v8a'},
+  hasAbiSplits: true,
   ownerKeystorePresent: true,
   releaseSigningSecretsPresent: true,
   signerFingerprintMatchesOwner: true,
@@ -49,8 +49,8 @@ void main() {
           FinalReleaseBlocker.plannedVersionCodeMissing,
           FinalReleaseBlocker.versionNameNotRelease,
           FinalReleaseBlocker.applicationIdMismatch,
-          FinalReleaseBlocker.universalAbisIncomplete,
-          FinalReleaseBlocker.abiSplitsPresent,
+          FinalReleaseBlocker.splitAbiInvalid,
+          FinalReleaseBlocker.abiSplitsMissing,
           FinalReleaseBlocker.ownerKeystoreMissing,
           FinalReleaseBlocker.signerIsDebugKey,
           FinalReleaseBlocker.deviceNotGreen,
@@ -77,7 +77,7 @@ void main() {
           releaseVersionName: s.releaseVersionName,
           applicationId: s.applicationId,
           artifactAbis: s.artifactAbis,
-          hasAbiSplits: false,
+          hasAbiSplits: true,
           ownerKeystorePresent: true,
           releaseSigningSecretsPresent: true,
           signerFingerprintMatchesOwner: true,
@@ -132,10 +132,23 @@ void main() {
       }
     });
 
-    test('ABI x86 32-bit atau ABI hilang memblokir universal', () {
+    test('universal, x86, ABI kosong/asing memblokir; satu ABI sah', () {
+      for (final abi in finalReleaseSplitAbis) {
+        expect(
+          evaluateFinalRelease(
+            FinalReleaseSnapshot(
+              artifactAbis: <String>{abi},
+              hasAbiSplits: true,
+            ),
+          ).blockers,
+          isNot(contains(FinalReleaseBlocker.splitAbiInvalid)),
+          reason: abi,
+        );
+      }
       for (final abis in <Set<String>>[
-        <String>{'armeabi-v7a', 'arm64-v8a', 'x86_64', 'x86'},
-        <String>{'arm64-v8a'},
+        <String>{'armeabi-v7a', 'arm64-v8a', 'x86_64'},
+        <String>{'arm64-v8a', 'x86'},
+        <String>{'mips'},
         <String>{},
       ]) {
         final verdict = evaluateFinalRelease(
@@ -143,7 +156,7 @@ void main() {
         );
         expect(
           verdict.blockers,
-          contains(FinalReleaseBlocker.universalAbisIncomplete),
+          contains(FinalReleaseBlocker.splitAbiInvalid),
           reason: '$abis',
         );
       }
@@ -171,7 +184,7 @@ void main() {
       expect(pubspec, contains('version: 2.3.7+$vc'));
     });
 
-    test('applicationId dan abiFilters universal persis', () {
+    test('applicationId dan abiFilters split persis', () {
       final gradle = read('android/app/build.gradle.kts');
       expect(gradle, contains('applicationId = "com.hutatsu.app"'));
       expect(

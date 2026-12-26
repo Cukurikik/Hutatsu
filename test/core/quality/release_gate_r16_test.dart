@@ -104,10 +104,14 @@ void main() {
       final filesBlock = releaseJob.substring(filesAt);
       for (final f in [
         "app-release.aab",
-        "app-release.apk",
+        "app-armeabi-v7a-release.apk",
+        "app-arm64-v8a-release.apk",
+        "app-x86_64-release.apk",
         "hutatsu-sbom.cdx.json",
         "SHA256SUMS.txt",
       ]) {
+        // No universal APK asset (split per ABI, owner 2026-12-26).
+        expect(filesBlock, isNot(contains("app-release.apk")));
         expect(filesBlock, contains(f), reason: f);
       }
       // Checksums and notes are produced before the draft step.

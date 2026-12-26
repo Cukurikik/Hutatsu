@@ -384,7 +384,8 @@ class UpdateService {
   }
 
   /// This device's supported ABIs, best-first (e.g. ["arm64-v8a","armeabi-v7a"]).
-  /// Empty on non-Android or any error — callers fall back to the universal APK.
+  /// Empty on non-Android or any error — pickApk then falls back to
+  /// the arm64-v8a split APK (the common phone/TV ABI).
   Future<List<String>> _deviceAbis() async {
     try {
       if (!_platform.isAndroid) return const [];
@@ -395,12 +396,14 @@ class UpdateService {
     }
   }
 
-  /// Pick the asset to download. Prefer the per-ABI APK matching THIS device
-  /// (in the device's own ABI-preference order) — it's ~40% smaller than the
-  /// fat universal, so the download is faster and far less likely to truncate,
-  /// and the smaller package installs more reliably (a partial/oversized APK is
-  /// what surfaces as "package appears to be invalid"). Fall back to the
-  /// universal APK, then any .apk. Returns (name, url, size) or null.
+  /// Pick the asset to download. Releases ship one split APK per ABI
+  /// (no universal APK), so prefer the APK matching THIS device in the
+  /// device's own ABI-preference order — a smaller package downloads
+  /// faster, truncates less, and installs more reliably (a partial or
+  /// oversized APK is what surfaces as "package appears to be
+  /// invalid"). Unknown ABI falls back to arm64-v8a, then armeabi-v7a,
+  /// then x86_64, then any .apk. Returns (name, url, size, digest)
+  /// or null.
   /// Parse a GitHub asset `digest` value (`sha256:<hex>`) into lowercase
   /// hex, or null when absent/malformed (older releases carry no digest).
   @visibleForTesting
@@ -434,7 +437,10 @@ class UpdateService {
       final match = withFrag(abi);
       if (match != null) return match;
     }
-    return withFrag('universal') ?? apks.first;
+    return withFrag('arm64-v8a') ??
+        withFrag('armeabi-v7a') ??
+        withFrag('x86_64') ??
+        apks.first;
   }
 
   /// Compare two version strings with semver pre-release ordering.

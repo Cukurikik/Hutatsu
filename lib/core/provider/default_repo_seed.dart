@@ -139,14 +139,21 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
 }
 
 
-/// Boot wiring: drop legacy bundled entries, then seed in the
-/// background so boot is never held on the network. Failures are
-/// non-fatal and logged without the index URL.
+/// Boot wiring: seed in the background so boot is never held on
+/// the network. Failures are non-fatal and logged without the
+/// index URL.
+///
+/// AY121 P0: this must NOT purge bundled entries. Boot order in
+/// the injector is seedBuiltinSources() first -- which already
+/// drops legacy bundled entries while keeping the shipped
+/// built-ins, then installs them -- and this second. A
+/// purgeBundled() with no keep-set here wiped every just-seeded
+/// built-in source on every boot, so a fresh install showed no
+/// built-in content.
 Future<void> scheduleDefaultRepoSeed({
   required ProviderReposRegistry repos,
   required ProviderRegistry registry,
 }) async {
-  await registry.purgeBundled();
   unawaited(
     ensureDefaultRepoSeed(repos: repos, registry: registry).catchError(
       (Object e) {

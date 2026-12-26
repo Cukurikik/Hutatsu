@@ -103,9 +103,9 @@ void main() {
     // Shape copied from a real Forgejo response (codeberg.org).
     final assets = [
       for (final n in [
-        'hutatsu-1.9.3-universal.apk',
-        'hutatsu-1.9.3-arm64-v8a.apk',
-        'hutatsu-1.9.3-tv.apk',
+        'app-armeabi-v7a-release.apk',
+        'app-arm64-v8a-release.apk',
+        'app-x86_64-release.apk',
       ])
         {
           'name': n,
@@ -120,6 +120,7 @@ void main() {
     expect(arm!.$1, contains('arm64-v8a'));
     expect(arm.$2, startsWith('https://codeberg.org/'));
     expect(arm.$3, 1234);
-    expect(svc.pickApk(assets, const [])!.$1, contains('universal'));
+    // Unknown device ABI: arm64-v8a split is the fallback.
+    expect(svc.pickApk(assets, const [])!.$1, contains('arm64-v8a'));
   });
 }

@@ -79,7 +79,8 @@ void main() {
     expect(ci, contains('timeout-minutes: 150')); // test step
     expect(ci, contains('timeout-minutes: 40')); // build step
     expect(ci, isNot(contains('timeout-minutes: 25')));
-    // vc23925: suite dipecah 16 shard paralel, build menunggu test.
+    // vc23924: suite dipecah 16 shard paralel (8 shard tidak
+    // seimbang 46-67m), build menunggu test.
     expect(ci, contains('--total-shards=16'));
     expect(ci, contains('--shard-index=\${{ matrix.shard }}'));
     expect(ci, contains('shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]'));
@@ -125,16 +126,17 @@ void main() {
       '.github/workflows/nightly.yml',
     ]) {
       final text = File(path).readAsStringSync();
-      expect(text, contains('Verify debug APK ABI'), reason: path);
-      expect(text, contains(r'lib/$abi/libflutter.so'), reason: path);
+      expect(text, contains('Verify debug APKs per ABI'), reason: path);
+      expect(text, contains('tool/verify_split_apk.py --mode debug'),
+          reason: path);
       expect(text, contains('for abi in armeabi-v7a arm64-v8a x86_64'),
           reason: path);
-      expect(text, contains('lib/x86/'), reason: path);
+      expect(text, contains('--split-per-abi'), reason: path);
       // Urutan: build -> verifikasi -> upload.
       expect(text.indexOf('Build debug APK'),
-          lessThan(text.indexOf('Verify debug APK ABI')),
+          lessThan(text.indexOf('Verify debug APKs per ABI')),
           reason: path);
-      expect(text.indexOf('Verify debug APK ABI'),
+      expect(text.indexOf('Verify debug APKs per ABI'),
           lessThan(text.indexOf('Upload APK')),
           reason: path);
     }
@@ -862,8 +864,9 @@ void main() {
       '.github/workflows/nightly.yml',
     ]) {
       final text = File(path).readAsStringSync();
-      expect(text, contains('sha256sum app-debug.apk'), reason: path);
-      expect(text, contains('app-debug.apk.sha256'), reason: path);
+      expect(text, contains(r'sha256sum "app-$abi-debug.apk"'),
+          reason: path);
+      expect(text, contains(r'app-$abi-debug.apk.sha256'), reason: path);
       expect(text, contains(r'${{ github.sha }}'), reason: path);
     }
   });

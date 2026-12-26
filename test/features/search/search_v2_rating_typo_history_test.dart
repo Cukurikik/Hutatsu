@@ -244,6 +244,21 @@ void main() {
   });
 
   group('bloc: sensitive runs and re-runs never record history', () {
+    // Sharding CI memotong irisan kontigu per suite: grup ini bisa
+    // jalan tanpa grup privacy di atas, jadi Hive wajib di-init
+    // sendiri di sini (ContentModeCubit.create membuka box).
+    // Tanpa ini shard7 vc23923 gagal HiveError belum init +
+    // LateInitializationError bloc di tearDown.
+    late Directory hiveDir;
+    setUpAll(() async {
+      hiveDir = await Directory.systemTemp.createTemp('search_v2_bloc');
+      Hive.init(hiveDir.path);
+    });
+    tearDownAll(() async {
+      await Hive.close();
+      await hiveDir.delete(recursive: true);
+    });
+
     late _RecordingHistory history;
     late SearchBloc bloc;
     late ActiveSourceCubit activeSource;

@@ -22,11 +22,12 @@ dan jangan uji artefak lain diam-diam:
   masih ada, uninstall manual lewat dialog sistem (tombol di dalam
   Hutatsu hanya memicu dialog itu), lalu verifikasi ikonnya hilang.
   Target akhir: hanya satu aplikasi di perangkat.
-- **Satu APK universal tanpa ABI splits** berisi persis
-  `armeabi-v7a` + `arm64-v8a` + `x86_64`. x86 32-bit tidak punya
+- **APK per ABI terpisah**: pasang tepat satu APK sesuai ABI
+  perangkat (`armeabi-v7a` / `arm64-v8a` / `x86_64`), masing-masing
+  diverifikasi sendiri sebelum dipasang. x86 32-bit tidak punya
   engine rilis Flutter dan folder `lib/x86/` tidak boleh ada.
-  Periksa isi APK sebelum dipasang; APK hasil splits bukan artefak
-  yang dikirim, jadi hasil ujinya tidak membuktikan apa-apa.
+  APK universal bukan artefak yang dikirim, jadi hasil ujinya tidak
+  membuktikan apa-apa.
 - **Signing jujur.** Build debug-signed boleh diuji di perangkat,
   tetapi harus dicatat sebagai debug dan tidak pernah disebut
   rilis. Klaim rilis hanya sah dengan keystore rilis owner
@@ -51,7 +52,7 @@ mengulang diam-diam sampai lulus lalu mencatat lulus saja.
 
 ### HP Android
 
-1. **Satu aplikasi**: pasang APK universal, verifikasi hanya
+1. **Satu aplikasi**: pasang APK per ABI sesuai perangkat, verifikasi hanya
    Hutatsu yang ada; aplikasi lama sudah ter-uninstall manual.
 2. **Boot ketukan**: matikan jaringan, buka aplikasi; tahap yang
    gagal harus berhenti di ketukan Retry/Lanjutkan. Tidak boleh
@@ -156,7 +157,7 @@ berarti belum device-green, apa pun kata suite server.
   manual.
 - "Rilis" untuk artefak debug-signed.
 - "Universal 4 ABI" — x86 32-bit tidak didukung Flutter rilis;
-  universal berarti satu APK tanpa splits untuk tiga ABI yang
-  benar-benar bisa jalan.
+  artefak yang dikirim adalah APK per ABI terpisah untuk tiga ABI
+  yang benar-benar bisa jalan, bukan satu APK universal.
 - Ekstensi komunitas sebagai terverifikasi, atau ekstensi resmi
   otomatis sebagai live sebelum rantai R2/index terbukti live.

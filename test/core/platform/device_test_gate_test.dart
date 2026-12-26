@@ -8,7 +8,7 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23926;
+const int vc = 23927;
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
@@ -19,7 +19,8 @@ DeviceTestSnapshot ready({
   expectedVersionCode: vc,
   artifactVersionCode: vc,
   applicationId: deviceTestApplicationId,
-  artifactAbis: deviceTestUniversalAbis,
+  artifactAbis: <String>{"arm64-v8a"},
+  abiSplitsPresent: true,
   signing: signing,
   claimedAsRelease: claimedAsRelease,
   bootTapGatePresent: true,
@@ -55,7 +56,7 @@ void main() {
           DeviceTestBlocker.expectedVersionCodeMissing,
           DeviceTestBlocker.artifactVersionCodeMissing,
           DeviceTestBlocker.applicationIdMismatch,
-          DeviceTestBlocker.universalAbisIncomplete,
+          DeviceTestBlocker.splitAbiInvalid,
           DeviceTestBlocker.signingUnknown,
           DeviceTestBlocker.bootTapGateMissing,
           DeviceTestBlocker.kidsGateMissing,
@@ -81,7 +82,8 @@ void main() {
           expectedVersionCode: vc,
           artifactVersionCode: vc - 1,
           applicationId: deviceTestApplicationId,
-          artifactAbis: deviceTestUniversalAbis,
+          artifactAbis: <String>{"arm64-v8a"},
+          abiSplitsPresent: true,
           signing: DeviceTestSigning.debug,
           bootTapGatePresent: true,
           kidsGateFailClosed: true,
@@ -96,8 +98,8 @@ void main() {
       expect(verdict.mayStartDeviceTest, isFalse);
     });
 
-    test("splits, x86 32-bit, dan ABI kurang semuanya memblokir", () {
-      DeviceTestSnapshot withAbis(Set<String> abis, {bool splits = false}) =>
+    test("universal, tanpa splits, x86, ABI asing/kosong memblokir", () {
+      DeviceTestSnapshot withAbis(Set<String> abis, {bool splits = true}) =>
           DeviceTestSnapshot(
             expectedVersionCode: vc,
             artifactVersionCode: vc,
@@ -110,26 +112,45 @@ void main() {
             incognitoGateFailClosed: true,
             nsfwGateFailClosed: true,
           );
+      // Satu split APK per ABI sah untuk tiap ABI yang bisa jalan.
+      for (final abi in deviceTestSplitAbis) {
+        expect(
+          evaluateDeviceTest(withAbis(<String>{abi})).readinessBlockers,
+          isNot(contains(DeviceTestBlocker.splitAbiInvalid)),
+          reason: abi,
+        );
+      }
+      // APK universal (3 ABI satu file) bukan artefak yang dikirim.
       expect(
         evaluateDeviceTest(
-          withAbis(deviceTestUniversalAbis, splits: true),
+          withAbis(deviceTestSplitAbis),
         ).readinessBlockers,
-        contains(DeviceTestBlocker.abiSplitsPresent),
+        contains(DeviceTestBlocker.splitAbiInvalid),
+      );
+      // Tanpa splits sama sekali juga memblokir.
+      expect(
+        evaluateDeviceTest(
+          withAbis(<String>{"arm64-v8a"}, splits: false),
+        ).readinessBlockers,
+        contains(DeviceTestBlocker.abiSplitsMissing),
       );
       final withX86 = evaluateDeviceTest(
-        withAbis(<String>{...deviceTestUniversalAbis, "x86"}),
+        withAbis(<String>{"arm64-v8a", "x86"}),
       );
       expect(
         withX86.readinessBlockers,
         containsAll(<DeviceTestBlocker>[
           DeviceTestBlocker.x86_32BitPresent,
-          DeviceTestBlocker.universalAbisIncomplete,
+          DeviceTestBlocker.splitAbiInvalid,
         ]),
       );
-      expect(
-        evaluateDeviceTest(withAbis(<String>{"arm64-v8a"})).readinessBlockers,
-        contains(DeviceTestBlocker.universalAbisIncomplete),
-      );
+      for (final abis in <Set<String>>[<String>{}, <String>{"mips"}]) {
+        expect(
+          evaluateDeviceTest(withAbis(abis)).readinessBlockers,
+          contains(DeviceTestBlocker.splitAbiInvalid),
+          reason: "$abis",
+        );
+      }
     });
 
     test("debug diklaim rilis ditolak; release jujur lolos", () {
@@ -154,7 +175,8 @@ void main() {
         expectedVersionCode: vc,
         artifactVersionCode: vc,
         applicationId: deviceTestApplicationId,
-        artifactAbis: deviceTestUniversalAbis,
+        artifactAbis: <String>{"arm64-v8a"},
+        abiSplitsPresent: true,
         signing: DeviceTestSigning.debug,
         legacyAppInstalled: installed,
         legacyManuallyUninstalled: uninstalled,
@@ -187,7 +209,8 @@ void main() {
           expectedVersionCode: vc,
           artifactVersionCode: vc,
           applicationId: deviceTestApplicationId,
-          artifactAbis: deviceTestUniversalAbis,
+          artifactAbis: <String>{"arm64-v8a"},
+          abiSplitsPresent: true,
           signing: DeviceTestSigning.debug,
           bootTapGatePresent: true,
           bootAutoContinuePresent: true,
@@ -336,7 +359,7 @@ void main() {
   });
 
   group("fakta repo yang dijaga", () {
-    test("satu aplikasi, ABI universal, tanpa splits di gradle", () {
+    test("satu aplikasi, abiFilters 3 ABI split di gradle", () {
       final gradle = read("android/app/build.gradle.kts");
       expect(gradle, contains('applicationId = "com.hutatsu.app"'));
       expect(
@@ -379,8 +402,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23926", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23926"));
+    test("version code ronde ini 23927", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23927"));
     });
   });
 }

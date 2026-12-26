@@ -218,10 +218,11 @@ flutter analyze
 flutter test
 ```
 
-Build a universal release APK for Android (all supported ABIs in one file):
+Build split release APKs for Android (one APK per ABI -- armeabi-v7a,
+arm64-v8a, x86_64 -- each verified on its own; there is no universal APK):
 
 ```bash
-flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64
 ```
 
 > [!WARNING]
@@ -278,7 +279,7 @@ No. Hutatsu does not host any content. It ships nine built-in manga source adapt
 <details>
 <summary><b>Which download should I pick?</b></summary>
 <br/>
-There is no stable release yet — only debug-signed pre-releases for testing, and a pre-release may have no assets attached. If a universal Android build is attached, it works on phones and Android TV; there are no iOS, tvOS or Windows builds.
+There is no stable release yet — only debug-signed pre-releases for testing, and a pre-release may have no assets attached. Pick the split APK matching your device ABI (arm64-v8a for most phones and Android TV, armeabi-v7a for older 32-bit devices, x86_64 for emulators/Chromebooks); there are no iOS, tvOS or Windows builds.
 </details>
 
 <details>

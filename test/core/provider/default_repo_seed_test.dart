@@ -128,6 +128,24 @@ void main() {
     expect(ok.installed, 2);
   });
 
+  // AY121 P0: boot order in injector is seedBuiltinSources() then
+  // scheduleDefaultRepoSeed(). The latter must never purge the
+  // just-seeded built-in bundled sources (it used to call
+  // purgeBundled() with no keep-set, wiping all 13 every boot).
+  test('scheduleDefaultRepoSeed keeps seeded built-in sources', () async {
+    final reg = registry();
+    for (final name in ['mangadex', 'samehadaku', 'readnovelfull']) {
+      await reg.installFromBundled(name: name, jsSource: '// $name');
+    }
+    await scheduleDefaultRepoSeed(repos: reposWith('not json'), registry: reg);
+    // Let the unawaited background seed settle before tearDown.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(
+      reg.getAllInstalled().map((e) => e.name),
+      containsAll(['mangadex', 'samehadaku', 'readnovelfull']),
+    );
+  });
+
   test('stremio default seed is removed and never reseeded', () async {
     final manager = StremioManager();
     await manager.ensureDefaultMetadata();

@@ -1,23 +1,28 @@
 # Paket 5 closing prep (B5)
 
-Status: preparation only. The owner keystore does not exist yet; no
-keystore or secret was created by this round. Release signing stays an
-owner gate: create + back up the keystore (losing it means updates can
-never reuse the same key), fill the GitHub secrets named in
-`.github/workflows/release.yml`, decide Play Store vs direct APK.
+Status: signing keystore was generated automatically 2026-12-26 on
+owner order and deploy is always allowed by the owner; the owner must
+still back up the keystore + password (losing them means updates can
+never reuse the same key).
 
-## Universal APK
+## Split APK per ABI
 
-One package, no ABI splits: armeabi-v7a + arm64-v8a + x86_64 (every ABI
-Flutter runs in release). 32-bit x86 has no Flutter release engine, so
-`lib/x86/` is excluded on purpose. Prove any artifact with:
+One APK per ABI (owner decision 2026-12-26, no universal APK):
+armeabi-v7a, arm64-v8a, x86_64 (every ABI Flutter runs in release),
+plus the AAB for Play. 32-bit x86 has no Flutter release engine, so
+`lib/x86/` is excluded on purpose. Prove the artifacts with:
 
-    python3 tool/verify_universal_apk.py [--expect-release] app-release.apk app-release.aab
+    python3 tool/verify_split_apk.py --mode release \
+      --aapt2 <build-tools>/aapt2 --apksigner <build-tools>/apksigner \
+      --aab app-release.aab \
+      --apk armeabi-v7a=app-armeabi-v7a-release.apk \
+      --apk arm64-v8a=app-arm64-v8a-release.apk \
+      --apk x86_64=app-x86_64-release.apk
 
-It rejects splits, arm64-only packages, `lib/x86/`, missing
-libapp/libflutter per ABI, and (release mode) debug certificates or a
-missing apksigner -- fail-closed. Fingerprints are compared, never
-printed.
+It rejects universal/mixed packages, `lib/x86/`, missing
+libapp/libflutter, wrong badging/split versionCode, and (release
+mode) debug certificates, signer mismatch or a missing apksigner --
+fail-closed. Fingerprints are compared, never printed.
 
 ## Force-update
 
@@ -45,5 +50,5 @@ links by name against bundled libraries; renaming/stripping breaks
 plugin loading, and most of the APK size is native libs + AOT Dart
 that R8 cannot shrink. Gate before ever enabling: full keep-rules for
 every plugin-linked surface, a release build exercised with real
-plugins on device, and the universal-artifact verifier above passing
+plugins on device, and the split-APK verifier above passing
 on that exact artifact. Do not enable blindly.
