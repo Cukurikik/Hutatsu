@@ -1553,7 +1553,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
-- Rotasi vc23931: build.gradle.kts versi owner diterapkan persis di atas main vc23930 (komentar abiFilters/splits dirapikan owner, tanpa abiFilters konfigurasi), bump 23931.
+- Rotasi CI vc23932: test playback_resolver invalidateWinner pump sampai kedua sweep in-flight (flake shard12 vc23930).
+- Rotasi vc23932: build.gradle.kts versi owner diterapkan persis di atas main vc23930 (komentar abiFilters/splits dirapikan owner, tanpa abiFilters konfigurasi), bump 23932.
 - Rotasi CI-fix vc23930: hapus ndk abiFilters yang konflik dengan
   splits --split-per-abi (build CI vc23927 gagal konfigurasi AGP).
 - Rotasi P0/CI vc23927: gate workflow split ABI diselaraskan (apksigner --print-certs per APK rilis, verifikasi+checksum debug per ABI di CI/nightly, urutan kategori changelog), suite fleet 16 shard di atas vc23926 (mock path_provider poster_card main).

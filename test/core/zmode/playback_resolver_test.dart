@@ -1370,7 +1370,16 @@ void main() {
       final gateB1 = Completer<List<VideoSource>>();
       src.sourcesGates.addAll([gateA1, gateB1]);
       final stale = r.resolveForPlayback(EpisodeUrl(_ep2));
-      await pumpEventQueue();
+      // Both candidate sweeps must be in flight before invalidating.
+      // One pumpEventQueue is not enough under CI load: src-b's
+      // search chain can lag src-a's by several turns (shard12
+      // 2026-12-26 saw only sources:src-a). Pump until both land.
+      for (var i = 0;
+          i < 100 &&
+              src.log.where((l) => l.startsWith('sources:')).length < 2;
+          i++) {
+        await pumpEventQueue();
+      }
       expect(src.log.where((l) => l.startsWith('sources:')), hasLength(2));
       r.invalidateWinner(EpisodeUrl(_ep2));
       await prefs.set(_show.kind, SourceId('src-b'));
@@ -1378,7 +1387,12 @@ void main() {
       final gateA2 = Completer<List<VideoSource>>();
       src.sourcesGates.addAll([gateB2, gateA2]);
       final fresh = r.resolveForPlayback(EpisodeUrl(_ep2));
-      await pumpEventQueue();
+      for (var i = 0;
+          i < 100 &&
+              src.log.where((l) => l.startsWith('sources:')).length < 4;
+          i++) {
+        await pumpEventQueue();
+      }
       expect(src.log.where((l) => l.startsWith('sources:')), hasLength(4),
           reason: 'retry joined the stale flight instead of sweeping');
       const aStream = [VideoSource(url: WebUrl('https://a/stream'))];
