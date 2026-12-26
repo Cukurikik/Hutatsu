@@ -549,7 +549,7 @@ test('M5: vercel.json API tanpa 308 trailingSlash, README checklist WAF', () => 
   assert.ok(!('trailingSlash' in vj));
   const expected = Object.fromEntries(
     ['/download', '/privacy', '/reset-password', '/confirm-email',
-      '/en', '/en/download', '/en/privacy'].map((d) => [d, d + '/']));
+      '/en', '/en/download', '/en/privacy', '/open'].map((d) => [d, d + '/']));
   assert.deepEqual(Object.fromEntries(
     (vj.redirects || []).map((r) => [r.source, r.destination])), expected);
   assert.ok((vj.redirects || []).every((r) => r.permanent === true));

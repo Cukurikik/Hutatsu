@@ -144,7 +144,7 @@ class _FakeTracker extends ChangeNotifier implements Tracker {
 }
 
 class _FakeAniList extends _FakeTracker implements AniListService {
-  _FakeAniList({TrackerEntry? entry}) : super('AniList', entry: entry);
+  _FakeAniList({super.entry}) : super('AniList');
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

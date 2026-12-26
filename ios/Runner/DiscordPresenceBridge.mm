@@ -1,4 +1,5 @@
 #import "DiscordPresenceBridge.h"
+#if __has_include(<discord_partner_sdk/discordpp.h>)
 #define DISCORDPP_IMPLEMENTATION
 #include <discord_partner_sdk/discordpp.h>
 #include <memory>
@@ -165,3 +166,27 @@ static std::optional<std::string> sdkText(id value) {
 - (void)dispose { [self stop]; [_channel setMethodCallHandler:nil]; }
 - (void)dealloc { [self stop]; }
 @end
+#else
+@implementation DiscordPresenceBridge {
+  FlutterMethodChannel *_channel;
+}
+
+- (instancetype)initWithMessenger:(NSObject<FlutterBinaryMessenger> *)messenger {
+  self = [super init];
+  if (self) {
+    _channel = [FlutterMethodChannel methodChannelWithName:@"hutatsu/discord_presence"
+                                         binaryMessenger:messenger];
+    [_channel setMethodCallHandler:^(FlutterMethodCall *call, FlutterResult result) {
+      result([FlutterError errorWithCode:@"DISCORD_SDK_UNAVAILABLE"
+                                 message:@"Discord SDK is not bundled in this build"
+                                 details:nil]);
+    }];
+  }
+  return self;
+}
+
+- (void)dispose {
+  [_channel setMethodCallHandler:nil];
+}
+@end
+#endif

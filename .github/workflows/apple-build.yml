@@ -80,10 +80,25 @@ jobs:
         # dependensi yang sama dengan lockfile ter-commit (dan SBOM).
         run: flutter pub get --enforce-lockfile
 
+      - name: Skip proprietary Discord SDK when absent
+        run: |
+          if [ ! -d "ios/discord-sdk/discord_partner_sdk.xcframework" ]; then
+            echo "Proprietary Discord SDK absent; removing optional xcframework references for CI build."
+            python3 - <<'PY'
+          p = "ios/Runner.xcodeproj/project.pbxproj"
+          with open(p, "r", encoding="utf-8") as f:
+              lines = f.readlines()
+          kept = [l for l in lines if "discord_partner_sdk.xcframework" not in l]
+          removed = len(lines) - len(kept)
+          assert removed > 0, "expected discord_partner_sdk.xcframework lines in project.pbxproj"
+          with open(p, "w", encoding="utf-8") as f:
+              f.writelines(kept)
+          print(f"Removed {removed} discord_partner_sdk.xcframework lines from {p}.")
+          PY
+          fi
+
       - name: Build iOS (release, no codesign)
         # flutter build ios menjalankan pod install sendiri.
-        # HUTATSU_NO_DISCORD tidak diset: env itu hanya dibaca
-        # android/app/build.gradle.kts, tidak berpengaruh di iOS.
         timeout-minutes: 45
         run: flutter build ios --release --no-codesign
 
