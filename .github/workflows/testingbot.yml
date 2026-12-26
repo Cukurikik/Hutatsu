@@ -70,6 +70,9 @@ jobs:
 
       - name: Build release APK split per ABI (emulator + arm64)
         if: steps.gate.outputs.mode == 'ready'
+        env:
+          # Discord SDK proprietary gitignored; sama seperti ci.yml.
+          HUTATSU_NO_DISCORD: "1"
         run: |
           set -euo pipefail
           flutter build apk --release --split-per-abi \
