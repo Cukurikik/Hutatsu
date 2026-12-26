@@ -204,6 +204,16 @@ def run_attempt(label, apk, real_device, key, secret, out_dir, build):
         if screenshot(session_id, f"{out_dir}/02-after-wait.png", key, secret):
             shots.append("02-after-wait.png")
         sources["after_wait"] = ui_source(session_id, key, secret)
+        # Android 17 shows a 16 KB alignment compatibility dialog for
+        # debuggable builds; dismiss it like a user would (tap OK) and
+        # record that it appeared - it is a real device finding.
+        verdict["compat_dialog"] = "Android App Compatibility" in sources.get("after_wait", "")
+        if verdict["compat_dialog"]:
+            verdict["compat_dismissed"] = tap_text(
+                session_id, ["OK", "Don't Show Again"], key, secret)
+            time.sleep(10)
+            if screenshot(session_id, f"{out_dir}/02b-after-compat.png", key, secret):
+                shots.append("02b-after-compat.png")
         # Boot tap-to-continue is owner-approved app behaviour; tap only
         # an explicit continue control if the boot screen shows one.
         tapped = tap_text(

@@ -96,7 +96,7 @@ jobs:
       - name: Run TestingBot fresh-install session
         if: steps.gate.outputs.mode == 'ready'
         env:
-          TB_APK_EMULATOR: build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          TB_APK_EMULATOR: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           TB_APK_REAL: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           TB_OUT_DIR: testingbot-out
         run: python3 tool/testingbot_device_test.py
