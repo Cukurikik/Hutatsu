@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23929;
+const int vc = 23930;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
   plannedVersionCode: vc,
@@ -189,9 +189,7 @@ void main() {
       expect(gradle, contains('applicationId = "com.hutatsu.app"'));
       expect(
         gradle,
-        contains(
-          'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))',
-        ),
+        isNot(contains("abiFilters.addAll")),
       );
       expect(gradle, contains('HUTATSU_REQUIRE_RELEASE_SIGNING'));
     });

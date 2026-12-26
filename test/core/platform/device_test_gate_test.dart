@@ -8,7 +8,7 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23929;
+const int vc = 23930;
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
@@ -364,9 +364,7 @@ void main() {
       expect(gradle, contains('applicationId = "com.hutatsu.app"'));
       expect(
         gradle,
-        contains(
-          'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))',
-        ),
+        isNot(contains("abiFilters.addAll")),
       );
       expect(gradle, isNot(contains("splits {")));
       expect(gradle, contains('"**/x86/**"'));
@@ -402,8 +400,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23929", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23929"));
+    test("version code ronde ini 23930", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23930"));
     });
   });
 }
