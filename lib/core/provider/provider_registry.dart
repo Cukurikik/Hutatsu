@@ -46,6 +46,7 @@ const Map<String, String> kBundledProviderTypes = {
   'mangafreak': 'manga',
   'mgeko': 'manga',
   'comizy': 'manga',
+  'allanime': 'anime',
   'samehadaku': 'anime',
   'anoboy': 'anime',
   'nimegami': 'anime',

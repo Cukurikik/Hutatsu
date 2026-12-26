@@ -217,10 +217,8 @@ function getVideoSources(episodeUrl) {
         for (var j = 0; j < lists[i].length; j++) out.push(lists[i][j]);
       }
       if (out.length === 0) {
-        return embeds.map(function (embed) {
-          return { url: embed, quality: 'embed', label: 'Nimegami embed',
-                   headers: { Referer: SITE + '/' + slug + '/' } };
-        });
+        // Mekanisme Hutatsu baru: only direct streams reach the player.
+        throw new Error('Nimegami: no playable sources');
       }
       return out;
     });

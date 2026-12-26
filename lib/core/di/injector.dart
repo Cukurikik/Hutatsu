@@ -2028,7 +2028,14 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
 
   // Real embed-host extractors. Order doesn't matter; each registers its
   // own hosts in __extractors and is reached via extractVideo().
-  for (final ex in ['okru', 'mp4upload', 'streamlare', 'doodstream']) {
+  for (final ex in [
+    'okru',
+    'mp4upload',
+    'streamlare',
+    'doodstream',
+    // Blogger: Samehadaku/Anoboy episode embeds (27 Dec 2026).
+    'blogger',
+  ]) {
     final js = await rootBundle.loadString('extractors/$ex.js');
     await manager.loadExtractor(extractorId: ExtractorId(ex), jsSource: js);
   }

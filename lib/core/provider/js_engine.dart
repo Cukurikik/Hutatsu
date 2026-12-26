@@ -8,6 +8,7 @@ import 'package:flutter_js/flutter_js.dart';
 import '../error/exceptions.dart';
 import '../platform/platform_info.dart';
 import 'js_bootstrap.dart';
+import 'quickjs_host_lib.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 
 /// The four channels the bootstrap talks back on.
@@ -109,6 +110,9 @@ JavascriptRuntime _buildRuntime({
   required bool registerChannels,
   required void Function(String channel, Object? payload) onChannel,
 }) {
+  // Linux host only (flutter test): preload QuickJS .so from pub cache;
+  // no-op on Android/iOS. Mechanism from Hutatsu baru, 27 Dec 2026.
+  ensureQuickJsHostLibrary();
   final rt = xhr ? getJavascriptRuntime() : getJavascriptRuntime(xhr: false);
   rt.enableHandlePromises();
   // flutter_js binds each message channel to ONE runtime (last

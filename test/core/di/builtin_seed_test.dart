@@ -11,7 +11,7 @@ void main() {
     test('streaming and novel sources are seeded alongside manga', () {
       expect(
         builtinStreamingSources.map((s) => s.$1),
-        containsAll(['samehadaku', 'anoboy', 'nimegami']),
+        containsAll(['allanime', 'samehadaku', 'anoboy', 'nimegami']),
       );
       expect(
         builtinNovelSources.map((s) => s.$1),

@@ -22,6 +22,14 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- EXT-VIDEO vc23935 (mekanisme extension Hutatsu baru ke lama, perintah
+  owner 27 Des 2026): extractor Blogger baru menyelesaikan embed
+  blogger.com/video.g Samehadaku/Anoboy menjadi stream MP4 googlevideo
+  langsung (dedupe first-per-itag, header Referer wajib); provider
+  streaming bawaan tidak lagi menyerahkan halaman embed ke mpv
+  (throw no playable sources, failover jujur); AllAnime stream langsung
+  di-bundle+di-seed sebagai sumber streaming bawaan; preload QuickJS
+  host Linux dari Hutatsu baru agar test JS jalan di fleet.
 - Rotasi RB6 vc23918 (di atas CI-fix vc23916): stack lemon siklus131-346 digabung ke
   main, session_wipe gabungan timeout per wiper + paralel.
 - Rotasi RB5 vc23915: stack plum+box1 siklus119-336 digabung ke

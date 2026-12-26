@@ -24,6 +24,10 @@ const builtinMangaSources = <(String, String)>[
 /// Streaming was empty because only manga was seeded. Each studied
 /// live 2026-12-22 from lime (catalog/detail/episode/embed proven).
 const builtinStreamingSources = <(String, String)>[
+  // AllAnime (27 Dec 2026, mekanisme Hutatsu baru): direct HLS/MP4
+  // streams, bundled so fresh install video does not depend on the
+  // default repo seed fetch succeeding.
+  ('allanime', 'AllAnime'),
   ('samehadaku', 'Samehadaku'),
   ('anoboy', 'Anoboy'),
   ('nimegami', 'Nimegami'),

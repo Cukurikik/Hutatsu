@@ -178,11 +178,10 @@ function getVideoSources(episodeUrl) {
         for (var j = 0; j < lists[i].length; j++) out.push(lists[i][j]);
       }
       if (out.length === 0) {
-        // Honest fallback: hand the embed itself to the WebView player.
-        return embeds.map(function (embed) {
-          return { url: embed, quality: 'embed', label: 'Samehadaku embed',
-                   headers: { Referer: SITE + path } };
-        });
+        // Mekanisme Hutatsu baru: only direct streams reach the player.
+        // The embed HTML page is not playable by mpv; throw so failover
+        // tries the next source instead of a dead embed.
+        throw new Error('Samehadaku: no playable sources');
       }
       return out;
     });
