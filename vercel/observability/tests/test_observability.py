@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 import check_observability  # noqa: E402
 import make_health  # noqa: E402
 
-VERSION = "2.3.7+23717"
+VERSION = "2.3.7+23927"
 
 
 def _frag(*parts):
