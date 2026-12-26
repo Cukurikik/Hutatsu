@@ -1549,6 +1549,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23926: mock path_provider per-file poster_card
+  agar CachedNetworkImage tidak MissingPlugin di shard baru.
 - Rotasi CI-fix vc23925: suite CI/Release dipecah 16 shard dengan
   reporter expanded sesudah shard 7/8 hang senyap tiga run berturut.
 - Rotasi CI-fix vc23924: grup bloc search_v2 menginisialisasi Hive
