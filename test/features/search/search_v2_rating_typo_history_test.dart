@@ -248,6 +248,19 @@ void main() {
     late SearchBloc bloc;
     late ActiveSourceCubit activeSource;
     late ContentModeCubit modeCubit;
+    late Directory dir;
+
+    // This group must initialise Hive itself: sharding can run it
+    // without the history group above, whose setUpAll used to be the
+    // only Hive.init in the file.
+    setUpAll(() async {
+      dir = await Directory.systemTemp.createTemp('search_v2_bloc');
+      Hive.init(dir.path);
+    });
+    tearDownAll(() async {
+      await Hive.close();
+      await dir.delete(recursive: true);
+    });
 
     setUp(() async {
       activeSource = ActiveSourceCubit();

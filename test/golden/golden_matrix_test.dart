@@ -250,6 +250,15 @@ void main() {
       testWidgets('golden boot ${matrixCase.slug}', (tester) async {
         const key = Key('matrix-golden-boot');
         await tester.pumpMatrix(_bootFailed(key: key), matrixCase);
+        // The torii artwork decodes asynchronously; precache it so the
+        // capture never races the asset load (first-in-shard diff).
+        await tester.runAsync(() async {
+          await precacheImage(
+            const AssetImage('assets/brand/hutatsu-mark.png'),
+            tester.element(find.byKey(key)),
+          );
+        });
+        await tester.pump();
         await expectLater(
           find.byKey(key),
           matchesGoldenFile(matrixGoldenPath('boot', matrixCase)),

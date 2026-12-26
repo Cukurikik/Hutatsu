@@ -1549,6 +1549,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23924: grup bloc search_v2 menginisialisasi Hive
+  sendiri (shard bisa menjalankannya tanpa grup history), dan golden
+  boot memuat artwork torii sebelum capture.
 - Rotasi CI-fix vc23923: mock path_provider global dicabut (widget
   binding global memasang mock HTTP 400 yang mematahkan suite test()
   polos berserver HTTP lokal); mock dipindah per-file ke home_screen_tv.
