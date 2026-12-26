@@ -32,13 +32,17 @@ jobs:
     # Rotasi CI-fix vc23922: shard 3 timeout 150m dua run berturut
     # (vc23920+vc23921, ~4.576 test selesai lalu senyap), shard lain
     # 48-54m; suite dipecah 8 shard, semua test tetap jalan.
-    name: test (shard ${{ matrix.shard }}/8)
+    # Rotasi CI-fix vc23925: shard 7/8 hang senyap tiga run berturut
+    # (2092 test selesai lalu tidak ada penyelesaian >40m); suite
+    # dipecah 16 shard + reporter expanded agar test yang hang
+    # terlihat namanya, semua test tetap jalan.
+    name: test (shard ${{ matrix.shard }}/16)
     runs-on: ubuntu-24.04
     timeout-minutes: 210
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -184,7 +188,7 @@ jobs:
         # 51773817594 went silent after 11:58UTC and burned the
         # full 150m step timeout; a wedged test must fail fast
         # and name itself instead of hanging both workers.
-        run: flutter test --concurrency=2 --timeout=120s --total-shards=8 --shard-index=${{ matrix.shard }}
+        run: flutter test --concurrency=2 --timeout=120s --total-shards=16 --shard-index=${{ matrix.shard }} --reporter expanded
 
 
   build:

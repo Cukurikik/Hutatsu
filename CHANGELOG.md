@@ -1549,6 +1549,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23925: suite CI/Release dipecah 16 shard dengan
+  reporter expanded sesudah shard 7/8 hang senyap tiga run berturut.
 - Rotasi CI-fix vc23924: grup bloc search_v2 menginisialisasi Hive
   sendiri (shard bisa menjalankannya tanpa grup history), dan golden
   boot memuat artwork torii sebelum capture.
