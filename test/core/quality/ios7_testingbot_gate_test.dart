@@ -33,11 +33,11 @@ void main() {
       expect(tb, contains('fail-closed'));
     });
 
-    test('build release split per ABI x64 emulator + arm64 fisik', () {
+    test('build debug split per ABI x64 emulator + arm64 fisik', () {
       expect(tb, contains('--split-per-abi'));
       expect(tb, contains('android-arm,android-arm64,android-x64'));
-      expect(tb, contains('app-x86_64-release.apk'));
-      expect(tb, contains('app-arm64-v8a-release.apk'));
+      expect(tb, contains('app-x86_64-debug.apk'));
+      expect(tb, contains('app-arm64-v8a-debug.apk'));
       expect(tb, contains('sha256sum'));
     });
 
