@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hutatsu/core/app_mode.dart';
@@ -204,7 +205,29 @@ void main() {
   late HomeCubit cubit;
   late _FakeContentModeCubit contentMode;
 
+  setUpAll(() async {
+    // Warm the image cache store in the real zone (see setUp mock): its
+    // 10s cleanup timer must not be scheduled inside a widget test's
+    // fake zone, where it would still be pending at teardown for
+    // whichever test happens to render the first poster in a shard.
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => Directory.systemTemp.path,
+        );
+    await DefaultCacheManager().getFileFromCache('warm-up');
+  });
+
   setUp(() async {
+    // Continue Watching posters render through CachedNetworkImage, whose
+    // cache manager resolves its store via path_provider; without a mock
+    // its MissingPluginException lands in whichever test is running when
+    // the singleton init fails.
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => Directory.systemTemp.path,
+        );
     contentMode = _FakeContentModeCubit();
     sl.registerSingleton<ContentModeCubit>(contentMode);
     final sections = [

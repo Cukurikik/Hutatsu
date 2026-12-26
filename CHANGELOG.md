@@ -1549,6 +1549,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23923: mock path_provider global dicabut (widget
+  binding global memasang mock HTTP 400 yang mematahkan suite test()
+  polos berserver HTTP lokal); mock dipindah per-file ke home_screen_tv.
 - Rotasi CI-fix vc23922: zona ketuk oversized satu sumbu dipertahankan
   sesuai pin siklus273 (dua sumbu/wholly offscreen tetap ditolak),
   mock path_provider global di flutter_test_config agar cache gambar
