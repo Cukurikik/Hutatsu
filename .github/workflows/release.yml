@@ -258,9 +258,21 @@ jobs:
             echo "::error::FIREBASE_GOOGLE_SERVICES_JSON secret missing — a release without Firebase config would ship with Analytics/Crashlytics/FCM dead. Set it in Settings > Secrets and variables > Actions, then re-run."
             exit 1
           fi
-          printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > android/app/google-services.json
           python3 <<'PY'
-          import json, sys
+          import base64, json, os, sys
+          raw = os.environ['FIREBASE_GOOGLE_SERVICES_JSON'].strip()
+          try:
+              # Accept raw JSON or base64-of-JSON: a secret pasted as
+              # plain JSON previously base64-decoded to garbage and
+              # Firebase shipped dead (owner log 27 Dec).
+              cfg = json.loads(raw)
+          except Exception:
+              try:
+                  cfg = json.loads(base64.b64decode(raw, validate=True))
+              except Exception:
+                  cfg = None
+          if cfg is not None:
+              json.dump(cfg, open('android/app/google-services.json', 'w'))
           try:
               cfg = json.load(open('android/app/google-services.json'))
           except Exception:

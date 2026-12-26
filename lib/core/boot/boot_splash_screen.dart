@@ -162,13 +162,13 @@ class _BootSplashBody extends StatelessWidget {
               // Real progress smooths toward its new value instead of
               // jumping; the artwork never shows more than the real
               // fraction once the entrance is done.
-              return TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0.0, end: progress.fraction),
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 450),
-                curve: Curves.easeOutCubic,
-                builder: (context, animatedFraction, _) {
+              // Bar/percent use the real fraction directly: a tween
+              // restarting at 0 on every rebuild made progress run
+              // backwards to 0% mid-boot (owner log 2:02, "Penyimpanan
+              // lokal"). Only the artwork keeps its entrance fade.
+              return Builder(
+                builder: (context) {
+                  final animatedFraction = progress.fraction;
                   final artworkProgress = math.max(
                     animatedFraction,
                     entrance * 0.55,
@@ -228,10 +228,10 @@ String _stageLabel(
   BootProgress progress,
   Set<BootStage> dismissed,
 ) {
-  final failed = progress.firstFailedStageExcluding(dismissed);
-  if (failed != null) {
-    return l10n.bootStageFailed(bootStageName(l10n, failed));
-  }
+  // The failure block below already states "Tidak dapat memulai X"
+  // with Retry/Continue; repeating it as the stage label showed the
+  // same sentence twice on the owner's phone (27 Dec). The label
+  // keeps naming the stage actually running / last completed.
   final current = progress.current;
   if (current != null) return bootStageName(l10n, current);
   final last = progress.lastCompletedStage;
