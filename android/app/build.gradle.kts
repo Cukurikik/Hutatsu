@@ -165,9 +165,10 @@ android {
         // and stripped in packaging below: shipping x86 native extras
         // (libmpv, keyframe thumbs) without libflutter/libapp would let
         // an x86 device select an incomplete ABI and crash at boot.
-        ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
-        }
+        // No ndk abiFilters here: --split-per-abi sets splits abi
+        // filters, and AGP rejects both together (CI build failure
+        // vc23927). The split targets above plus the packaging
+        // x86 exclude below keep exactly the 3 runnable ABIs.
         resValue("string", "app_name", if (isNightly) "Hutatsu Nightly" else "Hutatsu")
         manifestPlaceholders["discordApplicationId"] = discordApplicationId
         if (noDiscord) {

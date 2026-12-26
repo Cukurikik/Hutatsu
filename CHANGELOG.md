@@ -1553,6 +1553,8 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23928: hapus ndk abiFilters yang konflik dengan
+  splits --split-per-abi (build CI vc23927 gagal konfigurasi AGP).
 - Rotasi P0/CI vc23927: gate workflow split ABI diselaraskan (apksigner --print-certs per APK rilis, verifikasi+checksum debug per ABI di CI/nightly, urutan kategori changelog), suite fleet 16 shard di atas vc23926 (mock path_provider poster_card main).
 - Rotasi CI-fix vc23926: mock path_provider per-file poster_card agar CachedNetworkImage tidak MissingPlugin di shard baru.
 - Rotasi P0/CI vc23925: built-in tidak lagi di-purge sesudah seed

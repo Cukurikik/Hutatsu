@@ -67,14 +67,12 @@ void main() {
     expect(File("tool/test_verify_universal_apk.py").existsSync(), isFalse);
   });
 
-  test("gradle abiFilters exactly 3 ABIs, no universal contract", () {
+  test("gradle has no abiFilters conflicting with splits", () {
     final gradle = read("android/app/build.gradle.kts");
-    expect(
-      gradle,
-      contains(
-        'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))',
-      ),
-    );
+    // --split-per-abi sets splits abi filters; AGP rejects ndk
+    // abiFilters alongside them (CI build failure vc23927).
+    expect(gradle, isNot(contains("abiFilters.addAll")));
+    expect(gradle, contains('excludes += listOf("**/x86/**")'));
     expect(gradle.toLowerCase(), isNot(contains("universal")));
   });
 
