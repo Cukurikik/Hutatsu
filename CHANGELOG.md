@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi Tema vc23945: token warna J Deep Ocean (bg/surface/surface2/teks/aksen sky) pilihan owner 27 Des 2026, hanya token (box3).
 - Rotasi P0 vc23944: dialog plugin label sumber manusiawi tanpa host-path mentah (node-b3)
 - Rotasi P0 vc23943: Musik tombol play radio, subjudul fallback, seksi kosong disembunyikan (node-b2)
 - Rotasi P0 vc23941: boot splash tanpa dobel gagal, progress tidak mundur, google-services raw-base64 (node-b)

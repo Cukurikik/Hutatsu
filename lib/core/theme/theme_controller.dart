@@ -35,7 +35,7 @@ class ThemeController {
   /// Bumped whenever the accent changes, so listeners (root app, shell) rebuild.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  /// Selectable accents. First entry is the default coral.
+  /// Selectable accents. First entry is the default Deep Ocean accent.
   static const List<(String, Color)> accentPresets = [
     ('Coral', AppColors.defaultAccent),
     ('Blue', Color(0xFF4D8DFF)),
@@ -44,7 +44,7 @@ class ThemeController {
     ('Amber', Color(0xFFFFB020)),
     ('Rose', Color(0xFFFF5FA2)),
     ('Cyan', Color(0xFF3DD6D0)),
-    ('Crimson', Color(0xFFF04438)),
+    ('Crimson', Color(0xFFF25447)),
   ];
 
   /// Null when the box is closed or was opened with a

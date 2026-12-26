@@ -186,15 +186,21 @@ void main() {
     });
 
     test('deuteranopia distance beats the old palette', () {
-      // Old: success 0xFF35C759 vs warning 0xFFE0A33A = ~147,
-      // success vs default accent = ~127 (same simulation).
+      // Old: success 0xFF35C759 vs warning 0xFFE0A33A = ~147
+      // (same simulation). The success↔accent floor was >170 when
+      // the default accent was mark-red; the owner-chosen Deep
+      // Ocean accent is blue, so green success sits ~61 away under
+      // deuteranopia and no green keeps both >200 from warning and
+      // >170 from blue. The floor below still guards against the
+      // two collapsing into one simulated colour; status call
+      // sites never rely on colour alone.
       expect(
         _deuterDistance(AppColors.success, AppColors.warning),
         greaterThan(200),
       );
       expect(
         _deuterDistance(AppColors.success, AppColors.defaultAccent),
-        greaterThan(170),
+        greaterThan(50),
       );
       expect(
         _deuterDistance(AppColors.danger, AppColors.warning),
@@ -263,6 +269,44 @@ void main() {
         Contrast.ratio(Colors.white, AppColors.lightAccent),
         greaterThanOrEqualTo(Contrast.aaText),
       );
+    });
+  });
+
+  group('J Deep Ocean tokens (owner 2026-12-27)', () {
+    test('owner palette values are pinned exactly', () {
+      expect(AppColors.defaultBg, const Color(0xFF04121F));
+      expect(AppColors.defaultSurface, const Color(0xFF0A2236));
+      expect(AppColors.defaultSurface2, const Color(0xFF12314D));
+      expect(AppColors.textPrimary, const Color(0xFFF0F9FF));
+      expect(AppColors.textSecondary, const Color(0xFF9FC3DE));
+      expect(AppColors.defaultAccent, const Color(0xFF0EA5E9));
+      expect(AppColors.star, const Color(0xFFFFC53D));
+      expect(AppColors.textTertiary, const Color(0xFF7FA8C4));
+      expect(AppColors.hairline, const Color(0x1F7DD3FC));
+      expect(AppColors.scrim.colors, const [
+        Color(0xF204121F),
+        Color(0x0004121F),
+      ]);
+      // accentSoft stays a derived 15% tint of the accent.
+      expect(
+        AppColors.accentSoft,
+        AppColors.accent.withValues(alpha: 0.15),
+      );
+    });
+
+    test('accent and star read on every stock surface', () {
+      for (final entry in stockSurfaces.entries) {
+        expect(
+          Contrast.ratio(AppColors.defaultAccent, entry.value),
+          greaterThanOrEqualTo(Contrast.aaText),
+          reason: 'accent on ${entry.key}',
+        );
+        expect(
+          Contrast.ratio(AppColors.star, entry.value),
+          greaterThanOrEqualTo(Contrast.aaText),
+          reason: 'star on ${entry.key}',
+        );
+      }
     });
   });
 

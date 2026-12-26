@@ -124,11 +124,11 @@ abstract final class HutatsuThemePlugin {
 
   // Effective defaults mirror AppColors so contrast is checked against what
   // the user actually sees when a theme overrides only some colours.
-  static const int _defaultBackground = 0xFF0B0B0F;
-  static const int _defaultSurface = 0xFF16161C;
-  static const int _defaultSurface2 = 0xFF20212A;
-  static const int _textPrimary = 0xFFFFFFFF;
-  static const int _textSecondary = 0xFFA7A7B2;
+  static const int _defaultBackground = 0xFF04121F;
+  static const int _defaultSurface = 0xFF0A2236;
+  static const int _defaultSurface2 = 0xFF12314D;
+  static const int _textPrimary = 0xFFF0F9FF;
+  static const int _textSecondary = 0xFF9FC3DE;
 
   static const Set<String> _topLevelFields = {
     'schemaVersion',

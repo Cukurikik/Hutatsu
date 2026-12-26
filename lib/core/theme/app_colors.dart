@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'contrast.dart';
 
 abstract final class AppColors {
-  /// The default near-black background.
-  static const Color defaultBg = Color(0xFF0B0B0F);
+  /// J Deep Ocean palette, chosen by the owner 2026-12-27: deep
+  /// navy background, two raised navy surfaces, sky-tinted text and
+  /// a sky accent. Token values only — layout/logic unchanged.
+  static const Color defaultBg = Color(0xFF04121F);
 
-  static const Color defaultSurface = Color(0xFF16161C);
-  static const Color defaultSurface2 = Color(0xFF20212A);
+  static const Color defaultSurface = Color(0xFF0A2236);
+  static const Color defaultSurface2 = Color(0xFF12314D);
 
   /// Background + card surfaces. Runtime-mutable for the AMOLED (pure-black)
   /// toggle: set by [ThemeController] at startup. Default to the original
@@ -21,15 +23,23 @@ abstract final class AppColors {
   /// so the card reads as a subtle dark container. Tune the 0.35 toward 0 for
   /// even darker (closer to the background) or toward 1 for lighter.
   static Color get settingsCard => Color.lerp(bg, surface, 0.5)!;
-  static const textPrimary = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFFA7A7B2);
-  /// Raised from 0xFF6E6E78 (UR12): the old value was 3.90:1 on [bg]
-  /// and 3.17:1 on [defaultSurface2] — below WCAG AA 4.5:1 for the
-  /// caption-sized text this token colours. 0xFF8A8A96 is 5.76:1 on
-  /// [bg] and 4.69:1 on [defaultSurface2], still a clear step below
-  /// [textSecondary] (8.24:1) so the hierarchy survives.
-  static const textTertiary = Color(0xFF8A8A96);
-  static const hairline = Color(0x14FFFFFF);
+  /// 17.72:1 on [defaultBg], 12.53:1 on [defaultSurface2].
+  static const textPrimary = Color(0xFFF0F9FF);
+
+  /// 10.20:1 on [defaultBg], 7.21:1 on [defaultSurface2].
+  static const textSecondary = Color(0xFF9FC3DE);
+
+  /// Deep Ocean step below [textSecondary]: 0xFF7FA8C4 is 7.47:1 on
+  /// [defaultBg], 6.41:1 on [defaultSurface] and 5.28:1 on
+  /// [defaultSurface2] — above WCAG AA 4.5:1 for the caption-sized
+  /// text this token colours on every stock surface, still a clear
+  /// step below [textSecondary] so the hierarchy survives.
+  static const textTertiary = Color(0xFF7FA8C4);
+
+  /// Sky-tinted hairline (12% #7DD3FC): composites to ~1.26:1 on
+  /// [defaultBg] and ~1.33:1 on [defaultSurface2], a touch more
+  /// visible than the old 8% white on the navy surfaces.
+  static const hairline = Color(0x1F7DD3FC);
 
   /// High-contrast mode (UX18 accessibility centre). The const
   /// tokens above stay the defaults — hundreds of const call sites
@@ -39,9 +49,9 @@ abstract final class AppColors {
   /// getters below. Direct const-token call sites keep the default
   /// shade; that limit is stated in the UX18 report.
   static bool highContrast = false;
-  static const textSecondaryHighContrast = Color(0xFFE8E8EE);
-  static const textTertiaryHighContrast = Color(0xFFC9C9D4);
-  static const hairlineHighContrast = Color(0x59FFFFFF);
+  static const textSecondaryHighContrast = Color(0xFFE0F2FE);
+  static const textTertiaryHighContrast = Color(0xFFBAE6FD);
+  static const hairlineHighContrast = Color(0x66BAE6FD);
 
   static Color get textSecondaryEffective =>
       highContrast ? textSecondaryHighContrast : textSecondary;
@@ -61,9 +71,10 @@ abstract final class AppColors {
   /// never a chip. One token so every "on/live/synced" green in the app is
   /// the same green. UR12 shifted it from `0xFF35C759` toward the
   /// colourblind-safe bluish green (Okabe–Ito family): under a
-  /// deuteranopia simulation its distance from [warning] grows
-  /// 147 → 233 and from the default red accent 127 → 191, and it is
-  /// 7.77:1 on [bg]. Status is still never colour alone at call sites
+  /// deuteranopia simulation its distance from [warning] is 233 and
+  /// it is 7.47:1 on [defaultBg]. The Deep Ocean accent is blue, so
+  /// success↔accent simulated distance is only ~61 — status is
+  /// never colour alone at call sites
   /// that carry a label/icon — this only widens the hue gap.
   static const Color success = Color(0xFF00B98A);
 
@@ -75,23 +86,27 @@ abstract final class AppColors {
   /// decoration. UR12 brightened it from `0xFFE0A33A`: success and
   /// warning used to share one luminance (0.4233 vs 0.4235), so a
   /// colourblind viewer got neither hue nor brightness separation.
-  /// `0xFFF0B429` is 10.54:1 on [bg] with luminance 0.5133 against
+  /// `0xFFF0B429` is 10.14:1 on [defaultBg] with luminance 0.5133 against
   /// success's 0.3653 — degraded now also reads brighter.
   static const Color warning = Color(0xFFF0B429);
 
   /// Semantic danger — failed / destructive. Pink-red on purpose: its
   /// blue channel keeps it apart from [warning] under deuteranopia
-  /// (distance 42, against 21 for a vermillion orange), and it is
-  /// 6.61:1 on [bg] / 5.38:1 on [defaultSurface2]. Wired as the
+  /// (distance 46, against 21 for a vermillion orange). Brightened
+  /// 0xFFFF5C7A → 0xFFFF6682 for Deep Ocean: the old value fell to
+  /// 4.49:1 on the lighter navy [defaultSurface2], the new one is
+  /// 6.73:1 on [defaultBg] / 4.75:1 on [defaultSurface2]. Wired as the
   /// theme's error colour; call sites still on the accent for danger
   /// can migrate to this token without a hue surprise.
-  static const Color danger = Color(0xFFFF5C7A);
+  static const Color danger = Color(0xFFFF6682);
 
-  /// The default accent — the mark's red end (#FF2D55), not the old coral
-  /// #FF4D57: the accent now comes from the same red as the Hutatsu mark
-  /// gradient (#FF8A5C → #FF2D55), so brand and UI speak one red. Only the
-  /// fresh-install default changes; the 8 user accent presets are untouched.
-  static const Color defaultAccent = Color(0xFFFF2D55);
+  /// The default accent — J Deep Ocean sky (#0EA5E9), chosen by the
+  /// owner 2026-12-27 over the old mark-red #FF2D55. 6.82:1 on
+  /// [defaultBg], 5.85:1 on [defaultSurface], 4.82:1 on
+  /// [defaultSurface2], so it reads as text on every stock surface
+  /// untouched. Only the fresh-install default changes; the other
+  /// user accent presets keep their colours.
+  static const Color defaultAccent = Color(0xFF0EA5E9);
 
   /// The app-wide accent. Runtime-mutable so it can be themed: set once at
   /// startup by [ThemeController] and updated when the user picks a new colour.
@@ -104,28 +119,28 @@ abstract final class AppColors {
   static Color get accentSoft => accent.withValues(alpha: 0.15);
 
   /// Text/icon colour that reads on an [accent] fill. Black for every
-  /// stock preset (white on them is 1.79–3.76:1); a dark custom accent
+  /// stock preset (on the Deep Ocean accent black is 7.58:1, white
+  /// only 2.77:1); a dark custom accent
   /// floored by ThemeController still takes black, and only an accent
   /// darker than the floor would flip to white. Use this instead of
   /// hardcoding white on accent buttons/chips/switch thumbs.
   static Color get onAccent => Contrast.bestOn(accent);
 
   /// [accent] guaranteed readable as TEXT on the lightest stock
-  /// surface: the two reddest presets are 4.39:1 / 4.26:1 on
-  /// [defaultSurface2] as-is, so accent-coloured text on a card
-  /// should use this, not the raw fill colour.
+  /// surface: several presets (Blue/Violet/Crimson) fall below
+  /// 4.5:1 on the navy [defaultSurface2] as-is, so accent-coloured
+  /// text on a card should use this, not the raw fill colour.
   static Color get accentText =>
       Contrast.ensureMinContrast(accent, surface2);
 
-  /// TV D-pad focus ring, neutral variant: white is 19.64:1 on [bg]
-  /// and 16.0:1 on [defaultSurface2] — visible at 10 feet on every
+  /// TV D-pad focus ring, neutral variant: white is 18.89:1 on
+  /// [defaultBg] and 13.36:1 on [defaultSurface2] — visible at 10 feet on every
   /// surface, AMOLED included. One token so box/float/pill agree.
   static const Color focusRing = Color(0xFFFFFFFF);
 
   /// TV D-pad focus ring, accent variant (row halo). Opaque and
-  /// floored to 3.5:1 against [surface2]: the old 55%-alpha accent
-  /// border composited to 2.27–3.92:1 on [bg] depending on preset —
-  /// under the 3:1 non-text floor for the red/blue/violet presets.
+  /// floored to 3.5:1 against [surface2] so a dark custom accent
+  /// can never sink under the 3:1 non-text floor on a card.
   static Color get focusRingAccent => Contrast.ensureMinContrast(
     accent,
     surface2,
@@ -149,11 +164,11 @@ abstract final class AppColors {
   static const Color lightTextTertiary = Color(0xFF5C5C68);
   static const Color lightAccent = Color(0xFFC21847);
 
-  /// Bottom-up scrim for art overlays (near-black -> transparent).
+  /// Bottom-up scrim for art overlays (Deep Ocean bg -> transparent).
   static const scrim = LinearGradient(
     begin: Alignment.bottomCenter,
     end: Alignment.topCenter,
-    colors: [Color(0xF20B0B0F), Color(0x000B0B0F)],
+    colors: [Color(0xF204121F), Color(0x0004121F)],
     stops: [0.0, 0.65],
   );
 }
