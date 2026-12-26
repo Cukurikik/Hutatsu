@@ -12,6 +12,12 @@ pluginManagement {
 
     repositories {
         google()
+        // Maven Central mirror (Google-hosted) before central:
+        // repo.maven.apache.org 429 killed plugin classpath
+        // resolution in Native CI a01e12a2 (kotlin-stdlib POM).
+        // Plugin markers still come from gradlePluginPortal;
+        // their transitive POMs/artifacts resolve via mirror.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
         gradlePluginPortal()
     }

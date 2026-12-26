@@ -383,6 +383,29 @@ void main() {
     expect(root, contains('"releaseRuntimeClasspath"'));
   });
 
+  test("mirror maven central sebelum mavenCentral settings+root", () {
+    // Native CI a01e12a2: repo.maven.apache.org 429 pada POM
+    // kotlin-stdlib/plugin lewat plugins.gradle.org. Mirror
+    // Google-hosted wajib sebelum mavenCentral di kedua
+    // permukaan resolusi (pluginManagement + allprojects).
+    const mirror =
+        'maven { url = uri("https://maven-central.'
+        'storage-download.googleapis.com/maven2") }';
+    for (final path in <String>[
+      "android/settings.gradle.kts",
+      "android/build.gradle.kts",
+    ]) {
+      final gradle = File(path).readAsStringSync();
+      expect(gradle, contains(mirror), reason: path);
+      expect(gradle.indexOf(mirror),
+          lessThan(gradle.indexOf("mavenCentral()")),
+          reason: path);
+    }
+    final settings =
+        File("android/settings.gradle.kts").readAsStringSync();
+    expect(settings, contains("gradlePluginPortal()"));
+  });
+
   test("wrapper distribution sha256 terpin resmi 8.14-all", () {
     final props =
         File("android/gradle/wrapper/gradle-wrapper.properties")

@@ -1,6 +1,9 @@
 allprojects {
     repositories {
         google()
+        // Maven Central mirror before central (429 Native CI
+        // a01e12a2); same artifacts, Google-hosted copy.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
         mavenCentral()
         // AY6: JitPack hanya untuk grup yang benar-benar dipakai
         // (CloudStream library + NiceHttp, inti plugin in-process,

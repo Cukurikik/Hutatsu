@@ -1553,6 +1553,9 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23933: mirror Maven Central Google-hosted
+  sebelum mavenCentral di settings+root gradle (Native CI
+  a01e12a2 gagal 429 repo.maven.apache.org POM kotlin).
 - Rotasi CI vc23932: test playback_resolver invalidateWinner pump sampai kedua sweep in-flight (flake shard12 vc23930).
 - Rotasi vc23932: build.gradle.kts versi owner diterapkan persis di atas main vc23930 (komentar abiFilters/splits dirapikan owner, tanpa abiFilters konfigurasi), bump 23932.
 - Rotasi CI-fix vc23930: hapus ndk abiFilters yang konflik dengan
