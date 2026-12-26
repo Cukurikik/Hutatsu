@@ -12,9 +12,7 @@ void main() {
   test('abiFilters carry exactly the three runnable release ABIs', () {
     expect(
       gradle,
-      contains(
-        'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))',
-      ),
+      isNot(contains("abiFilters.addAll")),
     );
   });
 

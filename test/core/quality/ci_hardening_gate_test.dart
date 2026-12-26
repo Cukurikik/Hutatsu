@@ -154,16 +154,12 @@ void main() {
     expect(server, isNot(contains('stat -c%s')));
   });
 
-  test('abiFilters hanya satu blok di build.gradle.kts', () {
+  test('tanpa abiFilters: konflik splits --split-per-abi', () {
     final gradle =
         File('android/app/build.gradle.kts').readAsStringSync();
-    expect(RegExp(r"^\s+abiFilters", multiLine: true).allMatches(gradle).length, 1,
-        reason: 'blok abiFilters ganda kembali');
-    expect(
-      gradle,
-      contains(
-          'abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))'),
-    );
+    expect(gradle, isNot(contains('abiFilters.addAll')),
+        reason: 'abiFilters konflik splits AGP, build CI merah');
+    expect(gradle, contains('excludes += listOf("**/x86/**")'));
   });
 
   // ---- AY5 hardening workflow (22 Des 2026) ----
