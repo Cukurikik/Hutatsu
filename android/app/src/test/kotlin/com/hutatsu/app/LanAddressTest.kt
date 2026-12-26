@@ -69,4 +69,25 @@ class LanAddressTest {
         val body = "http://127.0.0.1:80/s/x"
         assertEquals(body, LanAddress.rewriteLoopbackHost(body, 46813, "192.168.1.20:46813"))
     }
+
+    @Test
+    fun privateLanIp_rejectsMalformedOctets() {
+        assertFalse(LanAddress.isPrivateLanIp("192.168.999.1"))
+        assertFalse(LanAddress.isPrivateLanIp("10.evil.1.1"))
+        assertFalse(LanAddress.isPrivateLanIp("192.168.1"))
+        assertFalse(LanAddress.isPrivateLanIp("192.168.1.1.1"))
+        assertFalse(LanAddress.isPrivateLanIp("172.16.1.-1"))
+    }
+
+    @Test
+    fun rewriteLoopbackHost_rejectsHostHeaderPayloadAndPortPrefix() {
+        val body = "http://127.0.0.1:8080/s/x"
+        assertEquals(body, LanAddress.rewriteLoopbackHost(body, 80, "192.168.1.20:80"))
+        assertEquals(body, LanAddress.rewriteLoopbackHost(body, 8080, "evil.example/path"))
+        assertEquals(body, LanAddress.rewriteLoopbackHost(body, 8080, "a b:8080"))
+        assertEquals(
+            "http://192.168.1.20:8080/s/x",
+            LanAddress.rewriteLoopbackHost(body, 8080, "192.168.1.20:8080"),
+        )
+    }
 }

@@ -16,12 +16,20 @@ object LanAddress {
     /** RFC-1918 private LAN address — the range a Cast receiver on the same
      *  Wi-Fi shares. */
     fun isPrivateLanIp(ip: String): Boolean {
-        if (ip.startsWith("192.168.") || ip.startsWith("10.")) return true
-        if (ip.startsWith("172.")) {
-            val second = ip.split(".").getOrNull(1)?.toIntOrNull() ?: 0
-            return second in 16..31
+        // Validate all four octets: a prefix scan alone accepts
+        // "192.168.999.999" / "10.evil" as a private LAN address.
+        val parts = ip.split(".")
+        if (parts.size != 4) return false
+        val octets = parts.map { part ->
+            if (part.isEmpty() || part.length > 3 || !part.all { it.isDigit() }) return false
+            part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
         }
-        return false
+        return when (octets[0]) {
+            10 -> true
+            172 -> octets[1] in 16..31
+            192 -> octets[1] == 168
+            else -> false
+        }
     }
 
     /** Skip VPN / virtual / cellular interfaces whose address a Cast receiver
@@ -44,8 +52,14 @@ object LanAddress {
      * segments stay reachable.
      */
     fun rewriteLoopbackHost(body: String, port: Int, requestHost: String): String {
-        if (requestHost.isBlank()) return body
-        return body.replace("http://127.0.0.1:$port", "http://$requestHost")
+        val host = requestHost.trim()
+        // The Host header is client-controlled: only a plain
+        // host[:port] may be spliced into playlist URLs, never a
+        // path/query/whitespace payload. The port match must end
+        // at a boundary so port 80 never rewrites :8080 URLs.
+        if (!host.matches(Regex("[A-Za-z0-9.\\-]+(:[0-9]{1,5})?"))) return body
+        return Regex("http://127\\.0\\.0\\.1:$port(?![0-9])")
+            .replace(body, "http://$host")
     }
 
     /**
