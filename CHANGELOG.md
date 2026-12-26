@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi P0 vc23943: Musik tombol play radio, subjudul fallback, seksi kosong disembunyikan (node-b2)
 - Rotasi P0 vc23941: boot splash tanpa dobel gagal, progress tidak mundur, google-services raw-base64 (node-b)
 - Rotasi AY134 vc23939: LanAddress validasi oktet RFC1918 + Host header + batas port (node-b3).
 - Rotasi AY126 vc23938: qualityHeight tidak membaca codec x264, formatApproxBytes promosi rounding (node-b2).

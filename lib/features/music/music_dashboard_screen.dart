@@ -581,8 +581,11 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                       const SizedBox(height: 18),
                       _searchSection(context),
                     ],
-                    const SizedBox(height: 22),
-                    _continueSection(context),
+                    if (_player?.current != null ||
+                        (_store?.history.isNotEmpty ?? false)) ...[
+                      const SizedBox(height: 22),
+                      _continueSection(context),
+                    ],
                     if (_filter == _MusicFilter.all ||
                         _filter == _MusicFilter.songs ||
                         _filter == _MusicFilter.radio) ...[
@@ -596,12 +599,18 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                     ],
                     const SizedBox(height: 22),
                     _sourcesSection(context),
-                    const SizedBox(height: 22),
-                    _favoritesSection(context),
-                    const SizedBox(height: 22),
-                    _playlistsSection(context),
-                    const SizedBox(height: 22),
-                    _historySection(context),
+                    if (_store?.favorites.isNotEmpty ?? false) ...[
+                      const SizedBox(height: 22),
+                      _favoritesSection(context),
+                    ],
+                    if (_store?.playlists.isNotEmpty ?? false) ...[
+                      const SizedBox(height: 22),
+                      _playlistsSection(context),
+                    ],
+                    if (_store?.history.isNotEmpty ?? false) ...[
+                      const SizedBox(height: 22),
+                      _historySection(context),
+                    ],
                     const SizedBox(height: 22),
                     _downloadsSection(context),
                   ],
@@ -1295,14 +1304,28 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
       subtitle: Text(
         [
           if (track.artistLine.isNotEmpty) track.artistLine,
-          if (track.album != null) track.album!,
+          if (track.album != null && track.album!.isNotEmpty) track.album!,
+          if (track.artistLine.isEmpty &&
+              (track.album == null || track.album!.isEmpty))
+            isBuiltinRadioTrack(track)
+                ? context.l10n.echoRadio
+                : context.l10n.musicSongs,
         ].join(' · '),
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Visible play affordance: radio rows previously offered
+          // only favourite/menu, so playback hid behind a row tap
+          // the owner could not see (27 Dec log: Radio tanpa play).
+          IconButton(
+            tooltip: context.l10n.play,
+            icon: const Icon(Icons.play_circle_filled_rounded),
+            color: AppColors.accent,
+            onPressed: () => unawaited(_play(queue, index)),
+          ),
           IconButton(
             tooltip: context.l10n.musicFavorites,
             icon: Icon(
