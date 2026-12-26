@@ -236,6 +236,20 @@ def run_attempt(label, apk, real_device, key, secret, out_dir, build):
         verdict["crash_dialog"] = any(
             s in sources.get("home", "")
             for s in ("keeps stopping", "has stopped", "terus berhenti"))
+        # Detail surface: tap View Details on the hero, capture proof.
+        verdict["detail_tapped"] = tap_text(
+            session_id, ["View Details"], key, secret)
+        if verdict["detail_tapped"]:
+            time.sleep(25)
+            if screenshot(session_id, f"{out_dir}/04-detail.png", key, secret):
+                shots.append("04-detail.png")
+            detail_src = ui_source(session_id, key, secret)
+            with open(f"{out_dir}/source-detail.xml", "w",
+                      encoding="utf-8", errors="replace") as f:
+                f.write(detail_src)
+            verdict["detail_texts"] = visible_texts(detail_src)
+            verdict["detail_package"] = PACKAGE in detail_src
+        verdict["screenshots"] = shots
         verdict["logcat"] = dump_logcat(
             session_id, f"{out_dir}/logcat.txt", key, secret)
         ok = (bool(shots) and verdict["package_in_home_source"]
