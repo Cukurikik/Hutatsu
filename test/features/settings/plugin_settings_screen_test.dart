@@ -200,15 +200,12 @@ void main() {
     expect(find.text('Fetch index'), findsNothing);
     expect(find.text('Choose a plugin'), findsOneWidget);
     expect(find.textContaining('Official index'), findsOneWidget);
-    expect(
-      find.textContaining(hutatsuPluginOfficialIndexUrl),
-      findsOneWidget,
-    );
+    expect(find.textContaining(hutatsuPluginOfficialIndexUrl), findsNothing);
     await tester.tap(find.text('Metadata Dasar Hutatsu'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Plugin permissions'), findsOneWidget);
     expect(find.text('Official index'), findsOneWidget);
-    expect(find.text(hutatsuPluginOfficialIndexUrl), findsOneWidget);
+    expect(find.text('Server resmi Hutatsu'), findsWidgets);
     final installButton = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Install'),
     );
@@ -255,7 +252,7 @@ void main() {
     expect(find.text('Choose a plugin'), findsOneWidget);
     // Chooser menampilkan identitas sumber: provenance,
     // URL index, author, host artefak.
-    expect(find.textContaining(indexUrl), findsOneWidget);
+    expect(find.textContaining('plugins.example.com'), findsNothing); // chooser: provenance only, no raw index URL
     expect(find.textContaining('Penulis Contoh'), findsOneWidget);
     expect(find.textContaining('cdn.example.com'), findsOneWidget);
     await tester.tap(find.text('Contoh Player'));
@@ -265,17 +262,17 @@ void main() {
     // host artefak/entry persis yang disetujui.
     expect(find.text('Penulis Contoh'), findsOneWidget);
     expect(find.text('Community index'), findsOneWidget);
-    expect(find.text(indexUrl), findsOneWidget);
     expect(find.text('cdn.example.com'), findsOneWidget);
-    expect(find.text('plugins.example.com'), findsOneWidget);
+    // consent: host only (index + entry), no raw path
+    expect(find.text('plugins.example.com'), findsWidgets);
     // Consent juga menampilkan homepage + path
     // artefak/entry persis, bukan host saja.
     expect(
       find.text('https://example.com/contoh-player'),
       findsOneWidget,
     );
-    expect(find.text('/contoh.player.zip'), findsOneWidget);
-    expect(find.text('/contoh.player/entry.json'), findsOneWidget);
+    expect(find.text('/contoh.player.zip'), findsNothing);
+    expect(find.text('/contoh.player/entry.json'), findsNothing);
     // Fokus awal D-pad di Batal.
     final cancelButton = tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'Cancel'),

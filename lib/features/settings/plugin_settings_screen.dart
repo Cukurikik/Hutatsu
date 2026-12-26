@@ -118,9 +118,15 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
 
   String _hostOf(String url) => Uri.tryParse(url)?.host ?? url;
 
-  String _pathOf(String url) {
-    final path = Uri.tryParse(url)?.path ?? '';
-    return path.isEmpty ? '/' : path;
+  /// Human source label for dialogs: the official Hutatsu plugin
+  /// server by name, any other source by host only. Raw host+path
+  /// URLs in consent/detail dialogs read as leaked internals to the
+  /// owner (27 Dec log) and add no decision value beyond the host.
+  String _sourceLabel(String url) {
+    final host = _hostOf(url);
+    return host == 'hutatsu-assets.njirlah.workers.dev'
+        ? 'Server resmi Hutatsu'
+        : host;
   }
 
   void _showMessage(String message) {
@@ -518,7 +524,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
               if (record.indexUrl != null)
                 _DetailRow(
                   label: l10n.pluginDetailIndexSource,
-                  value: record.indexUrl!,
+                  value: _sourceLabel(record.indexUrl!),
                 ),
               if (manifest.homepageUrl != null)
                 _DetailRow(
@@ -527,19 +533,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                 ),
               _DetailRow(
                 label: l10n.pluginDetailArtifactHost,
-                value: _hostOf(manifest.artifactUrl),
-              ),
-              _DetailRow(
-                label: l10n.pluginDetailArtifactPath,
-                value: _pathOf(manifest.artifactUrl),
+                value: _sourceLabel(manifest.artifactUrl),
               ),
               _DetailRow(
                 label: l10n.pluginDetailEntryHost,
-                value: _hostOf(manifest.entryUrl),
-              ),
-              _DetailRow(
-                label: l10n.pluginDetailEntryPath,
-                value: _pathOf(manifest.entryUrl),
+                value: _sourceLabel(manifest.entryUrl),
               ),
               const SizedBox(height: 12),
               Text(l10n.pluginConsentTitle, style: AppText.headline),
@@ -676,7 +674,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
             children: [
               Text(
                 '${_provenanceLabel(l10n, _manager.provenanceForIndex(preview.indexUrl!))}'
-                ' · ${preview.indexUrl}',
+                '',
                 style: AppText.caption,
               ),
               const SizedBox(height: 8),
@@ -700,7 +698,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                   'v${manifest.version} · '
                   '${_kindLabel(l10n, manifest.kind)} · '
                   '${manifest.author ?? l10n.pluginUnknownAuthor} · '
-                  '${_hostOf(manifest.artifactUrl)}'
+                  '${_sourceLabel(manifest.artifactUrl)}'
                   '${manifest.nsfw ? ' · ${l10n.pluginNsfwBadge}' : ''}'
                   '$badge',
                 ),
@@ -845,7 +843,7 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                   if (indexUrl != null)
                     _DetailRow(
                       label: l10n.pluginDetailIndexSource,
-                      value: indexUrl,
+                      value: _sourceLabel(indexUrl),
                     ),
                   if (manifest.homepageUrl != null)
                     _DetailRow(
@@ -854,19 +852,11 @@ class _PluginSettingsScreenState extends State<PluginSettingsScreen> {
                     ),
                   _DetailRow(
                     label: l10n.pluginDetailArtifactHost,
-                    value: _hostOf(manifest.artifactUrl),
-                  ),
-                  _DetailRow(
-                    label: l10n.pluginDetailArtifactPath,
-                    value: _pathOf(manifest.artifactUrl),
+                    value: _sourceLabel(manifest.artifactUrl),
                   ),
                   _DetailRow(
                     label: l10n.pluginDetailEntryHost,
-                    value: _hostOf(manifest.entryUrl),
-                  ),
-                  _DetailRow(
-                    label: l10n.pluginDetailEntryPath,
-                    value: _pathOf(manifest.entryUrl),
+                    value: _sourceLabel(manifest.entryUrl),
                   ),
                   Text(l10n.pluginConsentBody, style: AppText.caption),
                   const SizedBox(height: 8),
