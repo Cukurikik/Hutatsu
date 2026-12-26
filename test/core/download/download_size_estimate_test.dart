@@ -90,6 +90,10 @@ novariant.m3u8
   test('qualityHeight parses labels, null otherwise', () {
     expect(qualityHeight('1080p'), 1080);
     expect(qualityHeight('720p60'), 720);
+    expect(qualityHeight('x264 1080p'), 1080);
+    expect(qualityHeight('H.265 720p'), 720);
+    expect(qualityHeight('1080'), 1080);
+    expect(qualityHeight('x264'), isNull);
     expect(qualityHeight('best'), isNull);
     expect(qualityHeight(null), isNull);
   });
@@ -98,6 +102,9 @@ novariant.m3u8
     expect(formatApproxBytes(2 * (1 << 30)), '~2.0 GB');
     expect(formatApproxBytes(90 * (1 << 20)), '~90 MB');
     expect(formatApproxBytes(512), '~512 B');
+    expect(formatApproxBytes(0), '~0 B');
+    expect(formatApproxBytes(-5), '~0 B');
+    expect(formatApproxBytes((1 << 20) - 1), '~1 MB');
     expect(
       AppLocalizationsEn().downloadSizeEstimate('~90 MB', '~180 MB'),
       '~90 MB / episode · ~180 MB total',

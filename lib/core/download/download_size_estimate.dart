@@ -46,7 +46,13 @@ List<HlsVariant> parseHlsVariants(String manifest) {
 /// (covers 'best'/'auto' and label-less sources).
 int? qualityHeight(String? quality) {
   if (quality == null) return null;
-  final m = RegExp(r'(\d{3,4})').firstMatch(quality);
+  // Prefer an explicit "<height>p" label: a bare first-number scan
+  // reads the codec in "x264 1080p"/"H.265 720p" as height 264/265
+  // and fabricates a wrong assumed bitrate. A bare number counts
+  // only when it is the whole label.
+  final m = RegExp(r'(\d{3,4})\s*p(?![a-zA-Z])', caseSensitive: false)
+          .firstMatch(quality) ??
+      RegExp(r'^\s*(\d{3,4})\s*$').firstMatch(quality);
   final height = m == null ? null : int.tryParse(m.group(1)!);
   // '000p' bukan kualitas: nol tidak boleh memfabrikasi bitrate.
   return height == null || height <= 0 ? null : height;
@@ -117,9 +123,14 @@ int? hlsVariantBytes(
 }
 
 String formatApproxBytes(int bytes) {
+  // A negative/zero estimate is unknowable, never "~-5 B"; and
+  // rounding must promote (1048575 B is ~1 MB, not ~1024 KB).
+  if (bytes <= 0) return '~0 B';
   if (bytes >= 1 << 30) return '~${(bytes / (1 << 30)).toStringAsFixed(1)} GB';
-  if (bytes >= 1 << 20) return '~${(bytes / (1 << 20)).toStringAsFixed(0)} MB';
-  if (bytes >= 1 << 10) return '~${(bytes / (1 << 10)).toStringAsFixed(0)} KB';
+  if (bytes >= 1 << 20 || (bytes / (1 << 10)).round() >= 1024) {
+    return '~${(bytes / (1 << 20)).round()} MB';
+  }
+  if (bytes >= 1 << 10) return '~${(bytes / (1 << 10)).round()} KB';
   return '~$bytes B';
 }
 
