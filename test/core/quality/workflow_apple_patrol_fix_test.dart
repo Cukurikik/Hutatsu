@@ -42,7 +42,7 @@ void main() {
     });
 
     test('jadwal digeser ke jam sepi, timeout tidak dinaikkan sia-sia', () {
-      expect(apple, contains('- cron: "47 3 * * *"'));
+      expect(apple, contains('- cron: "47 3 */6 * *"'));
       expect(apple, isNot(contains('- cron: "15 9 * * *"')));
       expect(apple, contains('timeout-minutes: 60'));
     });

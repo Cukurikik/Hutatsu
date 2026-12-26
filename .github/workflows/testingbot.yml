@@ -1,0 +1,96 @@
+name: TestingBot fresh-install verification
+
+# Owner ANDIKA 27 Des 2026: jalankan emulator TestingBot untuk verifikasi
+# fresh-install Hutatsu (melepas STOP 26 Des 01:49). Build APK release
+# split per ABI (x86_64 untuk emulator, arm64-v8a fallback perangkat
+# fisik), upload ke TestingBot Storage, sesi Appium fullReset nol input,
+# screenshot + UI source + logcat + verdict.json sebagai artefak.
+# Kredensial HANYA GitHub secrets TB_KEY/TB_SECRET; nilai tidak pernah
+# dicetak. Absen semua = notice hijau jujur; sebagian = GAGAL fail-closed.
+
+on:
+  schedule:
+    # Senin 03:17 UTC mingguan.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: testingbot
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testingbot:
+    name: TestingBot emulator fresh-install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TB_KEY: ${{ secrets.TB_KEY }}
+      TB_SECRET: ${{ secrets.TB_SECRET }}
+    steps:
+      - name: Gate TestingBot secrets
+        id: gate
+        run: |
+          set -euo pipefail
+          if [ -z "$TB_KEY" ] && [ -z "$TB_SECRET" ]; then
+            echo "::notice::TB_KEY/TB_SECRET belum terpasang — sesi TestingBot dilewati jujur, bukan PASS."
+            echo "mode=absent" >> "$GITHUB_OUTPUT"
+          elif [ -z "$TB_KEY" ] || [ -z "$TB_SECRET" ]; then
+            echo "::error::TB_KEY/TB_SECRET hanya sebagian terpasang — fail-closed."
+            exit 1
+          else
+            echo "mode=ready" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: steps.gate.outputs.mode == 'ready'
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        if: steps.gate.outputs.mode == 'ready'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: zulu
+          java-version: "17.0.13"
+
+      - name: Set up Flutter
+        if: steps.gate.outputs.mode == 'ready'
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.44.7"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        if: steps.gate.outputs.mode == 'ready'
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build release APK split per ABI (emulator + arm64)
+        if: steps.gate.outputs.mode == 'ready'
+        run: |
+          set -euo pipefail
+          flutter build apk --release --split-per-abi \
+            --target-platform android-x64,android-arm64
+          ls -la build/app/outputs/flutter-apk/
+          cd build/app/outputs/flutter-apk
+          sha256sum app-x86_64-release.apk app-arm64-v8a-release.apk
+
+      - name: Run TestingBot fresh-install session
+        if: steps.gate.outputs.mode == 'ready'
+        env:
+          TB_APK_EMULATOR: build/app/outputs/flutter-apk/app-x86_64-release.apk
+          TB_APK_REAL: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          TB_OUT_DIR: testingbot-out
+        run: python3 tool/testingbot_device_test.py
+
+      - name: Upload TestingBot verdict artifacts
+        if: always() && steps.gate.outputs.mode == 'ready'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: hutatsu-testingbot-${{ github.sha }}
+          path: testingbot-out/
+          retention-days: 14
+          if-no-files-found: warn

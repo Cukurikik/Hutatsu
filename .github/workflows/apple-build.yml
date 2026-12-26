@@ -30,7 +30,8 @@ name: Apple build (iOS no-codesign)
 # terverifikasi oleh workflow ini.
 on:
   schedule:
-    # 03:47 UTC = 12:47 JST (malam AS, jam sepi runner macOS).
+    # 03:47 UTC tiap 6 hari (tgl 1/7/13/19/25/31): jeda maks 6 hari,
+    # sebelum sertifikasi otomatis iOS 7 hari kedaluwarsa (owner 26 Des).
     # Run 23-24 Des 2026 job iOS cancelled tanpa runner sama sekali:
     # annotation GitHub "not acquired by Runner of type hosted" +
     # "capacity constraints ... macOS arm64 runners" sesudah ~15
@@ -38,7 +39,7 @@ on:
     # timeout-minutes (hitungan timeout mulai sesudah runner
     # didapat) — menaikkan timeout tidak menolong. Mitigasi:
     # jadwal jam sepi + pool Intel di bawah.
-    - cron: "47 3 * * *"
+    - cron: "47 3 */6 * *"
   workflow_dispatch:
     inputs:
       build_tvos:
