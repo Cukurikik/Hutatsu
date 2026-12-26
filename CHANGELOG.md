@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi P0 vc23948: Mihon signer keiyoushi tidak lagi diblokir — ApkTrust selalu minta GET_SIGNATURES+GET_SIGNING_CERTIFICATES untuk arsip APK (signingInfo null di Android 13/API28-29 tanpa itu), fallback signer lineage terakhir/signatures; signer beda tetap hard-reject (node-b)
 - Rotasi Tema vc23945: token warna J Deep Ocean (bg/surface/surface2/teks/aksen sky) pilihan owner 27 Des 2026, hanya token (box3).
 - Rotasi P0 vc23944: dialog plugin label sumber manusiawi tanpa host-path mentah (node-b3)
 - Rotasi P0 vc23943: Musik tombol play radio, subjudul fallback, seksi kosong disembunyikan (node-b2)

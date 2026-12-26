@@ -96,11 +96,21 @@ object ApkTrust {
     @Suppress("DEPRECATION")
     fun info(context: Context, apkPath: String): Map<String, Any?>? {
         val pm = context.packageManager
+        // GET_SIGNATURES must ride along on EVERY API level, not only
+        // pre-P: getPackageArchiveInfo only checks GET_SIGNATURES when
+        // collecting archive certificates, so on Android 13 (and the
+        // API 28/29 archive path) GET_SIGNING_CERTIFICATES alone leaves
+        // signingInfo null for a correctly signed APK. The signer set
+        // then read empty and the Dart gate hard-rejected every repo
+        // that declares a signingKey (keiyoushi BookOrbit/Comikey on
+        // the owner's phone, 27 Dec 2026) as indexSignerMismatch.
+        // Mihon's ExtensionLoader passes both flags the same way.
         val flags = PackageManager.GET_META_DATA or PackageManager.GET_PERMISSIONS or
+            PackageManager.GET_SIGNATURES or
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 PackageManager.GET_SIGNING_CERTIFICATES
             } else {
-                PackageManager.GET_SIGNATURES
+                0
             }
         val pkgInfo = try {
             pm.getPackageArchiveInfo(apkPath, flags)
@@ -114,8 +124,19 @@ object ApkTrust {
         // file, and a rotated signer surfaces as signerChanged for
         // explicit confirmation instead of passing silently via history.
         val certBytes: List<ByteArray> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pkgInfo.signingInfo?.apkContentsSigners?.map { it.toByteArray() }
-                ?: emptyList()
+            val signingInfo = pkgInfo.signingInfo
+            val current = signingInfo?.apkContentsSigners
+                ?.map { it.toByteArray() }
+                .orEmpty()
+            when {
+                current.isNotEmpty() -> current
+                // Legacy current-signer field, populated because
+                // GET_SIGNATURES is always requested above. Still
+                // current signers only, never lineage history
+                // (R52 review MEDIUM-7).
+                else -> pkgInfo.signatures?.map { it.toByteArray() }
+                    ?: emptyList()
+            }
         } else {
             pkgInfo.signatures?.map { it.toByteArray() } ?: emptyList()
         }
