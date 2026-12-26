@@ -35,7 +35,7 @@ void main() {
 
     test('build release split per ABI x64 emulator + arm64 fisik', () {
       expect(tb, contains('--split-per-abi'));
-      expect(tb, contains('android-x64,android-arm64'));
+      expect(tb, contains('android-arm,android-arm64,android-x64'));
       expect(tb, contains('app-x86_64-release.apk'));
       expect(tb, contains('app-arm64-v8a-release.apk'));
       expect(tb, contains('sha256sum'));
