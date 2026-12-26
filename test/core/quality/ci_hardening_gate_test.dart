@@ -79,10 +79,10 @@ void main() {
     expect(ci, contains('timeout-minutes: 150')); // test step
     expect(ci, contains('timeout-minutes: 40')); // build step
     expect(ci, isNot(contains('timeout-minutes: 25')));
-    // vc23919: suite dipecah 4 shard paralel, build menunggu test.
-    expect(ci, contains('--total-shards=4'));
+    // vc23922: suite dipecah 8 shard paralel, build menunggu test.
+    expect(ci, contains('--total-shards=8'));
     expect(ci, contains('--shard-index=\${{ matrix.shard }}'));
-    expect(ci, contains('shard: [0, 1, 2, 3]'));
+    expect(ci, contains('shard: [0, 1, 2, 3, 4, 5, 6, 7]'));
     expect(ci, contains('needs: test'));
   });
 

@@ -85,7 +85,7 @@ class MatchStore {
 
   String _key(ZCanonical c, SourceId sourceId) => '${c.key}@$sourceId';
 
-  // A closed box (session wipe / teardown racing a late resolve)
+  // A closed box (session wipe / teardown racing a tardy resolve)
   // reads as empty and writes as no-op, never HiveError: the
   // playback sweep that lands after close must not crash on
   // bookkeeping for a match nobody will read.

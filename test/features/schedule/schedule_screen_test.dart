@@ -218,6 +218,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(cubit.state.selectedDay, tomorrow);
+    if (tomorrow.weekday == DateTime.sunday) {
+      // The Saturday week-page fling also swipes the tab view to
+      // Movies & TV; switch back to Anime before reading the list.
+      await tester.tap(find.text('Anime').first);
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Tomorrow Anime'), findsOneWidget);
     expect(find.text('My Anime'), findsNothing);
     if (tomorrow.weekday == DateTime.sunday) {

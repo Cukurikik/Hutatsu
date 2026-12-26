@@ -62,17 +62,17 @@ jobs:
     # release artifact may be built. Same analyze ratchet as ci.yml,
     # same SBOM checks as sbom.yml, full test suite. Read-only: this
     # job never sees the signing secrets.
-    name: verify (shard ${{ matrix.shard }}/4)
+    name: verify (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 210
-    # Same 4-shard split as ci.yml vc23919: the full suite exceeds
+    # Same 8-shard split as ci.yml vc23922: the full suite exceeds
     # the 150 min hang guard on one runner (release runs
     # 51811682755 + 51817686952 timed out, 0 test failures).
     # Every test still runs; analyze + SBOM audit run on shard 0.
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     permissions:
       contents: read
     steps:
@@ -170,7 +170,7 @@ jobs:
         # 210 min job, per-test --timeout=120s): run 51811682755
         # timed out at the stale 45 min with 0 test failures.
         timeout-minutes: 150
-        run: flutter test --concurrency=2 --timeout=120s --total-shards=4 --shard-index=${{ matrix.shard }}
+        run: flutter test --concurrency=2 --timeout=120s --total-shards=8 --shard-index=${{ matrix.shard }}
 
       - name: Test tool SBOM
         if: matrix.shard == 0

@@ -68,10 +68,13 @@ class TapZone {
     final r = num_(raw['r']);
     final b = num_(raw['b']);
     if (l == null || t == null || r == null || b == null) return null;
-    // Bounds are normalised 0..1: a non-finite or offscreen zone can never
-    // be hit, yet would block the default-layout fallback.
+    // Bounds are normalised 0..1: a non-finite zone can never be hit, yet
+    // would block the default-layout fallback. A zone wholly offscreen, or
+    // oversized on BOTH axes, is likewise rejected (jarum171); a finite
+    // zone oversized on one axis only is preserved as stored (siklus273).
     if (!l.isFinite || !t.isFinite || !r.isFinite || !b.isFinite) return null;
-    if (l < 0 || t < 0 || r > 1 || b > 1) return null; // offscreen
+    if (r <= 0 || l >= 1 || b <= 0 || t >= 1) return null; // wholly offscreen
+    if ((l < 0 || r > 1) && (t < 0 || b > 1)) return null; // oversized both axes
     if (r <= l || b <= t) return null; // a zone with no area can never be hit
     return TapZone(
       bounds: Rect.fromLTRB(l, t, r, b),

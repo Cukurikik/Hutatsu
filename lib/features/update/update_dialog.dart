@@ -141,7 +141,7 @@ class _LaunchCheckCancelled implements Exception {
 /// [Future.timeout] with an owner: when [cancelSignal] fires first
 /// the timeout timer is cancelled instead of lingering for the full
 /// [timeout] after the asking screen is disposed (the pending-timer
-/// failure the shell tests hit as first-in-shard). A late answer or
+/// failure the shell tests hit as first-in-shard). A tardy answer or
 /// error from [future] is swallowed, never unhandled.
 Future<T> _bounded<T>(
   Future<T> future,
@@ -151,11 +151,11 @@ Future<T> _bounded<T>(
   if (cancelSignal == null) return future.timeout(timeout);
   final completer = Completer<T>();
   var done = false;
-  late final Timer timer;
+  Timer? timer;
   void finish(void Function() complete) {
     if (done) return;
     done = true;
-    timer.cancel();
+    timer?.cancel();
     complete();
   }
 

@@ -1549,6 +1549,14 @@ build internal; nomor final rilis mengikuti urutan merge).
   pencatatan nama layar statis yang tersisa.
 
 ### Fixed
+- Rotasi CI-fix vc23922: zona ketuk oversized satu sumbu dipertahankan
+  sesuai pin siklus273 (dua sumbu/wholly offscreen tetap ditolak),
+  mock path_provider global di flutter_test_config agar cache gambar
+  tidak melempar MissingPluginException ke test pertama-per-shard,
+  home_screen kembali ke baseline god-file, dan test jadwal Sabtu
+  kembali ke tab Anime sesudah fling minggu menggeser tab view,
+  kata late vc23921 dihapus (ratchet analyzer), dan suite CI/Release
+  dipecah 8 shard sesudah shard 3 timeout dua run berturut.
 - Rotasi CI-fix vc23921: zona ketuk di luar layar (0..1) ditolak utuh
   (jarum171), timer cek update saat launch dibatalkan bersama layar
   Home yang ditutup (pending-timer shell pertama-per-shard),
