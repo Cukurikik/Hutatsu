@@ -20,4 +20,35 @@ void main() {
     expect(() => unwrapPayload({'app': 'hutatsu', 'version': 2, 'bundles': {}}),
         throwsA(isA<BackupFormatException>()));
   });
+
+  test('decodeBackupBytes strips a UTF-8 BOM', () {
+    final bytes = [0xEF, 0xBB, 0xBF, ...'{"app":"hutatsu"}'.codeUnits];
+    expect(decodeBackupBytes(bytes), '{"app":"hutatsu"}');
+  });
+
+  test('unwrap accepts a string version, rejects garbage honestly', () {
+    expect(
+      unwrapPayload({'app': 'hutatsu', 'version': '1', 'bundles': {}}),
+      isEmpty,
+    );
+    expect(
+      () => unwrapPayload({'app': 'hutatsu', 'version': 'x', 'bundles': {}}),
+      throwsA(isA<BackupFormatException>()),
+    );
+    expect(
+      () => unwrapPayload({'app': 'hutatsu', 'version': '2', 'bundles': {}}),
+      throwsA(isA<BackupFormatException>()),
+    );
+  });
+
+  test('unwrap drops non-string bundle keys instead of throwing', () {
+    final out = unwrapPayload({
+      'app': 'hutatsu',
+      'version': 1,
+      'bundles': {
+        'settings': {1: 'bad', 'k': 2},
+      },
+    });
+    expect(out[BackupBundle.settings], {'k': 2});
+  });
 }

@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi AY130 vc23937: backup payload tahan BOM UTF-8, version string, kunci bundle non-string (node-b).
 - EXT-VIDEO vc23935 (mekanisme extension Hutatsu baru ke lama, perintah
   owner 27 Des 2026): extractor Blogger baru menyelesaikan embed
   blogger.com/video.g Samehadaku/Anoboy menjadi stream MP4 googlevideo

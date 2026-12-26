@@ -27,8 +27,16 @@ String decodeBackupBytes(List<int> bytes) {
     }
     return String.fromCharCodes(units);
   }
+  // UTF-8 BOM (Notepad "UTF-8 with BOM"): utf8.decode keeps
+  // U+FEFF and jsonDecode then rejects a good backup.
+  final body = bytes.length >= 3 &&
+          bytes[0] == 0xEF &&
+          bytes[1] == 0xBB &&
+          bytes[2] == 0xBF
+      ? bytes.sublist(3)
+      : bytes;
   try {
-    return utf8.decode(bytes);
+    return utf8.decode(body);
   } catch (_) {
     throw const FormatException('Backup file is not valid JSON');
   }
@@ -70,7 +78,22 @@ Map<BackupBundle, Map<String, dynamic>> unwrapPayload(Map<String, dynamic> raw) 
       code: BackupFormatException.notHutatsu,
     );
   }
-  if ((raw['version'] as num? ?? 0) > _kVersion) {
+  // Hand-edited/foreign payloads may carry version as a string;
+  // `as num?` would throw a raw TypeError instead of the honest
+  // BackupFormatException the UI localizes.
+  final rawVersion = raw['version'];
+  final version = rawVersion is num
+      ? rawVersion
+      : rawVersion is String
+          ? num.tryParse(rawVersion.trim())
+          : null;
+  if (rawVersion != null && version == null) {
+    throw const BackupFormatException(
+      "This isn't a Hutatsu backup.",
+      code: BackupFormatException.notHutatsu,
+    );
+  }
+  if ((version ?? 0) > _kVersion) {
     throw const BackupFormatException(
       'Made by a newer version of Hutatsu.',
       code: BackupFormatException.newerVersion,
@@ -80,7 +103,14 @@ Map<BackupBundle, Map<String, dynamic>> unwrapPayload(Map<String, dynamic> raw) 
   final out = <BackupBundle, Map<String, dynamic>>{};
   for (final b in BackupBundle.values) {
     final v = bundles[b.name];
-    if (v is Map) out[b] = Map<String, dynamic>.from(v);
+    if (v is Map) {
+      // Non-string keys (foreign/hand-built maps) must not throw
+      // a raw TypeError from Map<String, dynamic>.from.
+      out[b] = {
+        for (final e in v.entries)
+          if (e.key is String) e.key as String: e.value,
+      };
+    }
   }
   return out;
 }
