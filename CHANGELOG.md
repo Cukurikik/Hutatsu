@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RELEASE-GATE vc23950: tema/kontras Deep Ocean — detailMutedText sky #86ACC8 (5.56:1 di surface2, AA), poster_palette tint dari defaultBg #04121F, pill Connect to TV textPrimary #F0F9FF, golden history+detail-komik diregenerasi (box3)
 - Rotasi Release vc23949: goldens diregenerasi di runner CI sesudah token warna J Deep Ocean vc23945 (95 PNG; workflow Regenerate goldens 52023248043 generate+verify hijau, push bot ditolak ruleset GH013, diteruskan via API)
 - Rotasi P0 vc23948: Mihon signer keiyoushi tidak lagi diblokir — ApkTrust selalu minta GET_SIGNATURES+GET_SIGNING_CERTIFICATES untuk arsip APK (signingInfo null di Android 13/API28-29 tanpa itu), fallback signer lineage terakhir/signatures; signer beda tetap hard-reject (node-b)
 - Rotasi Tema vc23945: token warna J Deep Ocean (bg/surface/surface2/teks/aksen sky) pilihan owner 27 Des 2026, hanya token (box3).

@@ -1,6 +1,7 @@
 // Redesign lanjutan (UI-OWNER-DESIGNS §1.5 + §4.6/§4.7): Remote TV —
 // sheet Connection: field TV address + Pairing code (surface + border
-// hairline, fokus aksen 1.5pt) dan tombol Connect to TV pill putih.
+// hairline, fokus aksen 1.5pt) dan tombol Connect to TV pill
+// textPrimary Deep Ocean (#F0F9FF).
 
 import 'dart:io';
 
@@ -100,7 +101,7 @@ void main() {
     expect(code.keyboardType, TextInputType.number);
   });
 
-  testWidgets('Connect to TV is a full-width white pill', (tester) async {
+  testWidgets('Connect to TV is a full-width textPrimary pill', (tester) async {
     await openManageSheet(tester);
 
     expect(find.text('Connect to TV'), findsOneWidget);
@@ -113,7 +114,7 @@ void main() {
     final style = button.style!;
     expect(
       style.backgroundColor?.resolve(const <WidgetState>{}),
-      Colors.white,
+      AppColors.textPrimary,
     );
     expect(
       style.foregroundColor?.resolve(const <WidgetState>{}),

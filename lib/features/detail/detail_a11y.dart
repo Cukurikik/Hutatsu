@@ -9,12 +9,14 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 
-/// Muted text on Detail surfaces. [AppColors.textTertiary] (0xFF8A8A96,
-/// raised in UR12) now passes AA itself — 5.8:1 on the page background
-/// and 4.7:1 on surface2. This step up is 6.1:1 on bg and 5.0:1 on
-/// surface2, still visibly dimmer than textSecondary so the
-/// watched/read hierarchy survives.
-const Color detailMutedText = Color(0xFF8E8E99);
+/// Muted text on Detail surfaces. The old neutral grey (0xFF8E8E99)
+/// fell to 4.12:1 on the J Deep Ocean surface2 (#12314D), below AA.
+/// This sky-tinted step is 7.87:1 on bg, 6.76:1 on surface and
+/// 5.56:1 on surface2 — above AA on every stock surface, above
+/// textTertiary (#7FA8C4, 5.28:1 on surface2) and still visibly
+/// dimmer than textSecondary (#9FC3DE) so the watched/read
+/// hierarchy survives.
+const Color detailMutedText = Color(0xFF86ACC8);
 
 /// WCAG contrast ratio between two opaque colours, 1..21.
 double detailContrastRatio(Color a, Color b) {
@@ -34,15 +36,16 @@ double detailContrastRatio(Color a, Color b) {
 }
 
 /// The accent as a fill behind white text (selected tab / range chip,
-/// resume tile, filler badge). The default accent with white text is
-/// 3.65:1 — below AA for the small bold labels these carry — and a
+/// resume tile, filler badge). The default Deep Ocean accent with
+/// white text is 2.77:1 — below AA for the small bold labels these carry — and a
 /// user-picked light accent is worse. Darken toward black in small
 /// steps, hue preserved, until white text reaches 4.5:1. An accent
 /// that already passes is returned untouched.
 ///
 /// NOT for TagBadge: there the colour is the label text itself on a
 /// 15% tint of the same colour, so darkening lowers the label's
-/// contrast (default accent 4.7:1 plain, 3.7:1 darkened, on the
+/// contrast (default accent 5.5:1 plain on its tint, darkened
+/// below AA, on the
 /// Detail background). Badge labels take the plain accent.
 Color detailAccentFill(Color accent) {
   if (detailContrastRatio(Colors.white, accent) >= 4.5) return accent;

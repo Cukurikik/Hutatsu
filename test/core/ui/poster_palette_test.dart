@@ -131,9 +131,10 @@ void main() {
     addTearDown(() => AppColors.bg = previousBg);
     AppColors.bg = AppColors.defaultBg;
     final tint = tintFromDominant(const Color(0xFFFF0000));
-    expect(tint.r, closeTo((11 * 0.58 + 255 * 0.42) / 255, 0.001));
-    expect(tint.g, closeTo(11 * 0.58 / 255, 0.001));
-    expect(tint.b, closeTo(15 * 0.58 / 255, 0.001));
+    // J Deep Ocean defaultBg #04121F = (4, 18, 31).
+    expect(tint.r, closeTo((4 * 0.58 + 255 * 0.42) / 255, 0.001));
+    expect(tint.g, closeTo(18 * 0.58 / 255, 0.001));
+    expect(tint.b, closeTo(31 * 0.58 / 255, 0.001));
 
     AppColors.bg = Colors.black;
     final amoledTint = tintFromDominant(const Color(0xFFFF0000));
@@ -178,10 +179,14 @@ void main() {
   );
 
   test('detail can use a softer blend than the home default', () {
+    final previousBg = AppColors.bg;
+    addTearDown(() => AppColors.bg = previousBg);
+    AppColors.bg = AppColors.defaultBg;
     final home = tintFromDominant(const Color(0xFFFF0000));
     final detail = tintFromDominant(const Color(0xFFFF0000), blend: 0.36);
     expect(detail.computeLuminance(), lessThan(home.computeLuminance()));
-    expect(home.r, closeTo((11 * 0.58 + 255 * 0.42) / 255, 0.001));
+    // J Deep Ocean defaultBg #04121F red channel = 4.
+    expect(home.r, closeTo((4 * 0.58 + 255 * 0.42) / 255, 0.001));
   });
 
   test('adaptive tint retains artwork brightness instead of flattening it', () {
