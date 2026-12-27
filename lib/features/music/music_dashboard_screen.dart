@@ -581,11 +581,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                       const SizedBox(height: 18),
                       _searchSection(context),
                     ],
-                    if (_player?.current != null ||
-                        (_store?.history.isNotEmpty ?? false)) ...[
-                      const SizedBox(height: 22),
-                      _continueSection(context),
-                    ],
+                    // EA2: every section stays visible with an honest
+                    // empty state on a fresh install; hiding empty
+                    // sections left new users with no map of the
+                    // dashboard (music_dashboard_screen_test).
+                    const SizedBox(height: 22),
+                    _continueSection(context),
                     if (_filter == _MusicFilter.all ||
                         _filter == _MusicFilter.songs ||
                         _filter == _MusicFilter.radio) ...[
@@ -599,18 +600,12 @@ class _MusicDashboardScreenState extends State<MusicDashboardScreen> {
                     ],
                     const SizedBox(height: 22),
                     _sourcesSection(context),
-                    if (_store?.favorites.isNotEmpty ?? false) ...[
-                      const SizedBox(height: 22),
-                      _favoritesSection(context),
-                    ],
-                    if (_store?.playlists.isNotEmpty ?? false) ...[
-                      const SizedBox(height: 22),
-                      _playlistsSection(context),
-                    ],
-                    if (_store?.history.isNotEmpty ?? false) ...[
-                      const SizedBox(height: 22),
-                      _historySection(context),
-                    ],
+                    const SizedBox(height: 22),
+                    _favoritesSection(context),
+                    const SizedBox(height: 22),
+                    _playlistsSection(context),
+                    const SizedBox(height: 22),
+                    _historySection(context),
                     const SizedBox(height: 22),
                     _downloadsSection(context),
                   ],

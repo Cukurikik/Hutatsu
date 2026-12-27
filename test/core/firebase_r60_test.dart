@@ -34,12 +34,24 @@ void main() {
       final build = release.indexOf('Build release AAB + split APKs per ABI');
       expect(decode, greaterThanOrEqualTo(0));
       expect(build, greaterThan(decode));
+      // Decode accepts raw JSON or base64-of-JSON (owner log 27 Dec:
+      // a plain-JSON secret base64-decoded to garbage and Firebase
+      // shipped dead). Pin that stronger form, and pin against
+      // regressing to the base64-only printf decode.
+      expect(release, contains('cfg = json.loads(raw)'));
+      expect(
+        release,
+        contains('base64.b64decode(raw, validate=True)'),
+      );
       expect(
         release,
         contains(
-          'printf \'%s\' "\$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d '
-          '> android/app/google-services.json',
+          'FIREBASE_GOOGLE_SERVICES_JSON did not decode to valid JSON',
         ),
+      );
+      expect(
+        release,
+        isNot(contains('base64 -d > android/app/google-services.json')),
       );
       expect(release, contains('FIREBASE_GOOGLE_SERVICES_JSON secret missing'));
       expect(release, contains("'com.hutatsu.app' not in pkgs"));

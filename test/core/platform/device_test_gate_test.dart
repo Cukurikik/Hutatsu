@@ -8,7 +8,7 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23951;
+const int vc = 23952;
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
@@ -400,8 +400,8 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23951", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.7+23951"));
+    test("version code ronde ini 23952", () {
+      expect(read("pubspec.yaml"), contains("version: 2.3.7+23952"));
     });
   });
 }
