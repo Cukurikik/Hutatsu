@@ -310,7 +310,7 @@ jobs:
           os.chmod(ks, 0o600)
           def esc(v):
               v = v.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
-              if v[:1] in (" ", "#", "!"):
+              if v[:1] in ("#", "!"):
                   v = "\\" + v
               # Java Properties.load(InputStream) is ISO-8859-1: escape
               # non-ASCII as unicode escapes so any password survives.
@@ -336,6 +336,68 @@ jobs:
             exit 1
           fi
           echo "keystore opens and alias present (values not printed)."
+          # Prove which password actually opens the KEY (keytool -list
+          # only proves the store password): signReleaseBundle failed
+          # 27 Dec with "Given final block not properly padded" while
+          # the store opened fine. Try ANDROID_KEY_PASSWORD first,
+          # then the store password (keytool's common same-password
+          # keystore); rewrite keyPassword with whichever opens the
+          # key, fail loudly if neither does. Values never printed.
+          cat > "$RUNNER_TEMP/TestKey.java" <<'JAVA'
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.security.Key;
+          import java.security.KeyStore;
+          public class TestKey {
+            static KeyStore load(String type, String path, char[] pass) throws Exception {
+              KeyStore ks = KeyStore.getInstance(type);
+              try (FileInputStream in = new FileInputStream(path)) { ks.load(in, pass); }
+              return ks;
+            }
+            public static void main(String[] args) throws Exception {
+              String path = System.getenv("KS_PATH");
+              String alias = System.getenv("ANDROID_KEY_ALIAS");
+              char[] store = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
+              KeyStore ks;
+              try { ks = load("PKCS12", path, store); }
+              catch (Exception e) { ks = load("JKS", path, store); }
+              String[] names = {"ANDROID_KEY_PASSWORD", "ANDROID_KEYSTORE_PASSWORD"};
+              for (String name : names) {
+                try {
+                  Key key = ks.getKey(alias, System.getenv(name).toCharArray());
+                  if (key != null) { System.out.println("KEY_PASSWORD_SOURCE=" + name); return; }
+                } catch (Exception ignored) {}
+              }
+              System.out.println("KEY_PASSWORD_SOURCE=NONE");
+              System.exit(1);
+            }
+          }
+          JAVA
+          if ! KS_PATH="$RUNNER_TEMP/release.keystore" java "$RUNNER_TEMP/TestKey.java" > "$RUNNER_TEMP/keysource.txt"; then
+            echo "::error::neither ANDROID_KEY_PASSWORD nor the store password opens the key for ANDROID_KEY_ALIAS (check the Paket 5 secrets)"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/keysource.txt"
+          if grep -qx "KEY_PASSWORD_SOURCE=ANDROID_KEYSTORE_PASSWORD" "$RUNNER_TEMP/keysource.txt"; then
+            python3 <<'PY'
+          import os
+          def esc(v):
+              v = v.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+              if v[:1] in ("#", "!"):
+                  v = "\\" + v
+              return "".join("\\u0020" if c == " " else c if ord(c) < 128 else "\\u%04x" % ord(c) for c in v)
+          lines = open("android/key.properties").read().splitlines()
+          out = []
+          for line in lines:
+              if line.startswith("keyPassword="):
+                  line = "keyPassword=" + esc(os.environ["ANDROID_KEYSTORE_PASSWORD"])
+              out.append(line)
+          with open("android/key.properties", "w") as f:
+              f.write("\n".join(out) + "\n")
+          os.chmod("android/key.properties", 0o600)
+          print("keyPassword rewritten from store password (values not printed).")
+          PY
+          fi
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
