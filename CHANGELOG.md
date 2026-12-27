@@ -14,6 +14,8 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Wilayah C katalog 7491 metadata bersih 2.3.10+23959
+- Wilayah C katalog 7491 metadata bersih 2.3.10+23959
 - Wilayah B Pengaturan Ekstensi & Sumber satu pintu 2.3.9+23958
 - Wilayah B Pengaturan Ekstensi & Sumber satu pintu 2.3.9+23958
 - Wilayah A splash/home/nav/bahasa (ulasan video owner) 2.3.8+23957
