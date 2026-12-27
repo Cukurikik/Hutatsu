@@ -8,7 +8,11 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23959;
+// Versi dibaca dari pubspec.yaml (satu-satunya sumber), tidak hardcode.
+final RegExp _versionRe = RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+(\d+)', multiLine: true);
+final Match _versionMatch = _versionRe.firstMatch(read('pubspec.yaml'))!;
+final String versionName = _versionMatch.group(1)!;
+final int vc = int.parse(_versionMatch.group(2)!);
 
 DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
@@ -400,8 +404,9 @@ void main() {
       expect(runbook, contains("device_test_gate.dart"));
     });
 
-    test("version code ronde ini 23959", () {
-      expect(read("pubspec.yaml"), contains("version: 2.3.10+23959"));
+    test("version code dibaca dari pubspec", () {
+      expect(vc, greaterThan(0));
+      expect(read("pubspec.yaml"), contains("version: $versionName+$vc"));
     });
   });
 }

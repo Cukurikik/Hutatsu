@@ -8,9 +8,13 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23959;
+// Versi dibaca dari pubspec.yaml (satu-satunya sumber), tidak hardcode.
+final RegExp _versionRe = RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+(\d+)', multiLine: true);
+final Match _versionMatch = _versionRe.firstMatch(read('pubspec.yaml'))!;
+final String versionName = _versionMatch.group(1)!;
+final int vc = int.parse(_versionMatch.group(2)!);
 
-FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
+FinalReleaseSnapshot ready() => FinalReleaseSnapshot(
   plannedVersionCode: vc,
   artifactVersionCode: vc,
   artifactVersionName: '2.4.0',
@@ -179,9 +183,10 @@ void main() {
   });
 
   group('fakta repo hari ini (jujur, bukan klaim siap)', () {
-    test('pubspec version code ronde ini, version name masih internal', () {
+    test('pubspec version dibaca dari pubspec, tidak hardcode', () {
       final pubspec = read('pubspec.yaml');
-      expect(pubspec, contains('version: 2.3.10+$vc'));
+      expect(vc, greaterThan(0));
+      expect(pubspec, contains('version: $versionName+$vc'));
     });
 
     test('applicationId dan abiFilters split persis', () {

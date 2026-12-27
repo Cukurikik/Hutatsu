@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Regenerasi SBOM + versi dibaca dari pubspec (tidak hardcode) 2.3.11+23960
 - Wilayah C katalog 7491 metadata bersih 2.3.10+23959
 - Wilayah C katalog 7491 metadata bersih 2.3.10+23959
 - Wilayah B Pengaturan Ekstensi & Sumber satu pintu 2.3.9+23958
