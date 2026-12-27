@@ -5829,10 +5829,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
-  String get watchNow => 'Watch Now';
+  String get watchNow => 'Tonton Sekarang';
 
   @override
-  String get viewDetails => 'View Details';
+  String get viewDetails => 'Lihat Detail';
 
   @override
   String get suggestedRepositories => 'Repositori disarankan';

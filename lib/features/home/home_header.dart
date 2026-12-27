@@ -99,20 +99,31 @@ class HomeHeader extends StatelessWidget {
       );
     }
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        tab(
-          label: context.l10n.forYou,
-          selected: true,
-          onTap: () => PrimaryScrollController.maybeOf(context)?.animateTo(
-            0,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
+    // Dark pill behind the tabs: they float over hero artwork, and
+    // bare text washed out / read as overlapped by the hero badge
+    // (owner vc23956). The pill keeps UNTUKMU/JELAJAH legible on any
+    // backdrop without moving the header layout.
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          tab(
+            label: context.l10n.forYou,
+            selected: true,
+            onTap: () => PrimaryScrollController.maybeOf(context)?.animateTo(
+              0,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+            ),
           ),
-        ),
-        tab(label: context.l10n.browseTab, selected: false, onTap: onBrowse),
-      ],
+          tab(label: context.l10n.browseTab, selected: false, onTap: onBrowse),
+        ],
+      ),
     );
   }
 

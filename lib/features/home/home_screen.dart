@@ -1583,11 +1583,15 @@ section.more == null
                         ),
 
                       // ── Bottom padding ────────────────────────────────────────
-                      // Clear the floating dock, which overlays content (the
-                      // shell's extendBody reserves it no space of its own).
+                      // Clear the floating glass dock: MediaQuery's
+                      // bottom padding already folds in the dock slot
+                      // (shell extendBody), but exactly flush — the
+                      // last poster row sat against/under the glass
+                      // (owner vc23956). +24 breathing room so the
+                      // final row scrolls fully clear of the nav.
                       SliverToBoxAdapter(
                         child: SizedBox(
-                          height: MediaQuery.paddingOf(context).bottom,
+                          height: MediaQuery.paddingOf(context).bottom + 24,
                         ),
                       ),
                     ],

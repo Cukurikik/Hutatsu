@@ -637,10 +637,15 @@ class _RootShellState extends State<RootShell>
                         builder: (_, mode) => ModeBar(
                           open: _modeBarOpen,
                           musicSelected: _tab == DockTab.music,
-                          onMusic: () {
-                            setState(() => _modeBarOpen = false);
-                            _openMusic();
-                          },
+                          // One Musik path (owner vc23956): the bottom
+                          // bar is the main route; the mode picker only
+                          // carries Musik when the user removed its tab.
+                          onMusic: _visibleTabs().contains(DockTab.music)
+                              ? null
+                              : () {
+                                  setState(() => _modeBarOpen = false);
+                                  _openMusic();
+                                },
                           current: (mode, ZModePrefs.streamKind),
                           onPicked: (m, k) =>
                               _pickMode(m, k, closeBar: true),
@@ -1001,27 +1006,29 @@ class _LiquidNavDock extends StatelessWidget {
                             onTap: () =>
                                 onModeSelected(choice.mode, choice.kind),
                           ),
-                      // Musik sits beside Anime / Movie-TV / Manga /
-                      // Novel in this picker (EA2) and opens the
-                      // Audio/Musik dashboard destination.
-                      GlassMenuItem(
-                        title: context.l10n.music,
-                        icon: const Icon(Icons.library_music_outlined),
-                        trailing: active == DockTab.music
-                            ? Icon(
-                                Icons.check_rounded,
-                                color: AppColors.accent,
-                              )
-                            : null,
-                        isSelected: active == DockTab.music,
-                        iconColor: AppColors.textPrimary,
-                        titleStyle: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+                      // One Musik path (owner vc23956): Musik is a
+                      // bottom-bar tab, so the hamburger must not
+                      // duplicate it. It only appears here when the
+                      // user removed the Musik tab from the dock.
+                      if (!tabs.contains(DockTab.music))
+                        GlassMenuItem(
+                          title: context.l10n.music,
+                          icon: const Icon(Icons.library_music_outlined),
+                          trailing: active == DockTab.music
+                              ? Icon(
+                                  Icons.check_rounded,
+                                  color: AppColors.accent,
+                                )
+                              : null,
+                          isSelected: active == DockTab.music,
+                          iconColor: AppColors.textPrimary,
+                          titleStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          height: 48,
+                          onTap: onMusicSelected,
                         ),
-                        height: 48,
-                        onTap: onMusicSelected,
-                      ),
                       // Sources lives here now that the five dock slots are
                       // Beranda / My List / Musik / Explore / Profil.
                       // Same destination the old dock tab opened.

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/media_item.dart';
 import 'banner_image_preloader.dart';
+import '../../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'banner_actions.dart';
@@ -252,7 +253,7 @@ class _FeaturedBannerPanelsState extends State<FeaturedBannerPanels> {
                 color: Colors.white,
                 padding: const EdgeInsets.fromLTRB(9, 4, 9, 4),
                 child: Text(
-                  '#${_i + 1} Trending'.toUpperCase(),
+                  '#${_i + 1} ${context.l10n.sortTrending}'.toUpperCase(),
                   style: AppText.caption.copyWith(
                     color: AppColors.bg,
                     fontSize: 8.5,

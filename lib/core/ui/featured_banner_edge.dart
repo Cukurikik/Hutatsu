@@ -369,19 +369,20 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
+                        // Legibility scrim (owner vc23956): the tinted
+                        // variant was near-transparent (0.02–0.34), so
+                        // the UNTUKMU/JELAJAH tabs and the hero title
+                        // washed out over bright artwork. Both variants
+                        // now carry a real dark gradient top (header)
+                        // and bottom (badges/title/CTA), melting into
+                        // the page colour only at the very bottom.
                         colors: [
-                          if (widget.backgroundTint == null) ...const [
-                            Color(0x66000000),
-                            Color(0x33000000),
-                            Color(0xCC0B0B0F),
-                          ] else ...[
-                            (colour ?? AppColors.bg).withValues(alpha: 0.02),
-                            (colour ?? AppColors.bg).withValues(alpha: 0.12),
-                            (colour ?? AppColors.bg).withValues(alpha: 0.34),
-                          ],
+                          const Color(0x8C000000),
+                          const Color(0x33000000),
+                          const Color(0xB3000000),
                           colour ?? AppColors.bg,
                         ],
-                        stops: const [0, 0.28, 0.74, 1],
+                        stops: const [0, 0.3, 0.78, 1],
                       ),
                     ),
                   ),
@@ -397,7 +398,11 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                   alignment: Alignment.bottomCenter,
                   key: ValueKey('edgeBannerContent-${item.id}'),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 64),
+                    // 44, not 64: with the floating header (brand +
+                    // UNTUKMU/JELAJAH tabs + source row ≈136dp) over
+                    // the hero, the old block rose into the tabs and
+                    // the SEDANG TREN badge sat on them (vc23956).
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 44),
                     // The title logo resolves after the text placeholder, and
                     // the two can differ by a few pixels. Animating the block
                     // size keeps the meta line and button from jumping when it
@@ -412,14 +417,16 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _HeroBadges(item: item, rank: _index + 1),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           BannerTitleLogo(
                             item: item,
-                            maxHeight: 112,
+                            // Cap by hero height so badges+title+CTA
+                            // stay below the floating header tabs.
+                            maxHeight: height < 460 ? 64 : 88,
                             maxWidthFactor: 0.82,
                             fontSize: 36,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           SizedBox(
                             height: 18,
                             child: Center(
@@ -429,7 +436,7 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                               ),
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 14),
                           _HeroCtaRow(
                             // Reading mode has nothing to watch: the primary
                             // action reads "Baca"/"Read", same as the card

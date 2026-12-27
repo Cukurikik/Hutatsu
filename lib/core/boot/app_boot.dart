@@ -243,6 +243,30 @@ void bootHutatsu() {
       // Ronde 24: the one bloc observer (type names only, no contents).
       Bloc.observer = AppBlocObserver();
       final bootStart = DateTime.now();
+      // Splash FIRST, before any await (owner video vc23956): the log
+      // init + TLS roots below can each burn their 5s timeout, and while
+      // they ran before runApp the phone sat on the native launch window
+      // — a black/empty screen with no status. The splash (logo + small
+      // status line, e.g. "Penyimpanan lokal · 67%") is now the first
+      // frame; every stage below reports into it. It is replaced by
+      // runApp(HutatsuApp(...)) at the end.
+      final bootProgress = BootProgressController();
+      // Shared by both gates and by the splash: a stage the user Continued
+      // (or whose retries ran out) is never asked about again, and its
+      // failure block must not keep showing while gate 2 waits on Supabase.
+      final dismissedStages = <BootStage>{};
+      void showBootSplash() {
+        runApp(
+          BootSplashApp(
+            progress: bootProgress,
+            onRetry: bootProgress.decideRetry,
+            onContinue: bootProgress.decideContinue,
+            dismissed: dismissedStages,
+          ),
+        );
+      }
+
+      showBootSplash();
       unawaited(
         LiquidGlassWidgets.initialize(enablePerformanceMonitor: false)
             .catchError((Object e, StackTrace st) {
@@ -286,28 +310,6 @@ void bootHutatsu() {
           ErrorReporting.logError(e, st);
         }
       }
-      // The boot splash goes up FIRST, before any stage runs: the pre-runApp
-      // window used to be a blank screen. It is a minimal shell bound to a
-      // [BootProgressController] — each stage reports its real completion
-      // into it, and its Retry / Continue buttons resolve the decision gate
-      // in [awaitBootDecisions]. It is replaced by runApp(HutatsuApp(...))
-      // at the end; HutatsuApp and its MaterialApp are untouched.
-      final bootProgress = BootProgressController();
-      // Shared by both gates and by the splash: a stage the user Continued
-      // (or whose retries ran out) is never asked about again, and its
-      // failure block must not keep showing while gate 2 waits on Supabase.
-      final dismissedStages = <BootStage>{};
-      void showBootSplash() {
-        runApp(
-          BootSplashApp(
-            progress: bootProgress,
-            onRetry: bootProgress.decideRetry,
-            onContinue: bootProgress.decideContinue,
-            dismissed: dismissedStages,
-          ),
-        );
-      }
-
       // OneSignal (owner 23 Des 2026): fire-and-forget beside the
       // boot stages. initialize() is timeout-bounded, never throws,
       // never requests permission and its failure is a degraded log
@@ -315,7 +317,6 @@ void bootHutatsu() {
       // a fresh install. Push stays undeliverable until the owner
       // configures FCM/APNs in the OneSignal dashboard.
       unawaited(OneSignalPushService.instance.initialize());
-      showBootSplash();
       // B2: the auth route is awaited before gate 1, so a throw or hang
       // here used to kill boot on the splash with the gate unreachable.
       // Fall back to the owner's cloud route (the resolver's own answer

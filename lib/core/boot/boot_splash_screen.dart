@@ -177,18 +177,36 @@ class _BootSplashBody extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       HutatsuSplash(progress: artworkProgress, size: size),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 28),
                       _ProgressBar(fraction: animatedFraction),
-                      const SizedBox(height: 12),
-                      Text(
-                        '${(animatedFraction * 100).round()}%',
-                        key: const Key('boot-progress-percent'),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                        ),
+                      const SizedBox(height: 10),
+                      // One small status line under the logo from the
+                      // first frame (owner vc23956): stage + percent,
+                      // e.g. "Penyimpanan lokal · 67%". Separate Text
+                      // widgets keep the percent/label findable; the
+                      // line is never inside the artwork fade.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: _StageLabel(
+                              label: label,
+                              reduceMotion: reduceMotion,
+                            ),
+                          ),
+                          Text(
+                            ' · ',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.textSecondary),
+                          ),
+                          Text(
+                            '${(animatedFraction * 100).round()}%',
+                            key: const Key('boot-progress-percent'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.textPrimary),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      _StageLabel(label: label, reduceMotion: reduceMotion),
                       if (failedStage != null) ...[
                         const SizedBox(height: 16),
                         _FailureBlock(
@@ -264,7 +282,7 @@ class _StageLabel extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(
             context,
-          ).textTheme.bodyMedium?.copyWith(color: AppColors.textPrimary),
+          ).textTheme.bodySmall?.copyWith(color: AppColors.textPrimary),
         ),
       ),
     );

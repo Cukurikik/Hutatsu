@@ -12,6 +12,7 @@ import '../../core/app_mode.dart';
 import '../../core/di/injector.dart';
 import '../../core/state/active_source_cubit.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 import '../auth/auth_cubit.dart';
 import 'onboarding_pages.dart';
 import 'personal_setup_page.dart';
@@ -140,14 +141,35 @@ class _SplashScreenState extends State<SplashScreen>
           // The mark being cut in, driven by the same controller — one ticker
           // either way, so picking it costs nothing the wordmark did not.
           // Reduced motion: show the finished mark at once, no animation.
+          // Small status line under the logo, visible from the first
+          // frame (owner vc23956): this second splash used to be logo
+          // only — a black/empty beat after the boot splash. It is
+          // outside every fade so it never waits for the entrance.
+          final status = Text(
+            context.l10n.bootStageStarting,
+            key: const Key('splash-status'),
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+          );
           if (_hutatsuMark) {
             final reduceMotion = MediaQuery.disableAnimationsOf(context);
             return Center(
-              child: LayoutBuilder(
-                builder: (context, box) => HutatsuSplash(
-                  progress: reduceMotion ? 1.0 : _c.value,
-                  size: math.min(box.maxWidth * 0.62, 320),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, box) => HutatsuSplash(
+                      // Floor at the fade's saturation point: the mark
+                      // is visible on frame one, never a blank screen.
+                      progress: reduceMotion ? 1.0 : 0.55 + 0.45 * _c.value,
+                      size: math.min(box.maxWidth * 0.62, 320),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  status,
+                ],
               ),
             );
           }
@@ -208,6 +230,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
               ),
+              Align(alignment: const Alignment(0, 0.35), child: status),
             ],
           );
         },

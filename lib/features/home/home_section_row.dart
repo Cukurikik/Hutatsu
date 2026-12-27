@@ -7,6 +7,22 @@ import '../../core/ui/content_row.dart';
 import '../../core/ui/poster_card.dart';
 import '../../core/poster_source/custom_poster_prefs.dart';
 
+/// Display title for a catalogue section on Home. Catalogue rows carry
+/// English literals ("Recently released", "Trending", …) that the hero
+/// matcher also keys on, so translation happens here at the surface —
+/// Indonesian locale reads Indonesian (owner vc23956), other locales
+/// keep the catalogue's own title. Unknown titles pass through.
+String homeSectionDisplayTitle(BuildContext context, String title) {
+  if (Localizations.localeOf(context).languageCode != 'id') return title;
+  return switch (title) {
+    'Recently released' => 'Baru dirilis',
+    'Trending' || 'Trending Now' => 'Sedang tren',
+    'Trending movies' => 'Film sedang tren',
+    'Trending series' => 'Serial sedang tren',
+    _ => title,
+  };
+}
+
 /// One home content row, extracted from the home screen state as its own
 /// widget class (god-file split round 1). Layout and text unchanged;
 /// state dependencies arrive as fields/callbacks.
@@ -94,7 +110,7 @@ class HomeSectionRow extends StatelessWidget {
     ];
     return _animated(
       ContentRow(
-        title: section.title,
+        title: homeSectionDisplayTitle(context, section.title),
         // The reference's bright "See All" pill belongs to the Recently
         // Released section only (one bright pill per viewport). The title
         // is the catalogue's own literal (AniList/MAL) — HomeSection

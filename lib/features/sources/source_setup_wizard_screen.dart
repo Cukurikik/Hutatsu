@@ -7,6 +7,7 @@ import '../../core/playback/source_setup_wizard.dart';
 import '../../core/playback/source_transparency.dart'
     show SourceTransparencyBlock;
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/ui/settings_widgets.dart';
 import '../../core/zmode/source_order_prefs.dart';
@@ -125,7 +126,9 @@ class _SourceSetupWizardScreenState extends State<SourceSetupWizardScreen> {
     final wizard = _wizard();
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar('Source setup wizard'),
+      // Localized title (id: "Panduan penyiapan sumber") — was a
+      // hardcoded English string on an Indonesian surface.
+      appBar: settingsAppBar(context.l10n.settingsSourceSetupWizard),
       body: wizard.block != null
           ? Center(
               child: Padding(

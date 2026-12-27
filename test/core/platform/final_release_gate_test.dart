@@ -8,7 +8,7 @@ import 'package:hutatsu/core/platform/final_release_gate.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-const int vc = 23956;
+const int vc = 23957;
 
 FinalReleaseSnapshot ready() => const FinalReleaseSnapshot(
   plannedVersionCode: vc,
@@ -181,7 +181,7 @@ void main() {
   group('fakta repo hari ini (jujur, bukan klaim siap)', () {
     test('pubspec version code ronde ini, version name masih internal', () {
       final pubspec = read('pubspec.yaml');
-      expect(pubspec, contains('version: 2.3.7+$vc'));
+      expect(pubspec, contains('version: 2.3.8+$vc'));
     });
 
     test('applicationId dan abiFilters split persis', () {

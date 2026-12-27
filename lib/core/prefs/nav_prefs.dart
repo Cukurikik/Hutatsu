@@ -154,9 +154,11 @@ class NavPrefs extends ChangeNotifier {
     if (await _putOrFalse(_startKey, tab.name)) notifyListeners();
   }
 
-  /// Whether the phone dock should keep its labels visible while scrolling.
-  /// This is opt-in so existing installs retain the current auto-collapse.
-  bool get keepDockExpanded => _getOrNull(_keepDockExpandedKey) == true;
+  /// Whether the phone dock keeps its labels visible while scrolling.
+  /// Default ON (owner vc23956: Beranda/My List/Musik/Explore/Profil
+  /// labels must not hilang-timbul on scroll). Only an explicit false
+  /// from Settings → Navigation re-enables the auto-collapse.
+  bool get keepDockExpanded => _getOrNull(_keepDockExpandedKey) != false;
 
   Future<void> setKeepDockExpanded(bool value) async {
     if (await _putOrFalse(_keepDockExpandedKey, value)) notifyListeners();
@@ -242,7 +244,7 @@ class NavPrefs extends ChangeNotifier {
   bool get isDefault =>
       listEquals(tabs, defaultTabs) &&
       startTab == defaultTabs.first &&
-      !keepDockExpanded &&
+      keepDockExpanded &&
       style == NavBarStyle.liquid &&
       glassTint == defaultGlassTint &&
       glassQuality == defaultGlassQuality &&
