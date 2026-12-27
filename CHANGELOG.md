@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix default const gate uji perangkat 2.3.14+23963
 - Fix const gate uji perangkat versi pubspec 2.3.13+23962
 - Fix analyze gate test versi pubspec 2.3.12+23961
 - Regenerasi SBOM + versi dibaca dari pubspec (tidak hardcode) 2.3.11+23960

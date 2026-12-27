@@ -19,7 +19,7 @@ DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
   bool claimedAsRelease = false,
   bool serverSuiteGreen = false,
-  List<DeviceCheckResult> results = <DeviceCheckResult>[],
+  List<DeviceCheckResult> results = const <DeviceCheckResult>[],
 }) => DeviceTestSnapshot(
   expectedVersionCode: vc,
   artifactVersionCode: vc,
