@@ -373,13 +373,13 @@ class _FeaturedBannerEdgeState extends State<FeaturedBannerEdge>
                         // variant was near-transparent (0.02–0.34), so
                         // the UNTUKMU/JELAJAH tabs and the hero title
                         // washed out over bright artwork. Both variants
-                        // now carry a real dark gradient top (header)
+                        // now carry a real Deep Ocean gradient top (header)
                         // and bottom (badges/title/CTA), melting into
                         // the page colour only at the very bottom.
                         colors: [
-                          const Color(0x8C000000),
-                          const Color(0x33000000),
-                          const Color(0xB3000000),
+                          AppColors.bg.withValues(alpha: 0.55),
+                          AppColors.bg.withValues(alpha: 0.2),
+                          AppColors.bg.withValues(alpha: 0.7),
                           colour ?? AppColors.bg,
                         ],
                         stops: const [0, 0.3, 0.78, 1],

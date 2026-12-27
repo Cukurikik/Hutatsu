@@ -25,11 +25,19 @@ class PrimaryButton extends StatefulWidget {
 }
 
 class _PrimaryButtonState extends State<PrimaryButton> {
-  bool _pressed = false;
+  // Pressed scale lives in a notifier so a tap rebuilds only the
+  // AnimatedScale, not the whole button subtree.
+  final ValueNotifier<bool> _pressed = ValueNotifier<bool>(false);
 
-  void _down(TapDownDetails _) => setState(() => _pressed = true);
-  void _up(TapUpDetails _) => setState(() => _pressed = false);
-  void _cancel() => setState(() => _pressed = false);
+  void _down(TapDownDetails _) => _pressed.value = true;
+  void _up(TapUpDetails _) => _pressed.value = false;
+  void _cancel() => _pressed.value = false;
+
+  @override
+  void dispose() {
+    _pressed.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +50,14 @@ class _PrimaryButtonState extends State<PrimaryButton> {
         onTapDown: enabled ? _down : null,
         onTapUp: enabled ? _up : null,
         onTapCancel: enabled ? _cancel : null,
-        child: AnimatedScale(
-          scale: _pressed ? 0.97 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _pressed,
+          builder: (context, pressed, child) => AnimatedScale(
+            scale: pressed ? 0.97 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: child,
+          ),
           child: SizedBox(
             height: 52,
             child: DecoratedBox(
@@ -93,11 +105,19 @@ class SecondaryButton extends StatefulWidget {
 }
 
 class _SecondaryButtonState extends State<SecondaryButton> {
-  bool _pressed = false;
+  // Pressed scale lives in a notifier so a tap rebuilds only the
+  // AnimatedScale, not the whole button subtree.
+  final ValueNotifier<bool> _pressed = ValueNotifier<bool>(false);
 
-  void _down(TapDownDetails _) => setState(() => _pressed = true);
-  void _up(TapUpDetails _) => setState(() => _pressed = false);
-  void _cancel() => setState(() => _pressed = false);
+  void _down(TapDownDetails _) => _pressed.value = true;
+  void _up(TapUpDetails _) => _pressed.value = false;
+  void _cancel() => _pressed.value = false;
+
+  @override
+  void dispose() {
+    _pressed.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,10 +132,14 @@ class _SecondaryButtonState extends State<SecondaryButton> {
         onTapDown: enabled ? _down : null,
         onTapUp: enabled ? _up : null,
         onTapCancel: enabled ? _cancel : null,
-        child: AnimatedScale(
-          scale: _pressed ? 0.97 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _pressed,
+          builder: (context, pressed, child) => AnimatedScale(
+            scale: pressed ? 0.97 : 1.0,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: child,
+          ),
           child: SizedBox(
             height: 52,
             child: DecoratedBox(

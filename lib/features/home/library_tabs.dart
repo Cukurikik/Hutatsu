@@ -174,8 +174,12 @@ class LibraryTabsState extends State<LibraryTabs>
     // Distance from this tab, so a half-finished swipe is half-coloured.
     final at = _c.animation?.value ?? _c.index.toDouble();
     final near = (1 - (at - i).abs()).clamp(0.0, 1.0);
-    final label = Color.lerp(AppColors.textSecondary, AppColors.accent, near)!;
-    final count = Color.lerp(AppColors.textTertiary, AppColors.accent, near)!;
+    final label =
+        Color.lerp(AppColors.textSecondary, AppColors.accent, near) ??
+        AppColors.textSecondary;
+    final count =
+        Color.lerp(AppColors.textTertiary, AppColors.accent, near) ??
+        AppColors.textTertiary;
     return Tab(
       height: 42,
       child: GestureDetector(

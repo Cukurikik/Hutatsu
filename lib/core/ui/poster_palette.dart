@@ -139,7 +139,7 @@ Color tintFromDominant(Color dominant, {double blend = 0.42}) {
   final colour = hsl.saturation == 0
       ? dominant
       : hsl.withLightness(hsl.lightness.clamp(0.45, 0.8)).toColor();
-  return Color.lerp(AppColors.bg, colour, blend)!;
+  return Color.lerp(AppColors.bg, colour, blend) ?? AppColors.bg;
 }
 
 /// Full-bleed animated colour wash for a screen's background. Sits as the

@@ -77,7 +77,7 @@ class _ShimmerState extends State<_Shimmer>
   @override
   Widget build(BuildContext context) {
     final base = AppColors.surface2;
-    final highlight = Color.lerp(base, Colors.white, 0.14)!;
+    final highlight = Color.lerp(base, Colors.white, 0.14) ?? base;
     // A diagonal highlight band swept across the masked shapes — the classic
     // shimmer sheen, far livelier than a flat opacity pulse.
     return RepaintBoundary(

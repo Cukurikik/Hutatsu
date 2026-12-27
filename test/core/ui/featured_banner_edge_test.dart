@@ -169,17 +169,19 @@ void main() {
       );
       final original = gradient().colors;
       expect(original, [
-        const Color(0x66000000),
-        const Color(0x33000000),
-        const Color(0xCC0B0B0F),
+        AppColors.bg.withValues(alpha: 0.55),
+        AppColors.bg.withValues(alpha: 0.2),
+        AppColors.bg.withValues(alpha: 0.7),
         AppColors.bg,
       ]);
       await tester.pumpWidget(banner(true));
       await tester.pumpAndSettle();
+      // Scrim stays Deep Ocean for legibility; only the bottom stop
+      // melts into the adaptive tint.
       expect(gradient().colors, [
-        tint.value!.withValues(alpha: 0.02),
-        tint.value!.withValues(alpha: 0.12),
-        tint.value!.withValues(alpha: 0.34),
+        AppColors.bg.withValues(alpha: 0.55),
+        AppColors.bg.withValues(alpha: 0.2),
+        AppColors.bg.withValues(alpha: 0.7),
         tint.value,
       ]);
       expect(

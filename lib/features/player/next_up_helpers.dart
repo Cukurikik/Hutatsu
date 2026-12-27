@@ -42,10 +42,10 @@ class NextUpThemePalette {
     final surfaceHighest =
         scheme.surfaceContainerHighest != const Color(0xFF36343B)
         ? scheme.surfaceContainerHighest
-        : Color.lerp(surfaceHigh, scheme.onSurface, 0.09)!;
+        : Color.lerp(surfaceHigh, scheme.onSurface, 0.09) ?? surfaceHigh;
     final outline = surfaceHigh == AppColors.defaultSurface2
         ? const Color(0xFF2C2C36)
-        : Color.lerp(surfaceHigh, scheme.onSurface, 0.07)!;
+        : Color.lerp(surfaceHigh, scheme.onSurface, 0.07) ?? surfaceHigh;
     return NextUpThemePalette(
       primary: primary,
       onPrimary: AppColors.textPrimary,

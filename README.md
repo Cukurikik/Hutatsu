@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/brand/hutatsu-mark.png" width="96" alt="Hutatsu" />
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/brand/hutatsu-logo-for-dark.png">
   <source media="(prefers-color-scheme: light)" srcset="assets/brand/hutatsu-logo-for-light.png">

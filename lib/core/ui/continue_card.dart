@@ -58,7 +58,9 @@ ContinueCardColors continueCardColorsFor(Color? dominant) {
       .withSaturation(hsl.saturation.clamp(0.25, 0.75))
       .withLightness(0.18)
       .toColor();
-  final scrimColor = Color.lerp(AppColors.defaultBg, scrimAccent, 0.55)!;
+  final scrimColor =
+      Color.lerp(AppColors.defaultBg, scrimAccent, 0.55) ??
+      AppColors.defaultBg;
   final pillBackground = hsl
       .withSaturation(hsl.saturation.clamp(0.45, 0.80))
       .withLightness(0.84)

@@ -50,7 +50,7 @@ double detailContrastRatio(Color a, Color b) {
 Color detailAccentFill(Color accent) {
   if (detailContrastRatio(Colors.white, accent) >= 4.5) return accent;
   for (var t = 0.05; t < 1.0; t += 0.05) {
-    final darkened = Color.lerp(accent, Colors.black, t)!;
+    final darkened = Color.lerp(accent, Colors.black, t) ?? accent;
     if (detailContrastRatio(Colors.white, darkened) >= 4.5) return darkened;
   }
   return Colors.black;
