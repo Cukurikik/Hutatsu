@@ -5,12 +5,17 @@ Uploads split APKs to TestingBot Storage, opens an Appium UiAutomator2
 session with fullReset (fresh install, zero input), captures screenshots,
 UI source and logcat, and writes an honest verdict.json.
 
-Order: Android emulator first (x86_64 split, owner asked for the
-TestingBot emulator); if session creation fails there, retry once on a
-real device with the arm64-v8a split. The verdict records which target
-actually ran. PASS requires upload + session + screenshot + UI source
-showing our package in the foreground; anything less is FAIL with the
-reason. Content presence is reported as observed texts, never assumed.
+Order: real device first (arm64-v8a split, owner 27 Des 2026 asked for
+a real-device fresh-install test); if session creation fails there,
+retry once on the emulator. The verdict records which target actually
+ran. PASS requires every named step below to pass on the same session:
+splash without Firebase duplicate-app/fatal logcat errors, Home with
+real content, Detail, Play actually playing (Pause control and/or an
+advancing position clock and/or mpv logcat lines), Music dashboard
+rendered, and one keiyoushi (Mihon) extension installed from the
+Repositories tab with no signer-block snackbar. Anything less is FAIL
+with the per-step evidence; content presence is reported as observed
+texts, never assumed.
 
 Credentials come only from env TB_KEY/TB_SECRET and are never printed.
 Absent/partial credentials -> notice, exit 2 (workflow gate decides).
@@ -150,6 +155,131 @@ def tap_text(session_id, texts, key, secret):
     return None
 
 
+def find_elements(session_id, xpath, key, secret):
+    status, raw = session_call(
+        "POST", f"/session/{session_id}/elements", key, secret,
+        {"using": "xpath", "value": xpath}, timeout=60)
+    if status != 200:
+        return []
+    value = json.loads(raw).get("value", [])
+    ids = []
+    for item in value:
+        if isinstance(item, dict) and item:
+            ids.append(next(iter(item.values())))
+    return ids
+
+
+def tap_element(session_id, element_id, key, secret):
+    status, _ = session_call(
+        "POST", f"/session/{session_id}/element/{element_id}/click",
+        key, secret, {}, timeout=60)
+    return status == 200
+
+
+def tap_text_last(session_id, texts, key, secret):
+    """Tap the LAST exact match (bottom dock items sit late in the tree)."""
+    for text in texts:
+        xpath = f"//*[@text='{text}' or @content-desc='{text}']"
+        ids = find_elements(session_id, xpath, key, secret)
+        if ids and tap_element(session_id, ids[-1], key, secret):
+            return text
+    return None
+
+
+def tap_contains(session_id, needles, key, secret):
+    for needle in needles:
+        xpath = (f"//*[contains(@text,'{needle}') or "
+                 f"contains(@content-desc,'{needle}')]")
+        ids = find_elements(session_id, xpath, key, secret)
+        if ids and tap_element(session_id, ids[0], key, secret):
+            return needle
+    return None
+
+
+def window_size(session_id, key, secret):
+    status, raw = session_call(
+        "GET", f"/session/{session_id}/window/rect", key, secret)
+    if status == 200:
+        value = json.loads(raw).get("value", {})
+        if value.get("width") and value.get("height"):
+            return int(value["width"]), int(value["height"])
+    return 1080, 2400
+
+
+def pointer_actions(session_id, points, key, secret, duration_ms=350):
+    """W3C pointer sequence through points [(x, y), ...]."""
+    actions = [{"type": "pointerMove", "duration": 0,
+                "x": points[0][0], "y": points[0][1]},
+               {"type": "pointerDown", "button": 0}]
+    for x, y in points[1:]:
+        actions.append({"type": "pointerMove",
+                        "duration": duration_ms, "x": x, "y": y})
+    actions.append({"type": "pointerUp", "button": 0})
+    status, _ = session_call(
+        "POST", f"/session/{session_id}/actions", key, secret,
+        {"actions": [{"type": "pointer", "id": "finger1",
+                      "parameters": {"pointerType": "touch"},
+                      "actions": actions}]}, timeout=60)
+    return status == 200
+
+
+def swipe_up(session_id, key, secret):
+    w, h = window_size(session_id, key, secret)
+    return pointer_actions(
+        session_id,
+        [(w // 2, int(h * 0.75)), (w // 2, int(h * 0.45)),
+         (w // 2, int(h * 0.30))], key, secret)
+
+
+def tap_center(session_id, key, secret):
+    w, h = window_size(session_id, key, secret)
+    return pointer_actions(session_id, [(w // 2, h // 2)], key, secret,
+                           duration_ms=80)
+
+
+def press_back(session_id, key, secret):
+    status, _ = session_call(
+        "POST", f"/session/{session_id}/back", key, secret, {}, timeout=60)
+    return status == 200
+
+
+def wait_for(session_id, needles, key, secret, timeout_s=60, poll_s=5):
+    """Poll UI source until any needle appears; return (needle, source)."""
+    deadline = time.time() + timeout_s
+    source = ""
+    while True:
+        source = ui_source(session_id, key, secret)
+        for needle in needles:
+            if needle in source:
+                return needle, source
+        if time.time() >= deadline:
+            return None, source
+        time.sleep(poll_s)
+
+
+def analyze_logcat(text):
+    lines = text.splitlines()
+    def hits(pattern):
+        rx = re.compile(pattern, re.IGNORECASE)
+        return [ln.strip()[:240] for ln in lines if rx.search(ln)]
+    duplicate = hits(r"duplicate-app|already exists.*firebase|"
+                     r"firebase.*already.*initiali[sz]ed")
+    fatal = hits(r"FATAL EXCEPTION|AndroidRuntime.*FATAL")
+    firebase_errors = hits(
+        r"firebase[^\n]*(error|exception|failed|failure)|"
+        r"(error|exception|failed)[^\n]*firebase")
+    mediakit = hits(r"media_?kit|libmpv|\bmpv\b")
+    return {
+        "lines": len(lines),
+        "firebase_duplicate_app": duplicate[:5],
+        "fatal": fatal[:5],
+        "firebase_error_lines": firebase_errors[:10],
+        "mediakit_mpv_line_count": len(mediakit),
+        "mediakit_attached_count": len(hits(r"media_kit_libs_android_video attached")),
+        "mediakit_mpv_sample": mediakit[:8],
+    }
+
+
 def dump_logcat(session_id, out_path, key, secret):
     try:
         status, raw = session_call(
@@ -249,17 +379,236 @@ def run_attempt(label, apk, real_device, key, secret, out_dir, build):
                 f.write(detail_src)
             verdict["detail_texts"] = visible_texts(detail_src)
             verdict["detail_package"] = PACKAGE in detail_src
+        steps = {}
+        home_texts = verdict["home_texts"]
+        steps["home_content"] = {
+            "pass": bool(verdict["package_in_home_source"]
+                         and len(home_texts) >= 8
+                         and not verdict["crash_dialog"]),
+            "texts": len(home_texts),
+        }
+        steps["detail"] = {
+            "pass": bool(verdict.get("detail_tapped")
+                         and verdict.get("detail_package")),
+            "tapped": verdict.get("detail_tapped"),
+        }
+
+        def snap(name):
+            if screenshot(session_id, f"{out_dir}/{name}", key, secret):
+                shots.append(name)
+                return True
+            return False
+
+        def save_source(name, src):
+            with open(f"{out_dir}/source-{name}.xml", "w",
+                      encoding="utf-8", errors="replace") as f:
+                f.write(src)
+
+        # --- Play: tap Play on Detail, prove playback actually runs. ---
+        play = {"tapped": tap_text(session_id, ["Play"], key, secret)}
+        if play["tapped"]:
+            needle, src = wait_for(
+                session_id, ["Pause", "Buffering"], key, secret,
+                timeout_s=90)
+            if not needle:
+                tap_center(session_id, key, secret)
+                time.sleep(3)
+                needle, src = wait_for(
+                    session_id, ["Pause"], key, secret, timeout_s=30)
+            play["control_seen"] = needle
+            play["texts_1"] = visible_texts(src)
+            clocks_1 = re.findall(r"\d+:\d{2}(?::\d{2})?", src)
+            snap("05-player.png")
+            save_source("player", src)
+            time.sleep(14)
+            src2 = ui_source(session_id, key, secret)
+            if "Pause" not in src2:
+                tap_center(session_id, key, secret)
+                time.sleep(3)
+                src2 = ui_source(session_id, key, secret)
+            play["texts_2"] = visible_texts(src2)
+            clocks_2 = re.findall(r"\d+:\d{2}(?::\d{2})?", src2)
+            play["clocks_1"] = clocks_1[:6]
+            play["clocks_2"] = clocks_2[:6]
+            play["clock_advanced"] = bool(
+                clocks_1 and clocks_2 and clocks_1 != clocks_2)
+            play["pause_visible"] = "Pause" in src2
+            snap("06-player-later.png")
+            save_source("player-later", src2)
+            play["package"] = PACKAGE in src2
+            play["pass"] = bool(
+                play["package"]
+                and (play["pause_visible"] or play["clock_advanced"]))
+            # Leave the player: back until the dock (Menu) is visible.
+            for _ in range(3):
+                press_back(session_id, key, secret)
+                time.sleep(4)
+                needle, _src = wait_for(
+                    session_id, ["Menu"], key, secret, timeout_s=15)
+                if needle:
+                    break
+        else:
+            play["pass"] = False
+        steps["play"] = play
+
+        # --- Music dashboard from the dock. ---
+        music = {"tapped": tap_text_last(session_id, ["Music"], key, secret)}
+        if music["tapped"]:
+            needle, src = wait_for(
+                session_id,
+                ["Song, album, artist or playlist", "Songs", "Radio"],
+                key, secret, timeout_s=60)
+            music["marker_seen"] = needle
+            music["texts"] = visible_texts(src)
+            music["empty_or_error"] = [
+                t for t in music["texts"]
+                if "No tracks" in t or "request failed" in t
+                or "No source" in t or "unavailable" in t.lower()]
+            snap("07-music.png")
+            save_source("music", src)
+            music["package"] = PACKAGE in src
+            music["pass"] = bool(music["package"] and needle
+                                 and "Music" in src)
+            tap_text_last(session_id, ["Home"], key, secret)
+            time.sleep(6)
+        else:
+            music["pass"] = False
+        steps["music"] = music
+
+        # --- Mihon keiyoushi: Menu > Sources > Providers > Mihon >
+        # Repositories > first Install, no signer-block snackbar. ---
+        mihon = {"seen_texts": []}
+        try:
+            mihon["menu_tapped"] = tap_text_last(
+                session_id, ["Menu"], key, secret)
+            time.sleep(4)
+            mihon["sources_tapped"] = tap_text(
+                session_id, ["Sources"], key, secret)
+            needle, src = wait_for(
+                session_id, ["Providers"], key, secret, timeout_s=45)
+            mihon["browse_sources_marker"] = needle
+            snap("08-sources.png")
+            save_source("sources", src)
+            mihon["providers_tapped"] = tap_text(
+                session_id, ["Providers"], key, secret)
+            needle, src = wait_for(
+                session_id, ["Managed extensions", "Providers"],
+                key, secret, timeout_s=45)
+            mihon["providers_marker"] = needle
+            # Mihon row sits below the fold: swipe until it is visible.
+            for attempt in range(7):
+                if "Mihon manga extensions" in src:
+                    break
+                swipe_up(session_id, key, secret)
+                time.sleep(3)
+                src = ui_source(session_id, key, secret)
+            mihon["mihon_row_visible"] = "Mihon manga extensions" in src
+            snap("09-providers.png")
+            save_source("providers", src)
+            mihon["mihon_tapped"] = (
+                tap_text(session_id, ["Mihon"], key, secret)
+                if mihon["mihon_row_visible"] else None)
+            needle, src = wait_for(
+                session_id, ["Repositories", "Add Mihon repo"],
+                key, secret, timeout_s=45)
+            mihon["mihon_screen_marker"] = needle
+            mihon["repositories_tapped"] = tap_text(
+                session_id, ["Repositories"], key, secret)
+            # Repo catalogues fetch over the network; wait for keiyoushi
+            # or any Install button, swiping to reveal the section.
+            deadline = time.time() + 180
+            src = ""
+            while time.time() < deadline:
+                src = ui_source(session_id, key, secret)
+                if "keiyoushi" in src.lower() and "Install" in src:
+                    break
+                if "Install" in src and "extension" in src.lower():
+                    break
+                swipe_up(session_id, key, secret)
+                time.sleep(6)
+            mihon["keiyoushi_visible"] = "keiyoushi" in src.lower()
+            mihon["repo_texts"] = visible_texts(src)
+            snap("10-mihon-repos.png")
+            save_source("mihon-repos", src)
+            mihon["install_tapped"] = tap_text(
+                session_id, ["Install"], key, secret)
+            outcome = None
+            if mihon["install_tapped"]:
+                deadline = time.time() + 240
+                while time.time() < deadline:
+                    src = ui_source(session_id, key, secret)
+                    texts = visible_texts(src)
+                    for t in texts:
+                        if t not in mihon["seen_texts"]:
+                            mihon["seen_texts"].append(t)
+                    if "Trust and install" in src:
+                        mihon["trust_dialog"] = True
+                        tap_text(session_id, ["Trust and install"],
+                                 key, secret)
+                        time.sleep(8)
+                        continue
+                    if any(t.startswith("Installed ") for t in texts):
+                        outcome = "installed-snackbar"
+                        break
+                    if any("Install failed" in t or t.startswith("Blocked")
+                           for t in texts):
+                        outcome = "install-failed-snackbar"
+                        break
+                    time.sleep(6)
+                # Snackbar may have expired; the row button flipping to
+                # Installed (tab + row = at least two) also proves it.
+                src = ui_source(session_id, key, secret)
+                installed_count = src.count("Installed")
+                mihon["installed_occurrences"] = installed_count
+                if outcome is None and installed_count >= 2:
+                    outcome = "installed-button"
+                mihon["final_texts"] = visible_texts(src)
+                snap("11-mihon-install.png")
+                save_source("mihon-install", src)
+            mihon["outcome"] = outcome
+            signer_block = [t for t in mihon["seen_texts"]
+                            if "not signed by the signer" in t
+                            or "different signer" in t]
+            mihon["signer_block_texts"] = signer_block
+            mihon["pass"] = bool(
+                mihon.get("install_tapped")
+                and outcome in ("installed-snackbar", "installed-button")
+                and not signer_block)
+        except Exception as exc:  # recorded, never hidden
+            mihon["error"] = str(exc)[:400]
+            mihon["pass"] = False
+        steps["mihon_keiyoushi_install"] = mihon
+
         verdict["screenshots"] = shots
         verdict["logcat"] = dump_logcat(
             session_id, f"{out_dir}/logcat.txt", key, secret)
-        ok = (bool(shots) and verdict["package_in_home_source"]
-              and not verdict["crash_dialog"])
+        log_text = ""
+        if verdict["logcat"]:
+            with open(f"{out_dir}/logcat.txt", encoding="utf-8",
+                      errors="replace") as f:
+                log_text = f.read()
+        log = analyze_logcat(log_text)
+        verdict["logcat_analysis"] = log
+        steps["splash_no_firebase_or_fatal"] = {
+            "pass": bool(verdict["logcat"]
+                         and not log["firebase_duplicate_app"]
+                         and not log["fatal"]
+                         and steps["home_content"]["pass"]),
+            "firebase_duplicate_app": log["firebase_duplicate_app"],
+            "fatal": log["fatal"],
+            "firebase_error_lines": log["firebase_error_lines"],
+        }
+        # Playback corroboration from mpv/MediaKit logcat lines.
+        steps["play"]["mediakit_mpv_line_count"] = (
+            log["mediakit_mpv_line_count"])
+        verdict["steps_detail"] = steps
+        failed = [name for name, step in steps.items()
+                  if not step.get("pass")]
+        verdict["failed_steps"] = failed
+        ok = bool(shots) and not failed
         verdict["result"] = "PASS" if ok else "FAIL"
         if not ok:
-            verdict["reason"] = (
-                "screenshot/package/crash check: "
-                f"shots={shots} package={verdict['package_in_home_source']} "
-                f"crash_dialog={verdict['crash_dialog']}")
+            verdict["reason"] = f"failed steps: {failed}"
         return verdict
     finally:
         session_call("DELETE", f"/session/{session_id}", key, secret,
@@ -280,10 +629,10 @@ def main(argv):
     emu_apk = os.environ.get("TB_APK_EMULATOR", "")
     real_apk = os.environ.get("TB_APK_REAL", "")
     plan = []
-    if emu_apk and os.path.exists(emu_apk):
-        plan.append(("emulator", emu_apk, False))
     if real_apk and os.path.exists(real_apk):
         plan.append(("real-device", real_apk, True))
+    if emu_apk and os.path.exists(emu_apk) and emu_apk != real_apk:
+        plan.append(("emulator", emu_apk, False))
     if not plan:
         print("::error::TB_APK_EMULATOR/TB_APK_REAL tidak ada file-nya")
         return 1

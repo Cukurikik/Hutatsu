@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi TestingBot vc23953: script uji perangkat nyata diperluas (splash logcat Firebase/MediaKit, Home, Detail, Play benar-benar diputar, dashboard Musik, pasang extension Mihon keiyoushi tanpa snackbar signer), perangkat nyata didahulukan dari emulator, pin vc gate 23952->23953 (node-c3)
 - Rotasi RELEASE-GATE vc23952: musik EA2 seksi kosong tampil dengan empty state jujur (Lanjut dengar/Favorit/Playlist/Riwayat tidak disembunyikan), pin firebase_r60 ke decode raw-JSON-atau-base64 fail-hard release.yml, regenerasi golden p0 downloads sesudah token J Deep Ocean, pin vc gate 23951->23952 (node-b3)
 - Rotasi RELEASE-GATE vc23951: pin vc final_release_gate+device_test_gate 23933->23951, testingbot.yml checkout persist-credentials dalam window gate AY5, platform-static 119->118 (tv_keyboard_bridge ke seam PlatformInfo), force-unwrap 2353->2350 (apple_tv/final_release_gate/watch_next_channel, baseline tidak naik) (node-b2)
 - Rotasi RELEASE-GATE vc23950: tema/kontras Deep Ocean — detailMutedText sky #86ACC8 (5.56:1 di surface2, AA), poster_palette tint dari defaultBg #04121F, pill Connect to TV textPrimary #F0F9FF, golden history+detail-komik diregenerasi (box3)
