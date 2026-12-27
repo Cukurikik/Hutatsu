@@ -935,7 +935,7 @@ void main() {
         );
 
         await tester.pumpAndSettle();
-        expect(find.text('Providers'), findsOneWidget);
+        expect(find.text('Ekstensi & Sumber'), findsOneWidget);
         expect(find.text('Settings'), findsNothing);
         expect(tester.getTopLeft(find.byType(AppBar)).dy, 0.0);
         expect(
@@ -965,7 +965,7 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(find.text('Settings'), findsOneWidget);
-        expect(find.text('Providers'), findsNothing);
+        expect(find.text('Ekstensi & Sumber'), findsNothing);
 
         // Rapid section -> Back mid-flight -> another section retargeting.
         await tester.tap(find.text('Sources'));

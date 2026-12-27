@@ -190,8 +190,8 @@ void main() {
 
     expect(find.text('MANGA & NOVEL'), findsOneWidget);
     expect(find.text('LNReader'), findsOneWidget);
-    expect(find.text('Novel sources'), findsOneWidget);
-    expect(find.text('1 sources'), findsOneWidget);
+    expect(find.text('Sumber novel'), findsOneWidget);
+    expect(find.text('1 sumber'), findsOneWidget);
   });
 
   testWidgets('tapping the LNReader row pushes LnReaderSourcesScreen',
@@ -233,7 +233,7 @@ void main() {
       await pump(tester);
       await scrollToLnReader(tester);
 
-      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('AKTIF'), findsOneWidget);
     },
   );
 
@@ -244,7 +244,7 @@ void main() {
       await pump(tester);
 
       // 2 Hutatsu entries + 1 LNReader source.
-      expect(find.text('3 sources ready'), findsOneWidget);
+      expect(find.text('3 sumber siap dipakai'), findsOneWidget);
     },
   );
 }

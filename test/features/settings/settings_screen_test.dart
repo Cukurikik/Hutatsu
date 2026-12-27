@@ -360,7 +360,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // The Sources section's tiles are now on screen.
-    for (final t in const ['Providers', 'Source health']) {
+    for (final t in const ['Ekstensi & Sumber']) {
       expect(find.text(t), findsOneWidget, reason: 'tile: $t');
     }
     expect(find.text('Active source'), findsNothing);

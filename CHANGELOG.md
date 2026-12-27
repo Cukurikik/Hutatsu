@@ -14,6 +14,8 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Wilayah B Pengaturan Ekstensi & Sumber satu pintu 2.3.9+23958
+- Wilayah B Pengaturan Ekstensi & Sumber satu pintu 2.3.9+23958
 - Wilayah A splash/home/nav/bahasa (ulasan video owner) 2.3.8+23957
 - Extension komunitas vc23956: dialog peringatan wajib sebelum pasang (bukan resmi Hutatsu, risiko keamanan/konten, nama+penandatangan+repositori, Lanjut/Batal pilihan pengguna, Batal nol pasang) di katalog komunitas + Mihon/Aniyomi/IReader/Tsundoku, gerbang signer DEX R52 tetap (beda/tak terbaca ditolak, TOFU konfirmasi), pin vc gate 23955->23956 (node-b)
 - Fix Release vc23955: escape unicode key.properties di release.yml (SyntaxError \u), pin vc gate 23954->23955

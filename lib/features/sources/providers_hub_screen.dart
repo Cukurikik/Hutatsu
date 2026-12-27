@@ -41,6 +41,11 @@ import 'hutatsu_site_ext_screen.dart';
 import 'hutatsu_site_ext_wiring.dart';
 import '../../core/hutatsu_site_ext/hutatsu_site_ext.dart';
 import 'managed_extension_catalog_screen.dart';
+import '../plugins/plugins_screen.dart';
+import 'source_health_dashboard_screen.dart';
+import 'source_health_screen.dart';
+import 'source_priority_screen.dart';
+import 'source_setup_wizard_screen.dart';
 import 'cloudflare_ext_catalog_wiring.dart';
 import 'shosetsu_sources_screen.dart';
 import 'tsundoku_sources_screen.dart';
@@ -64,7 +69,12 @@ const Widget _kChevron = Icon(
 /// user returns from an ecosystem screen (install/remove there is reflected
 /// here without re-entering the hub).
 ///
-/// Reached via `SourcesScreen` (Settings → Providers), on both phone and TV.
+/// Reached via `SourcesScreen` — the single "Ekstensi & Sumber" door in
+/// Settings (wilayah B, 27 Des), on both phone and TV. The surface speaks
+/// plain language ("Tambah sumber", brand rows); developer terms
+/// (Ekstensi Terkelola / Katalog Paket / Ekstensi per Situs / Plugin /
+/// Prioritas Sumber / Dasbor kesehatan sumber) live in the "Lanjutan"
+/// section at the bottom. No feature was removed, only regrouped.
 class ProvidersHubScreen extends StatefulWidget {
   const ProvidersHubScreen({super.key});
 
@@ -245,7 +255,7 @@ class _HubPhoneView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: settingsAppBar(context.l10n.providers),
+      appBar: settingsAppBar('Ekstensi & Sumber'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
@@ -262,10 +272,9 @@ class _HubPhoneView extends StatelessWidget {
           const SizedBox(height: 24),
           _EcoRow(
             icon: Icons.extension_rounded,
-            title: context.l10n.managedExtensions,
-            desc: context.l10n.managedExtensionsDesc,
-            info:
-                '${context.l10n.managedExtensionsOfficial} · ${context.l10n.managedExtensionsCommunity}',
+            title: 'Tambah sumber',
+            desc: 'Pilih sumber anime, film, manga & novel siap pakai',
+            info: 'Sumber resmi & komunitas · tinggal pasang',
             active: false,
             updateCount: 0,
             onTap: () => open(
@@ -278,21 +287,287 @@ class _HubPhoneView extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           if (mangayomi != null) ...[
-            const _SectionLabel('ALL'),
+            const _SectionLabel('SEMUA'),
             const SizedBox(height: 12),
             _EcoRow(
               icon: Icons.extension_rounded,
               title: 'Mangayomi',
-              desc: 'Streaming, manga, and novel sources',
+              desc: 'Sumber tontonan, manga, dan novel',
               info:
-                  '$mangayomiCount sources · ${mangayomi.repositories.length} repos',
+                  '$mangayomiCount sumber · ${mangayomi.repositories.length} repositori',
               active: activeIsMangayomi,
               updateCount: mangayomi.updateCount,
               onTap: () => open((nav) => nav.pushMangayomiSources<void>()),
             ),
             const SizedBox(height: 28),
           ],
-          const _SectionLabel('EKSTENSI TERKELOLA'),
+          const _SectionLabel('TONTONAN'),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.dns_rounded,
+            title: context.l10n.hutatsu,
+            desc: 'Sumber bawaan Hutatsu',
+            info: '$hutatsuCount sumber',
+            // Reading sources are Hutatsu providers too (activeIsHutatsu
+            // alone doesn't distinguish), so exclude them here — the Manga &
+            // Novel row owns the badge when a reading source is active. When
+            // the active source is anime/movie, activeIsReading is false and
+            // this is byte-identical to plain activeIsHutatsu, as before.
+            active: activeIsHutatsu && !activeIsReading,
+            updateCount: zUpdates,
+            onTap: () => open((nav) => nav.pushHutatsuSources<void>()),
+          ),
+          const SizedBox(height: 12),
+          if (sl.isRegistered<StremioManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.movie_filter_outlined,
+              title: 'Stremio',
+              desc: 'Sumber tontonan & subtitle dari Stremio',
+              info:
+                  '${sl<StremioManager>().installations.length} sumber',
+              active: activeId == stremioSourceId,
+              updateCount: 0,
+              onTap: () => open((nav) => nav.pushStremioSources<void>()),
+            ),
+          ],
+          if (sl.isRegistered<NuvioManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.extension_outlined,
+              title: 'Nuvio',
+              desc: 'Sumber film & acara TV dari Nuvio',
+              info:
+                  '${sl<NuvioManager>().activeScrapers.length} sumber · '
+                  '${sl<NuvioManager>().repos.length} repositori',
+              active: activeId.startsWith('nuvio:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const NuvioSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<SeanimeManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.extension_outlined,
+              title: 'Seanime',
+              desc: 'Sumber tontonan & manga dari Seanime',
+              info:
+                  '${sl<SeanimeManager>().activeExtensions.length} sumber · '
+                  '${sl<SeanimeManager>().repos.length} repositori',
+              active: activeId.startsWith('seanime:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const SeanimeSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<ShosetsuManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.menu_book_outlined,
+              title: 'Shosetsu',
+              desc: 'Sumber novel dari Shosetsu',
+              info:
+                  '${sl<ShosetsuManager>().activeExtensions.length} sumber · '
+                  '${sl<ShosetsuManager>().repos.length} repositori',
+              active: activeId.startsWith('shos:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const ShosetsuSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<HayaseManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Hayase',
+              desc: Platform.isAndroid
+                  ? 'Sumber torrent (peer-to-peer)'
+                  : 'Sumber torrent (khusus Android)',
+              info:
+                  '${sl<HayaseManager>().activeExtensions.length} sumber · '
+                  '${sl<HayaseManager>().repos.length} repositori',
+              active: activeId.startsWith('hayase:'),
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const HayaseSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (sl.isRegistered<EchoManager>()) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.music_note_outlined,
+              title: 'Echo',
+              desc: Platform.isAndroid
+                  ? context.l10n.echoMusicExtensions
+                  : context.l10n.echoMusicExtensionsAndroidOnly,
+              info:
+                  '${sl<EchoManager>().activeExtensions.length} sumber · '
+                  '${sl<EchoManager>().repos.length} repositori',
+              active: false,
+              updateCount: 0,
+              onTap: () => open(
+                (nav) => nav.push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const EchoSourcesScreen(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (showCs) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.extension_outlined,
+              title: context.l10n.cloudStream,
+              desc: 'Sumber tontonan dari CloudStream',
+              info:
+                  '$csInstalled sumber · $csRepos repositori',
+              active: activeIsCs,
+              updateCount: csUpdates,
+              onTap: () => open((nav) => nav.pushCloudstreamSources<void>()),
+            ),
+          ],
+          if (showAniyomi) ...[
+            const SizedBox(height: 12),
+            _EcoRow(
+              icon: Icons.movie_filter_outlined,
+              title: context.l10n.aniyomi,
+              desc: 'Sumber anime dari Aniyomi',
+              info: '$aniCount sumber',
+              active: activeIsAni,
+              updateCount: aniUpdates,
+              onTap: () => open((nav) => nav.pushAniyomiSources<void>()),
+            ),
+          ],
+          // Reading ecosystems live under their own header so a manga/novel
+          // source never reads as a streaming one. Mihon (manga) and LNReader
+          // (novel) sit side by side here — the Hutatsu reading row was
+          // dropped because those JS sources are search-only (no
+          // popular/latest), which left Home with nothing to render.
+          //
+          // Guarded on showMihon || showLnReader: Mihon is Android-only and
+          // LNReader is gated on registration (see showLnReader above), so
+          // the header only renders when at least one row will follow it —
+          // otherwise off-Android it would show as a header with no rows.
+          if (showMihon ||
+              showLnReader ||
+              showTsundoku ||
+              showIReader ||
+              showKotatsu) ...[
+            const SizedBox(height: 28),
+            const _SectionLabel('MANGA & NOVEL'),
+            const SizedBox(height: 12),
+            if (showMihon)
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.mihon,
+                desc: 'Sumber manga dari Mihon',
+                info: '$mihonCount sumber',
+                active: activeIsMihon,
+                updateCount: mihonUpdates,
+                onTap: () => open((nav) => nav.pushMihonSources<void>()),
+              ),
+            if (showTsundoku) ...[
+              if (showMihon) const SizedBox(height: 12),
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.tsundoku,
+                desc: 'Sumber novel dari Tsundoku',
+                info: '$tsundokuCount sumber',
+                active: activeIsTsundoku,
+                updateCount: tsundokuUpdates,
+                onTap: () => open(
+                  (nav) => nav.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const TsundokuSourcesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (showIReader) ...[
+              if (showMihon || showTsundoku) const SizedBox(height: 12),
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.ireader,
+                desc: 'Sumber novel dari IReader',
+                info: '$ireaderCount sumber',
+                active: activeIsIReader,
+                updateCount: ireaderUpdates,
+                onTap: () => open(
+                  (nav) => nav.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const IReaderSourcesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (showKotatsu) ...[
+              if (showMihon || showTsundoku || showIReader)
+                const SizedBox(height: 12),
+              _EcoRow(
+                icon: Icons.menu_book_outlined,
+                title: context.l10n.kotatsu,
+                desc: 'Sumber manga dari Kotatsu',
+                info: '$kotatsuCount sumber',
+                active: activeIsKotatsu,
+                updateCount: kotatsuUpdates,
+                onTap: () => open(
+                  (nav) => nav.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => const KotatsuSourcesScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if ((showMihon || showTsundoku || showIReader || showKotatsu) &&
+                showLnReader)
+              const SizedBox(height: 12),
+            if (showLnReader)
+              _EcoRow(
+                icon: Icons.auto_stories_outlined,
+                title: context.l10n.lnreader,
+                desc: 'Sumber novel',
+                info: '$lnrCount sumber',
+                active: activeIsLnReader,
+                updateCount: lnrUpdates,
+                onTap: () => open((nav) => nav.pushLnreaderSources<void>()),
+              ),
+          ],
+          const SizedBox(height: 28),
+          const _SectionLabel('LANJUTAN'),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: Text(
+              'Untuk pengguna mahir: katalog, plugin, urutan '
+              'sumber, dan pemeriksaan kesehatan sumber.',
+              style: AppText.caption,
+            ),
+          ),
           const SizedBox(height: 12),
           _EcoRow(
             icon: Icons.extension_rounded,
@@ -311,8 +586,6 @@ class _HubPhoneView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 28),
-          const _SectionLabel('STREAMING'),
           const SizedBox(height: 12),
           _EcoRow(
             icon: Icons.extension_rounded,
@@ -328,21 +601,6 @@ class _HubPhoneView extends StatelessWidget {
             onTap: () => open(
               (nav) => nav.push<void>(managedExtensionsPhoneRoute()),
             ),
-          ),
-          const SizedBox(height: 12),
-          _EcoRow(
-            icon: Icons.dns_rounded,
-            title: context.l10n.hutatsu,
-            desc: 'Built-in JS providers',
-            info: '$hutatsuCount sources',
-            // Reading sources are Hutatsu providers too (activeIsHutatsu
-            // alone doesn't distinguish), so exclude them here — the Manga &
-            // Novel row owns the badge when a reading source is active. When
-            // the active source is anime/movie, activeIsReading is false and
-            // this is byte-identical to plain activeIsHutatsu, as before.
-            active: activeIsHutatsu && !activeIsReading,
-            updateCount: zUpdates,
-            onTap: () => open((nav) => nav.pushHutatsuSources<void>()),
           ),
           const SizedBox(height: 12),
           _EcoRow(
@@ -412,246 +670,84 @@ class _HubPhoneView extends StatelessWidget {
               ),
             ),
           ),
-          if (sl.isRegistered<StremioManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.movie_filter_outlined,
-              title: 'Stremio',
-              desc: 'Addon catalogues, links and subtitles',
-              info:
-                  '${sl<StremioManager>().installations.length} addon'
-                  '${sl<StremioManager>().installations.length == 1 ? '' : 's'}',
-              active: activeId == stremioSourceId,
-              updateCount: 0,
-              onTap: () => open((nav) => nav.pushStremioSources<void>()),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.extension_outlined,
+            title: 'Plugin',
+            desc: 'Plugin deklaratif untuk pemutar, pembaca, dan lainnya',
+            info: 'Lanjutan',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(builder: (_) => const PluginsScreen()),
+              ),
             ),
-          ],
-          if (sl.isRegistered<NuvioManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.extension_outlined,
-              title: 'Nuvio',
-              desc: 'Plugin scrapers for movies and TV',
-              info:
-                  '${sl<NuvioManager>().activeScrapers.length} scrapers · '
-                  '${sl<NuvioManager>().repos.length} repos',
-              active: activeId.startsWith('nuvio:'),
-              updateCount: 0,
-              onTap: () => open(
-                (nav) => nav.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const NuvioSourcesScreen(),
-                  ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.low_priority_rounded,
+            title: 'Prioritas Sumber',
+            desc: 'Urutan sumber yang dicoba lebih dulu',
+            info: 'Lanjutan',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const SourcePriorityScreen(),
                 ),
               ),
             ),
-          ],
-          if (sl.isRegistered<SeanimeManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.extension_outlined,
-              title: 'Seanime',
-              desc: 'Online-stream and manga extensions',
-              info:
-                  '${sl<SeanimeManager>().activeExtensions.length} extensions · '
-                  '${sl<SeanimeManager>().repos.length} repos',
-              active: activeId.startsWith('seanime:'),
-              updateCount: 0,
-              onTap: () => open(
-                (nav) => nav.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const SeanimeSourcesScreen(),
-                  ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.monitor_heart_outlined,
+            title: 'Dasbor kesehatan sumber',
+            desc: 'Status, latensi, dan terakhir kali tiap sumber bekerja',
+            info: 'Lanjutan',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const SourceHealthDashboardScreen(),
                 ),
               ),
             ),
-          ],
-          if (sl.isRegistered<ShosetsuManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.menu_book_outlined,
-              title: 'Shosetsu',
-              desc: 'Lua novel extensions',
-              info:
-                  '${sl<ShosetsuManager>().activeExtensions.length} extensions · '
-                  '${sl<ShosetsuManager>().repos.length} repos',
-              active: activeId.startsWith('shos:'),
-              updateCount: 0,
-              onTap: () => open(
-                (nav) => nav.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const ShosetsuSourcesScreen(),
-                  ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.health_and_safety_outlined,
+            title: 'Status sumber',
+            desc: 'Uji sumber mana yang masih bekerja',
+            info: 'Lanjutan',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const SourceHealthScreen(),
                 ),
               ),
             ),
-          ],
-          if (sl.isRegistered<HayaseManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.swap_horiz_rounded,
-              title: 'Hayase',
-              desc: Platform.isAndroid
-                  ? 'Torrent extensions (peer-to-peer)'
-                  : 'Torrent extensions (Android only)',
-              info:
-                  '${sl<HayaseManager>().activeExtensions.length} extensions · '
-                  '${sl<HayaseManager>().repos.length} repos',
-              active: activeId.startsWith('hayase:'),
-              updateCount: 0,
-              onTap: () => open(
-                (nav) => nav.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const HayaseSourcesScreen(),
-                  ),
+          ),
+          const SizedBox(height: 12),
+          _EcoRow(
+            icon: Icons.checklist_rounded,
+            title: 'Panduan penyiapan sumber',
+            desc: 'Langkah awal memasang dan memeriksa sumber',
+            info: 'Lanjutan',
+            active: false,
+            updateCount: 0,
+            onTap: () => open(
+              (nav) => nav.push<void>(
+                MaterialPageRoute(
+                  builder: (_) => const SourceSetupWizardScreen(),
                 ),
               ),
             ),
-          ],
-          if (sl.isRegistered<EchoManager>()) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.music_note_outlined,
-              title: 'Echo',
-              desc: Platform.isAndroid
-                  ? context.l10n.echoMusicExtensions
-                  : context.l10n.echoMusicExtensionsAndroidOnly,
-              info:
-                  '${sl<EchoManager>().activeExtensions.length} extensions · '
-                  '${sl<EchoManager>().repos.length} repos',
-              active: false,
-              updateCount: 0,
-              onTap: () => open(
-                (nav) => nav.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => const EchoSourcesScreen(),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (showCs) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.extension_outlined,
-              title: context.l10n.cloudStream,
-              desc: 'CloudStream extensions',
-              info:
-                  '$csInstalled sources · $csRepos repo${csRepos == 1 ? '' : 's'}',
-              active: activeIsCs,
-              updateCount: csUpdates,
-              onTap: () => open((nav) => nav.pushCloudstreamSources<void>()),
-            ),
-          ],
-          if (showAniyomi) ...[
-            const SizedBox(height: 12),
-            _EcoRow(
-              icon: Icons.movie_filter_outlined,
-              title: context.l10n.aniyomi,
-              desc: 'Aniyomi extensions',
-              info: '$aniCount sources',
-              active: activeIsAni,
-              updateCount: aniUpdates,
-              onTap: () => open((nav) => nav.pushAniyomiSources<void>()),
-            ),
-          ],
-          // Reading ecosystems live under their own header so a manga/novel
-          // source never reads as a streaming one. Mihon (manga) and LNReader
-          // (novel) sit side by side here — the Hutatsu reading row was
-          // dropped because those JS sources are search-only (no
-          // popular/latest), which left Home with nothing to render.
-          //
-          // Guarded on showMihon || showLnReader: Mihon is Android-only and
-          // LNReader is gated on registration (see showLnReader above), so
-          // the header only renders when at least one row will follow it —
-          // otherwise off-Android it would show as a header with no rows.
-          if (showMihon ||
-              showLnReader ||
-              showTsundoku ||
-              showIReader ||
-              showKotatsu) ...[
-            const SizedBox(height: 28),
-            const _SectionLabel('MANGA & NOVEL'),
-            const SizedBox(height: 12),
-            if (showMihon)
-              _EcoRow(
-                icon: Icons.menu_book_outlined,
-                title: context.l10n.mihon,
-                desc: 'Mihon manga extensions',
-                info: '$mihonCount sources',
-                active: activeIsMihon,
-                updateCount: mihonUpdates,
-                onTap: () => open((nav) => nav.pushMihonSources<void>()),
-              ),
-            if (showTsundoku) ...[
-              if (showMihon) const SizedBox(height: 12),
-              _EcoRow(
-                icon: Icons.menu_book_outlined,
-                title: context.l10n.tsundoku,
-                desc: 'Tsundoku novel extensions',
-                info: '$tsundokuCount sources',
-                active: activeIsTsundoku,
-                updateCount: tsundokuUpdates,
-                onTap: () => open(
-                  (nav) => nav.push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => const TsundokuSourcesScreen(),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (showIReader) ...[
-              if (showMihon || showTsundoku) const SizedBox(height: 12),
-              _EcoRow(
-                icon: Icons.menu_book_outlined,
-                title: context.l10n.ireader,
-                desc: 'IReader novel extensions',
-                info: '$ireaderCount sources',
-                active: activeIsIReader,
-                updateCount: ireaderUpdates,
-                onTap: () => open(
-                  (nav) => nav.push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => const IReaderSourcesScreen(),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if (showKotatsu) ...[
-              if (showMihon || showTsundoku || showIReader)
-                const SizedBox(height: 12),
-              _EcoRow(
-                icon: Icons.menu_book_outlined,
-                title: context.l10n.kotatsu,
-                desc: 'Kotatsu manga extensions',
-                info: '$kotatsuCount sources',
-                active: activeIsKotatsu,
-                updateCount: kotatsuUpdates,
-                onTap: () => open(
-                  (nav) => nav.push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => const KotatsuSourcesScreen(),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            if ((showMihon || showTsundoku || showIReader || showKotatsu) &&
-                showLnReader)
-              const SizedBox(height: 12),
-            if (showLnReader)
-              _EcoRow(
-                icon: Icons.auto_stories_outlined,
-                title: context.l10n.lnreader,
-                desc: 'Novel sources',
-                info: '$lnrCount sources',
-                active: activeIsLnReader,
-                updateCount: lnrUpdates,
-                onTap: () => open((nav) => nav.pushLnreaderSources<void>()),
-              ),
-          ],
+          ),
         ],
       ),
     );
@@ -749,12 +845,12 @@ class _HubHeader extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '$total sources ready',
+                '$total sumber siap dipakai',
                 style: AppText.headline.copyWith(fontSize: 18),
               ),
               const SizedBox(height: 3),
               Text(
-                '$ecoCount ecosystems · Active: $activeName',
+                '$ecoCount kelompok sumber · Aktif: $activeName',
                 style: AppText.caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -771,7 +867,7 @@ class _HubHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      '$totalUpdates update${totalUpdates == 1 ? '' : 's'} available',
+                      '$totalUpdates pembaruan tersedia',
                       style: AppText.caption.copyWith(
                         color: AppColors.accent,
                         fontWeight: FontWeight.w600,
@@ -860,7 +956,7 @@ class _EcoRow extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'ACTIVE',
+                              'AKTIF',
                               style: AppText.overline.copyWith(
                                 color: AppColors.accent,
                                 fontWeight: FontWeight.w700,
@@ -891,7 +987,7 @@ class _EcoRow extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsetsDirectional.only(start: 6),
                             child: Text(
-                              '· $updateCount update${updateCount == 1 ? '' : 's'}',
+                              '· $updateCount pembaruan',
                               style: AppText.caption.copyWith(
                                 color: AppColors.accent,
                                 fontWeight: FontWeight.w600,
@@ -916,12 +1012,12 @@ class _EcoRow extends StatelessWidget {
 String _csSubtitle() {
   final groups = sl<CloudStreamManager>().repoGroups;
   final installed = groups.fold<int>(0, (sum, g) => sum + g.sources.length);
-  return '$installed installed · ${groups.length} repo${groups.length == 1 ? '' : 's'}';
+  return '$installed terpasang · ${groups.length} repositori';
 }
 
 String _aniyomiSubtitle() {
   final installed = sl<AniyomiManager>().all.length;
-  return '$installed installed';
+  return '$installed terpasang';
 }
 
 // ---------------------------------------------------------------------------
@@ -1060,7 +1156,7 @@ class _HubTvViewState extends State<_HubTvView> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: Text(
-                        context.l10n.providers,
+                        'Ekstensi & Sumber',
                         style: AppText.largeTitle,
                       ),
                     ),
@@ -1079,8 +1175,9 @@ class _HubTvViewState extends State<_HubTvView> {
                   children: [
                     row(
                       icon: Icons.extension_rounded,
-                      title: context.l10n.managedExtensions,
-                      subtitle: context.l10n.managedExtensionsDesc,
+                      title: 'Tambah sumber',
+                      subtitle:
+                          'Pilih sumber anime, film, manga & novel siap pakai',
                       onTap: () => _openRoute(
                         (nav) => nav.push<void>(
                           MaterialPageRoute(
@@ -1094,9 +1191,171 @@ class _HubTvViewState extends State<_HubTvView> {
                       row(
                         icon: Icons.extension_rounded,
                         title: 'Mangayomi',
-                        subtitle: '$mangayomiCount installed',
+                        subtitle: '$mangayomiCount sumber terpasang',
                         onTap: () => _openRoute((nav) => nav.pushMangayomiSources<void>()),
                       ),
+                    row(
+                      icon: Icons.dns_rounded,
+                      title: 'Hutatsu',
+                      subtitle: 'Sumber bawaan · $hutatsuCount terpasang',
+                      onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
+                    ),
+                    if (sl.isRegistered<StremioManager>())
+                      row(
+                        icon: Icons.movie_filter_outlined,
+                        title: 'Stremio',
+                        subtitle:
+                            '${sl<StremioManager>().installations.length} sumber',
+                        onTap: () => _openRoute((nav) => nav.pushStremioSources<void>()),
+                      ),
+                    if (sl.isRegistered<NuvioManager>())
+                      row(
+                        icon: Icons.extension_outlined,
+                        title: 'Nuvio',
+                        subtitle:
+                            '${sl<NuvioManager>().activeScrapers.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const NuvioSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<SeanimeManager>())
+                      row(
+                        icon: Icons.extension_outlined,
+                        title: 'Seanime',
+                        subtitle:
+                            '${sl<SeanimeManager>().activeExtensions.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const SeanimeSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<ShosetsuManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: 'Shosetsu',
+                        subtitle:
+                            '${sl<ShosetsuManager>().activeExtensions.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const ShosetsuSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<HayaseManager>())
+                      row(
+                        icon: Icons.swap_horiz_rounded,
+                        title: 'Hayase',
+                        subtitle:
+                            '${sl<HayaseManager>().activeExtensions.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const HayaseSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (sl.isRegistered<EchoManager>())
+                      row(
+                        icon: Icons.music_note_outlined,
+                        title: 'Echo',
+                        subtitle:
+                            '${sl<EchoManager>().activeExtensions.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const EchoSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (showCs)
+                      row(
+                        icon: Icons.extension_outlined,
+                        title: context.l10n.cloudStream,
+                        subtitle: _csSubtitle(),
+                        onTap: () => _openRoute((nav) => nav.pushCloudstreamSources<void>()),
+                      ),
+                    if (Platform.isAndroid &&
+                        sl.isRegistered<TsundokuManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: context.l10n.tsundoku,
+                        subtitle:
+                            '${sl<TsundokuManager>().all.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const TsundokuSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (Platform.isAndroid &&
+                        sl.isRegistered<IReaderManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: context.l10n.ireader,
+                        subtitle:
+                            '${sl<IReaderManager>().all.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const IReaderSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (Platform.isAndroid &&
+                        sl.isRegistered<KotatsuManager>())
+                      row(
+                        icon: Icons.menu_book_outlined,
+                        title: context.l10n.kotatsu,
+                        subtitle:
+                            '${sl<KotatsuManager>().all.length} sumber',
+                        onTap: () => _openRoute(
+                          (nav) => nav.push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const KotatsuSourcesScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (showAniyomi)
+                      row(
+                        icon: Icons.movie_filter_outlined,
+                        title: context.l10n.aniyomi,
+                        subtitle: _aniyomiSubtitle(),
+                        onTap: () => _openRoute((nav) => nav.pushAniyomiSources<void>()),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 20, 4, 12),
+                      child: Text('LANJUTAN', style: AppText.overline),
+                    ),
+                    row(
+                      icon: Icons.extension_rounded,
+                      title: 'Ekstensi Terkelola',
+                      subtitle: 'Katalog deklaratif · resmi '
+                          'dikelola otomatis · komunitas '
+                          'belum terverifikasi',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                declarativeExtensionHubScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                     row(
                       icon: Icons.extension_rounded,
                       title: context.l10n.managedExtTitle,
@@ -1110,12 +1369,6 @@ class _HubTvViewState extends State<_HubTvView> {
                           managedExtensionsTvRoute(),
                         ),
                       ),
-                    ),
-                    row(
-                      icon: Icons.dns_rounded,
-                      title: context.l10n.hutatsuProviders,
-                      subtitle: '$hutatsuCount installed',
-                      onTap: () => _openRoute((nav) => nav.pushHutatsuSources<void>()),
                     ),
                     row(
                       icon: Icons.inventory_2_outlined,
@@ -1175,158 +1428,68 @@ class _HubTvViewState extends State<_HubTvView> {
                         ),
                       ),
                     ),
-                    if (sl.isRegistered<StremioManager>())
-                      row(
-                        icon: Icons.movie_filter_outlined,
-                        title: 'Stremio',
-                        subtitle:
-                            '${sl<StremioManager>().installations.length} addons',
-                        onTap: () => _openRoute((nav) => nav.pushStremioSources<void>()),
-                      ),
-                    if (sl.isRegistered<NuvioManager>())
-                      row(
-                        icon: Icons.extension_outlined,
-                        title: 'Nuvio',
-                        subtitle:
-                            '${sl<NuvioManager>().activeScrapers.length} scrapers',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const NuvioSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (sl.isRegistered<SeanimeManager>())
-                      row(
-                        icon: Icons.extension_outlined,
-                        title: 'Seanime',
-                        subtitle:
-                            '${sl<SeanimeManager>().activeExtensions.length} extensions',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const SeanimeSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (sl.isRegistered<ShosetsuManager>())
-                      row(
-                        icon: Icons.menu_book_outlined,
-                        title: 'Shosetsu',
-                        subtitle:
-                            '${sl<ShosetsuManager>().activeExtensions.length} extensions',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const ShosetsuSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (sl.isRegistered<HayaseManager>())
-                      row(
-                        icon: Icons.swap_horiz_rounded,
-                        title: 'Hayase',
-                        subtitle:
-                            '${sl<HayaseManager>().activeExtensions.length} extensions',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const HayaseSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (sl.isRegistered<EchoManager>())
-                      row(
-                        icon: Icons.music_note_outlined,
-                        title: 'Echo',
-                        subtitle:
-                            '${sl<EchoManager>().activeExtensions.length} extensions',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const EchoSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (showCs)
-                      row(
-                        icon: Icons.extension_outlined,
-                        title: context.l10n.cloudStream,
-                        subtitle: _csSubtitle(),
-                        onTap: () => _openRoute((nav) => nav.pushCloudstreamSources<void>()),
-                      ),
-                    if (Platform.isAndroid &&
-                        sl.isRegistered<TsundokuManager>())
-                      row(
-                        icon: Icons.menu_book_outlined,
-                        title: context.l10n.tsundoku,
-                        subtitle:
-                            '${sl<TsundokuManager>().all.length} sources',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const TsundokuSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (Platform.isAndroid &&
-                        sl.isRegistered<IReaderManager>())
-                      row(
-                        icon: Icons.menu_book_outlined,
-                        title: context.l10n.ireader,
-                        subtitle:
-                            '${sl<IReaderManager>().all.length} sources',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const IReaderSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (Platform.isAndroid &&
-                        sl.isRegistered<KotatsuManager>())
-                      row(
-                        icon: Icons.menu_book_outlined,
-                        title: context.l10n.kotatsu,
-                        subtitle:
-                            '${sl<KotatsuManager>().all.length} sources',
-                        onTap: () => _openRoute(
-                          (nav) => nav.push<void>(
-                            MaterialPageRoute(
-                              builder: (_) => const KotatsuSourcesScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
                     row(
-                      icon: Icons.extension_rounded,
-                      title: 'Ekstensi Terkelola',
-                      subtitle: 'Katalog deklaratif · resmi '
-                          'dikelola otomatis · komunitas '
-                          'belum terverifikasi',
+                      icon: Icons.extension_outlined,
+                      title: 'Plugin',
+                      subtitle: 'Plugin deklaratif · lanjutan',
                       onTap: () => _openRoute(
                         (nav) => nav.push<void>(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                declarativeExtensionHubScreen(),
+                            builder: (_) => const PluginsScreen(),
                           ),
                         ),
                       ),
                     ),
-                    if (showAniyomi)
-                      row(
-                        icon: Icons.movie_filter_outlined,
-                        title: context.l10n.aniyomi,
-                        subtitle: _aniyomiSubtitle(),
-                        onTap: () => _openRoute((nav) => nav.pushAniyomiSources<void>()),
+                    row(
+                      icon: Icons.low_priority_rounded,
+                      title: 'Prioritas Sumber',
+                      subtitle: 'Urutan sumber yang dicoba lebih dulu',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SourcePriorityScreen(),
+                          ),
+                        ),
                       ),
+                    ),
+                    row(
+                      icon: Icons.monitor_heart_outlined,
+                      title: 'Dasbor kesehatan sumber',
+                      subtitle: 'Status & latensi tiap sumber',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const SourceHealthDashboardScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    row(
+                      icon: Icons.health_and_safety_outlined,
+                      title: 'Status sumber',
+                      subtitle: 'Uji sumber mana yang masih bekerja',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const SourceHealthScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    row(
+                      icon: Icons.checklist_rounded,
+                      title: 'Panduan penyiapan sumber',
+                      subtitle: 'Langkah awal memasang sumber',
+                      onTap: () => _openRoute(
+                        (nav) => nav.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const SourceSetupWizardScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

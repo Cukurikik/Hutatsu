@@ -148,7 +148,7 @@ void main() {
       expect(find.text('Mihon'), findsNothing);
       // Sanity: this really did render the TV view, not silently fall back
       // to the phone view.
-      expect(find.text('Providers'), findsOneWidget);
+      expect(find.text('Ekstensi & Sumber'), findsOneWidget);
     },
   );
 
@@ -161,7 +161,7 @@ void main() {
 
       // Only the 2 Hutatsu entries — the Mihon source must not leak into
       // the Hutatsu row's count.
-      expect(find.text('2 sources'), findsOneWidget);
+      expect(find.text('2 sumber'), findsOneWidget);
     },
   );
 
@@ -198,7 +198,7 @@ void main() {
       // Header total stays at 2 (the Hutatsu entries only) and no updates
       // pill is shown — both would fail if the count/updates guard were
       // ever made unconditional.
-      expect(find.text('2 sources ready'), findsOneWidget);
+      expect(find.text('2 sumber siap dipakai'), findsOneWidget);
       expect(find.textContaining('update'), findsNothing);
     },
   );
@@ -215,7 +215,7 @@ void main() {
       // Before this task, activeIsHutatsu didn't exclude mihon: ids, so the
       // Hutatsu row would have shown ACTIVE here. Off-Android the Mihon row
       // itself is hidden, so correctly nothing should show ACTIVE at all.
-      expect(find.text('ACTIVE'), findsNothing);
+      expect(find.text('AKTIF'), findsNothing);
     },
   );
 
@@ -229,7 +229,7 @@ void main() {
       );
       await pump(tester);
 
-      expect(find.textContaining('Active: Manga One'), findsOneWidget);
+      expect(find.textContaining('Aktif: Manga One'), findsOneWidget);
     },
   );
 }

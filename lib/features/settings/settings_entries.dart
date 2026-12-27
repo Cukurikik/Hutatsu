@@ -38,12 +38,7 @@ import '../auth/auth_cubit.dart';
 import '../watch_together/ui/watch_party_lobby_screen.dart';
 import '../watch_together/watch_together_controller.dart';
 import '../notify/subscriptions_screen.dart';
-import '../sources/source_health_dashboard_screen.dart';
-import '../sources/source_setup_wizard_screen.dart';
-import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
-import '../sources/source_priority_screen.dart';
-import '../plugins/plugins_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';
 import '../../core/settings/settings_section_groups.dart';
@@ -372,41 +367,30 @@ class SettingsEntriesBuilder {
           );
         },
       ),
-    // Sources
+    // Sources — SATU PINTU (wilayah B, 27 Des): user awam hanya melihat
+    // "Ekstensi & Sumber". Istilah developer (Penyedia/Plugin/Prioritas
+    // Sumber/Dasbor kesehatan sumber/Ekstensi Terkelola/Katalog Paket/
+    // Ekstensi per Situs) tidak lagi jadi pintu terpisah di permukaan
+    // Pengaturan; semuanya tetap hidup di seksi "Lanjutan" di dalam hub
+    // Ekstensi & Sumber (providers_hub_screen.dart). Fitur tidak dihapus.
+    // Kata kunci pencarian tetap memuat istilah lama supaya pencarian
+    // "plugin"/"penyedia"/"prioritas" tetap menemukan pintu ini.
     SettingsEntry(
       section: SettingsSection.sources,
-      icon: Icons.dns_rounded,
-      title: l10n.providers,
-      subtitle: l10n.providersEnabledCount(enabledCount),
+      icon: Icons.extension_rounded,
+      title: 'Ekstensi & Sumber',
+      subtitle:
+          'Tambah & kelola sumber anime, film, manga, novel dan musik'
+          ' · ${l10n.providersEnabledCount(enabledCount)}',
       keywords:
-          'providers sources extensions plugins cloudstream aniyomi repository',
+          'ekstensi sumber penyedia providers sources extensions plugins '
+          'plugin prioritas sumber dasbor kesehatan sumber status sumber '
+          'panduan penyiapan ekstensi terkelola katalog paket ekstensi '
+          'per situs cloudstream aniyomi repository lanjutan',
       onTapContext: (rowContext) async {
         await push(const SourcesScreen(), originRect: originFor(rowContext));
         onRefresh();
       },
-    ),
-    SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.extension_outlined,
-      title: l10n.plugins,
-      subtitle: l10n.settingsPluginsSubtitle,
-      keywords:
-          'plugins plugin extension declarative player reader metadata sync tracker lyrics cast theme accessibility backup notifications search',
-      onTapContext: (rowContext) => push(
-        const PluginsScreen(),
-        originRect: originFor(rowContext),
-      ),
-    ),
-    SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.low_priority_rounded,
-      title: l10n.settingsSourcePriority,
-      subtitle: l10n.settingsSourcePrioritySubtitle,
-      keywords: 'source priority order auto resolve sweep anime movies tv',
-      onTapContext: (rowContext) => push(
-        const SourcePriorityScreen(),
-        originRect: originFor(rowContext),
-      ),
     ),
     SettingsEntry(
       section: SettingsSection.sources,
@@ -415,42 +399,6 @@ class SettingsEntriesBuilder {
       subtitle: '${l10n.streamingRegionSubtitle} · ${StreamingPrefs.region}',
       keywords: 'streaming region country provider watch service catalogue',
       onTap: pickStreamingRegion,
-    ),
-    SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.checklist_rounded,
-      title: l10n.settingsSourceSetupWizard,
-      subtitle: l10n.settingsSourceSetupWizardSubtitle,
-      keywords:
-          'source setup wizard first install extensions health '
-          'fallback order auto resolve',
-      onTapContext: (rowContext) => push(
-        const SourceSetupWizardScreen(),
-        originRect: originFor(rowContext),
-      ),
-    ),
-    SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.monitor_heart_outlined,
-      title: l10n.settingsSourceHealthDashboard,
-      subtitle: l10n.settingsSourceHealthDashboardSubtitle,
-      keywords:
-          'source health dashboard status latency last worked switch extensions',
-      onTapContext: (rowContext) => push(
-        const SourceHealthDashboardScreen(),
-        originRect: originFor(rowContext),
-      ),
-    ),
-    SettingsEntry(
-      section: SettingsSection.sources,
-      icon: Icons.health_and_safety_outlined,
-      title: l10n.sourceHealth,
-      subtitle: l10n.sourceHealthSubtitle,
-      keywords: 'source health test working dead status check',
-      onTapContext: (rowContext) => push(
-        const SourceHealthScreen(),
-        originRect: originFor(rowContext),
-      ),
     ),
     if (Platform.isAndroid) ...[
       SettingsEntry(

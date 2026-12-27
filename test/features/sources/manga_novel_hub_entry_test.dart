@@ -162,8 +162,8 @@ void main() {
       await pump(tester);
 
       expect(find.text('Hutatsu'), findsOneWidget);
-      expect(find.text('Built-in JS providers'), findsOneWidget);
-      expect(find.text('3 sources'), findsOneWidget); // all 3, unfiltered
+      expect(find.text('Sumber bawaan Hutatsu'), findsOneWidget);
+      expect(find.text('3 sumber'), findsOneWidget); // all 3, unfiltered
     });
 
     testWidgets(
@@ -191,8 +191,8 @@ void main() {
         // CS/Aniyomi/Mihon are all Android-gated — so a single ACTIVE badge
         // sitting right on Hutatsu's line is what "badges the Hutatsu row"
         // reduces to here.
-        expect(find.text('ACTIVE'), findsOneWidget);
-        final activeY = tester.getTopLeft(find.text('ACTIVE')).dy;
+        expect(find.text('AKTIF'), findsOneWidget);
+        final activeY = tester.getTopLeft(find.text('AKTIF')).dy;
         final hutatsuY = tester.getTopLeft(find.text('Hutatsu')).dy;
         expect((activeY - hutatsuY).abs(), lessThan(30));
       },
@@ -214,7 +214,7 @@ void main() {
         // No dedicated reading row exists any more to carry the badge
         // instead, so with the exclusion working, nothing should show
         // ACTIVE at all.
-        expect(find.text('ACTIVE'), findsNothing);
+        expect(find.text('AKTIF'), findsNothing);
       },
     );
 
@@ -356,16 +356,17 @@ void main() {
         // silently returning.
         expect(find.text('Manga & Novel'), findsNothing);
 
-        for (final t in const ['Providers', 'Source health']) {
-          expect(find.text(t), findsOneWidget, reason: 'tile: $t');
-        }
+        // Satu pintu wilayah B: hanya Ekstensi & Sumber di permukaan.
+        expect(find.text('Ekstensi & Sumber'), findsOneWidget);
+        expect(find.text('Providers'), findsNothing);
+        expect(find.text('Source health'), findsNothing);
         expect(find.text('Active source'), findsNothing);
         // Auto-update extensions is Android-only (Platform.isAndroid).
         expect(find.text('Auto-update extensions'), findsNothing);
 
         // The surviving entries keep their original relative order.
-        final providersY = tester.getTopLeft(find.text('Providers')).dy;
-        final healthY = tester.getTopLeft(find.text('Source health')).dy;
+        final providersY = tester.getTopLeft(find.text('Ekstensi & Sumber')).dy;
+        final healthY = tester.getTopLeft(find.text('Streaming region')).dy;
         expect(providersY, lessThan(healthY));
       },
     );
