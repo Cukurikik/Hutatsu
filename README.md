@@ -13,6 +13,9 @@ Tonton, baca, dengarkan, lacak progres, dan perluas sumber kontenmu lewat
 katalog ekstensi — semuanya dari satu tempat, dengan tampilan **Deep Ocean**
 yang tenang dan nyaman di mata.
 
+**Rilis stabil** — APK ditandatangani kunci rilis Hutatsu dan
+diterbitkan split per ABI untuk Android dan Android TV.
+
 <br/>
 
 [![Rilis terbaru](https://img.shields.io/github/v/release/Cukurikik/Hutatsu?style=for-the-badge&color=0EA5E9&label=RILIS%20TERBARU)](https://github.com/Cukurikik/Hutatsu/releases/latest)
@@ -90,6 +93,11 @@ yang tenang dan nyaman di mata.
 Palet biru laut dalam (`#04121F` → `#0EA5E9`) dengan aksen bintang
 `#FFC53D`, logo gerbang torii vermilion, dan antarmuka Bahasa Indonesia yang
 konsisten — dirancang terbaca jelas di ponsel maupun layar TV.
+Antarmuka tersedia dalam **12 bahasa antarmuka**.
+
+| Pengujian | Bahasa antarmuka | Saran satu-ketuk | Add-on Stremio |
+| :---: | :---: | :---: | :---: |
+| **14646** | **12** | **88** | **557** |
 
 ---
 
@@ -103,11 +111,18 @@ mengantar semua kebutuhan sumber konten, tanpa istilah yang membingungkan.
   Indeks yang tidak sah **ditolak**, bukan dipasang diam-diam.
 - **7.491 paket** dalam katalog, dengan nama bersih, ikon, bahasa, dan tipe
   konten — bukan tumpukan nama berkas.
-- **Sumber bawaan** siap dipakai sejak instalasi pertama.
+- **Sumber bawaan** siap dipakai sejak instalasi pertama, termasuk
+  **9 sumber manga bawaan**: sembilan sumber manga bawaan aktif
+  secara default, tanpa perlu memasukkan repositori.
+- **88 saran satu-ketuk terkurasi** untuk ekosistem lain; saran
+  satu-ketuk tidak aktif sampai kamu mengaktifkannya sendiri.
+- Direktori **557 add-on Stremio** bawaan siap dijelajahi.
 - **Ekstensi komunitas** bisa dipasang atas pilihanmu sendiri, selalu dengan
   **dialog peringatan** yang jelas sebelum pemasangan.
-- Kompatibel dengan ekosistem ekstensi populer: **Mihon / Tachiyomi**,
-  **Aniyomi**, **CloudStream**, **LNReader**, dan lainnya.
+- Kompatibel dengan ekosistem ekstensi populer: sumber Hutatsu,
+  **Mangayomi**, **Aniyomi**, **Mihon / Tachiyomi**, **LNReader**,
+  **CloudStream**, **Stremio**, **Nuvio**, **SeAnime**, **Tsundoku**,
+  **IReader**, **Kotatsu**, **Shosetsu**, **Hayase**, dan **Echo**.
 
 > [!IMPORTANT]
 > Pasang ekstensi komunitas hanya dari sumber yang kamu percaya. Hutatsu
@@ -120,8 +135,9 @@ mengantar semua kebutuhan sumber konten, tanpa istilah yang membingungkan.
 
 Unduh APK resmi dari halaman
 [**Releases**](https://github.com/Cukurikik/Hutatsu/releases/latest).
-Setiap rilis ditandatangani kunci rilis Hutatsu dan diterbitkan **split per
-ABI**, lengkap dengan berkas `SHA256SUMS.txt` untuk verifikasi.
+Ini rilis stabil: setiap rilis ditandatangani kunci rilis Hutatsu
+dan diterbitkan **split per ABI**, lengkap dengan berkas
+`SHA256SUMS.txt` untuk verifikasi.
 
 | Berkas | Untuk perangkat |
 | --- | --- |
@@ -145,14 +161,19 @@ ABI**, lengkap dengan berkas `SHA256SUMS.txt` untuk verifikasi.
 | --- | --- |
 | Android (ponsel & tablet) | ✅ Didukung |
 | Android TV | ✅ Antarmuka khusus remote |
-| iOS | 🚧 Dalam pengembangan |
+| iOS | 🚧 Dalam pengembangan — belum ada build iOS yang diterbitkan |
+| tvOS | 🧪 Eksperimental — belum ada build tvOS yang diterbitkan |
+| Windows | ❌ Tidak ada build Windows |
 
 ---
 
 ## 🛠️ Bangun dari Sumber
 
 Prasyarat: [Flutter](https://docs.flutter.dev/get-started/install) versi
-stabil terbaru dan Android SDK.
+stabil terbaru (Dart `^3.11.5`) dan Android SDK.
+
+Struktur proyek: `lib/` (aplikasi), `android/`, `ios/`, `tvos/`,
+`assets/`, `supabase/`, `cloudflare/`, dan `test/`.
 
 ```bash
 git clone https://github.com/Cukurikik/Hutatsu.git
@@ -164,8 +185,13 @@ flutter run
 Build rilis split per ABI:
 
 ```bash
-flutter build apk --release --split-per-abi
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64,android-x64
 ```
+
+> [!WARNING]
+> Tanpa berkas `key.properties` berisi kunci rilis, build lokal
+> memakai debug signing — APK seperti itu hanya untuk pengujian
+> sendiri, bukan untuk dibagikan sebagai rilis resmi.
 
 ---
 

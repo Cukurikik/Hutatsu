@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix Release verify 2.3.15+23964: gate README ke kebenaran rilis stabil signed split-ABI + 9 sumber manga bawaan + 12 bahasa antarmuka, nav_prefs foreign-typed fail-closed zero-write (label dock default ON via seed bootstrap), god file providers_hub/home/root_shell dipisah part-of di bawah ambang/baseline
 - Fix default const gate uji perangkat 2.3.14+23963
 - Fix const gate uji perangkat versi pubspec 2.3.13+23962
 - Fix analyze gate test versi pubspec 2.3.12+23961

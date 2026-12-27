@@ -60583,9 +60583,13 @@ const List<String> _ay12BannedDocs = <String>[
 ];
 
 const List<String> _ay12BannedReadme = <String>[
-  'github/v/release',
-  'github/downloads',
-  '/releases/latest',
+  // Rilis stabil signed split-ABI sudah terbit: label prerelease lama
+  // adalah klaim basi dan dilarang kembali. Badge/link rilis stabil
+  // (github/v/release, /releases/latest) kini sah.
+  'no stable release',
+  'debug-signed pre-releases',
+  'no downloadable assets',
+  'Pre-release, not for general use',
   'img.shields.io/badge/iOS',
   'img.shields.io/badge/tvOS',
   'on Android, TV and iOS',
@@ -60657,7 +60661,7 @@ List<int> _claims(String readme, String pattern) => RegExp(pattern)
 /// baru di enum wajib ditambah di sini DAN di tabel README.
 const Map<SuggestedRepoFormat, String> _ecosystemNames =
     <SuggestedRepoFormat, String>{
-  SuggestedRepoFormat.hutatsu: 'Hutatsu sources',
+  SuggestedRepoFormat.hutatsu: 'sumber Hutatsu',
   SuggestedRepoFormat.mangayomi: 'Mangayomi',
   SuggestedRepoFormat.aniyomi: 'Aniyomi',
   SuggestedRepoFormat.mihon: 'Mihon',
@@ -60678,7 +60682,7 @@ void main() {
   group('README claims match the code (P2 drift gate)', () {
     test('one-tap suggestion count equals kSuggestedRepos length', () {
       final readme = _readme();
-      final claims = _claims(readme, r'\*\*(\d+) curated one-tap suggestions\*\*');
+      final claims = _claims(readme, r'\*\*(\d+) saran satu-ketuk terkurasi\*\*');
       expect(claims, hasLength(1),
           reason: 'klaim saran satu-ketuk harus ada tepat satu di prosa');
       expect(claims.single, kSuggestedRepos.length);
@@ -60694,7 +60698,7 @@ void main() {
           .whereType<File>()
           .where((f) => f.path.endsWith('.arb'))
           .length;
-      final claims = _claims(_readme(), r'\*\*(\d+) interface languages\*\*');
+      final claims = _claims(_readme(), r'\*\*(\d+) bahasa antarmuka\*\*');
       expect(claims, isNotEmpty);
       for (final claim in claims) {
         expect(claim, arbCount);
@@ -60707,7 +60711,7 @@ void main() {
           jsonDecode(File('assets/stremio_directory.json').readAsStringSync());
       expect(decoded, isA<List<dynamic>>());
       final entries = (decoded as List<dynamic>).length;
-      final claims = _claims(_readme(), r'\*\*(\d+) add-ons\*\*');
+      final claims = _claims(_readme(), r'\*\*(\d+) add-on Stremio\*\*');
       expect(claims, hasLength(1));
       expect(claims.single, entries);
       expect(_statRow(_readme())[3], entries);
@@ -60813,7 +60817,7 @@ void main() {
           isTrue);
     });
 
-    test('AY12: prerelease, platform and built-in source claims honest',
+    test('AY12: stable release, platform and built-in source claims honest',
         () {
       final readme = _readme();
       final security = File('SECURITY.md').readAsStringSync();
@@ -60822,59 +60826,65 @@ void main() {
       expect(builtinMangaSources, hasLength(9),
           reason: 'jumlah sumber manga bawaan berubah; perbarui '
               'README/SECURITY dan gate ini dalam commit yang sama');
+      expect(readme.toLowerCase().contains('sembilan sumber manga bawaan'),
+          isTrue,
+          reason: 'README wajib menyebut 9 sumber manga bawaan');
+      expect(security.toLowerCase().contains('nine built-in manga'), isTrue,
+          reason: 'SECURITY wajib menyebut 9 sumber bawaan');
       for (final doc in [readme, security]) {
-        expect(doc.toLowerCase().contains('nine built-in manga'), isTrue,
-            reason: 'dokumen publik wajib menyebut 9 sumber bawaan');
         expect(_bannedHits(doc, _ay12BannedDocs), isEmpty,
             reason: 'klaim basi AY12 tidak boleh kembali');
       }
-      // Prerelease debug-signed bukan pengguna umum, dilabeli di muka:
-      // label wajib ada di front matter (sebelum section pertama) DAN
-      // di section Download, bukan hanya di suatu tempat di dokumen.
+      // Rilis stabil signed split-ABI sudah terbit: labelnya wajib ada
+      // di front matter (sebelum section pertama) DAN di section Unduh,
+      // bukan hanya di suatu tempat di dokumen.
       final front = _frontMatter(readme);
       for (final required in const <String>[
-        'Pre-release, not for general use',
-        'debug-signed',
-        'no stable release',
+        'Rilis stabil',
+        'ditandatangani kunci rilis',
+        'split per ABI',
       ]) {
         expect(front.contains(required), isTrue,
             reason: 'front matter README wajib memuat label: $required');
       }
-      final download = _section(readme, '## ⬇️ Download', '## 🔨 Build');
+      final download =
+          _section(readme, '## ⬇️ Unduh & Pasang', '## 📱 Platform');
       for (final required in const <String>[
-        'no stable release',
-        'debug-signed pre-releases',
-        'no downloadable assets',
+        'rilis stabil',
+        'split per ABI',
+        'SHA256SUMS.txt',
       ]) {
         expect(download.contains(required), isTrue,
-            reason: 'section Download wajib memuat: $required');
+            reason: 'section Unduh wajib memuat: $required');
       }
       expect(readme.contains('ready in under a minute'), isFalse);
-      // Satu-satunya rilis = prerelease nol aset: badge/link yang
-      // menunjuk rilis stabil (mengecualikan prerelease) dilarang.
-      // Larangan menarget pola badge/URL, bukan kata iOS/tvOS telanjang
-      // (tabel platform jujur wajib menyebut keduanya).
+      // Label prerelease lama dilarang kembali; badge/link rilis stabil
+      // sah. Larangan menarget pola badge iOS/tvOS dan klaim platform
+      // yang belum terbit, bukan kata iOS/tvOS telanjang.
       expect(_bannedHits(readme, _ay12BannedReadme), isEmpty,
           reason: 'klaim basi AY12 tidak boleh kembali ke README');
       // Ekosistem: saran satu-ketuk mati sampai diaktifkan pengguna,
       // TAPI 9 manga bawaan ter-seed aktif secara default — keduanya
       // wajib dinyatakan di section ekosistem itu sendiri.
       final ecosystem =
-          _section(readme, '## 🧩 Extension Ecosystems', '## 📱 Platforms');
-      expect(ecosystem.contains('stay off until you enable them'), isTrue,
+          _section(readme, '## 🧩 Ekstensi & Katalog', '## ⬇️ Unduh & Pasang');
+      expect(ecosystem.contains('tidak aktif sampai kamu mengaktifkannya'),
+          isTrue,
           reason: 'saran satu-ketuk wajib dinyatakan mati secara default');
       expect(
           ecosystem
-              .contains('nine built-in manga sources ship enabled by default'),
+              .contains('sembilan sumber manga bawaan aktif\n  secara default'),
           isTrue,
           reason: '9 manga bawaan wajib dinyatakan aktif secara default');
-      // Platform sesuai pipeline, di section Platforms sendiri:
-      // iOS compile-check saja, tvOS probe, Windows tidak ada build.
-      final platforms = _section(readme, '## 📱 Platforms', '## ⬇️ Download');
-      expect(platforms.contains('no installable iOS build is published'),
+      // Platform sesuai pipeline, di section Platform sendiri:
+      // iOS dalam pengembangan, tvOS eksperimental, Windows tidak ada.
+      final platforms =
+          _section(readme, '## 📱 Platform', '## 🛠️ Bangun dari Sumber');
+      expect(platforms.contains('belum ada build iOS yang diterbitkan'),
           isTrue);
-      expect(platforms.contains('no tvOS build is published'), isTrue);
-      expect(platforms.contains('there is no Windows build'), isTrue);
+      expect(platforms.contains('belum ada build tvOS yang diterbitkan'),
+          isTrue);
+      expect(platforms.contains('Tidak ada build Windows'), isTrue);
       // SECURITY: iOS/tvOS in-development tanpa build terbit, bukan
       // platform rilis; pola lama tidak boleh kembali.
       expect(
@@ -60886,15 +60896,15 @@ void main() {
     });
 
     test('AY12 gate: required label in HTML comment does not count', () {
-      const doc = '## ⬇️ Download\n'
-          '<!-- no stable release debug-signed pre-releases '
-          'no downloadable assets -->\n'
-          '## 🔨 Build\n';
-      final download = _section(doc, '## ⬇️ Download', '## 🔨 Build');
-      expect(download.contains('no stable release'), isFalse,
+      const doc = '## ⬇️ Unduh & Pasang\n'
+          '<!-- rilis stabil split per ABI SHA256SUMS.txt -->\n'
+          '## 📱 Platform\n';
+      final download =
+          _section(doc, '## ⬇️ Unduh & Pasang', '## 📱 Platform');
+      expect(download.contains('rilis stabil'), isFalse,
           reason: 'label wajib tidak boleh lolos lewat komentar HTML');
-      expect(download.contains('debug-signed pre-releases'), isFalse);
-      expect(download.contains('no downloadable assets'), isFalse);
+      expect(download.contains('split per ABI'), isFalse);
+      expect(download.contains('SHA256SUMS.txt'), isFalse);
     });
 
     test('AY12 gate: every banned pattern is detected on its own', () {
@@ -60914,9 +60924,10 @@ void main() {
       expect(
           _ay12BannedReadme,
           containsAll(<String>[
-            'github/v/release',
-            'github/downloads',
-            '/releases/latest',
+            'no stable release',
+            'debug-signed pre-releases',
+            'no downloadable assets',
+            'Pre-release, not for general use',
             'img.shields.io/badge/iOS',
             'img.shields.io/badge/tvOS',
             'on Android, TV and iOS',

@@ -97,7 +97,6 @@ class NavPrefs extends ChangeNotifier {
     }
   }
 
-
   /// The user's dock, or [defaultTabs].
   ///
   /// Everything stored is re-validated on the way out rather than trusted: a
@@ -155,10 +154,21 @@ class NavPrefs extends ChangeNotifier {
   }
 
   /// Whether the phone dock keeps its labels visible while scrolling.
-  /// Default ON (owner vc23956: Beranda/My List/Musik/Explore/Profil
-  /// labels must not hilang-timbul on scroll). Only an explicit false
-  /// from Settings → Navigation re-enables the auto-collapse.
-  bool get keepDockExpanded => _getOrNull(_keepDockExpandedKey) != false;
+  /// Fail-closed: only an explicit stored true counts. A foreign-typed,
+  /// closed, or mistyped box reads false and is never written. The
+  /// owner default-ON label policy (vc23956) is applied as a bootstrap
+  /// seed ([seedDockLabelsDefaultOn] from the injector), not by making
+  /// an unreadable box read true.
+  bool get keepDockExpanded => _getOrNull(_keepDockExpandedKey) == true;
+
+  /// Seeds labels-ON once at bootstrap when the user has never chosen:
+  /// key absent in a readable box writes true; an explicit false, a
+  /// mistyped value, and a foreign-typed/closed box are all left
+  /// untouched (zero-write fail-closed).
+  Future<void> seedDockLabelsDefaultOn() async {
+    if (_getOrNull(_keepDockExpandedKey) != null) return;
+    await _putOrFalse(_keepDockExpandedKey, true);
+  }
 
   Future<void> setKeepDockExpanded(bool value) async {
     if (await _putOrFalse(_keepDockExpandedKey, value)) notifyListeners();
@@ -184,10 +194,7 @@ class NavPrefs extends ChangeNotifier {
   }
 
   Future<void> setGlassTint(double value) async {
-    if (await _putOrFalse(
-      _glassTintKey,
-      value.clamp(0.0, 1.0).toDouble(),
-    )) {
+    if (await _putOrFalse(_glassTintKey, value.clamp(0.0, 1.0).toDouble())) {
       notifyListeners();
     }
   }
@@ -244,7 +251,7 @@ class NavPrefs extends ChangeNotifier {
   bool get isDefault =>
       listEquals(tabs, defaultTabs) &&
       startTab == defaultTabs.first &&
-      keepDockExpanded &&
+      !keepDockExpanded &&
       style == NavBarStyle.liquid &&
       glassTint == defaultGlassTint &&
       glassQuality == defaultGlassQuality &&
@@ -278,6 +285,7 @@ class NavPrefs extends ChangeNotifier {
     if (out.length < minTabs) return defaultTabs;
     return List.unmodifiable(out);
   }
+
   // A foreign-typed box (another store opened nav_prefs as
   // Box<int>/Box<bool>/...) must fail closed to the defaults
   // instead of throwing on Hive.box: only the
@@ -327,5 +335,4 @@ class NavPrefs extends ChangeNotifier {
     }
     return false;
   }
-
 }

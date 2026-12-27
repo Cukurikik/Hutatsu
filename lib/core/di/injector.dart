@@ -1389,6 +1389,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
     ),
   );
   await NavPrefs.init();
+  await NavPrefs().seedDockLabelsDefaultOn();
   sl.registerSingleton<NavPrefs>(NavPrefs());
   // Per-source reliability: orders search healthy-first, recoverably skips dead
   // sources, and backs the "Source health" test screen.
