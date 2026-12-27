@@ -9,7 +9,8 @@ import "package:hutatsu/core/platform/device_test_gate.dart";
 String read(String path) => File(path).readAsStringSync();
 
 // Versi dibaca dari pubspec.yaml (satu-satunya sumber), tidak hardcode.
-final RegExp _versionRe = RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+(\d+)', multiLine: true);
+final RegExp _versionRe =
+    RegExp(r'^version:\s*(\d+\.\d+\.\d+)\+(\d+)', multiLine: true);
 final Match _versionMatch = _versionRe.firstMatch(read('pubspec.yaml'))!;
 final String versionName = _versionMatch.group(1)!;
 final int vc = int.parse(_versionMatch.group(2)!);
