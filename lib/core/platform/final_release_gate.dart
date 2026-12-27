@@ -168,7 +168,7 @@ FinalReleaseVerdict evaluateFinalRelease(FinalReleaseSnapshot s) {
   }
 
   block(
-    s.plannedVersionCode == null || s.plannedVersionCode! <= 0,
+    (s.plannedVersionCode ?? 0) <= 0,
     FinalReleaseBlocker.plannedVersionCodeMissing,
   );
   block(

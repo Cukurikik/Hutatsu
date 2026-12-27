@@ -22,6 +22,7 @@ build internal; nomor final rilis mengikuti urutan merge).
 
 
 ### Added
+- Rotasi RELEASE-GATE vc23951: pin vc final_release_gate+device_test_gate 23933->23951, testingbot.yml checkout persist-credentials dalam window gate AY5, platform-static 119->118 (tv_keyboard_bridge ke seam PlatformInfo), force-unwrap 2353->2350 (apple_tv/final_release_gate/watch_next_channel, baseline tidak naik) (node-b2)
 - Rotasi RELEASE-GATE vc23950: tema/kontras Deep Ocean — detailMutedText sky #86ACC8 (5.56:1 di surface2, AA), poster_palette tint dari defaultBg #04121F, pill Connect to TV textPrimary #F0F9FF, golden history+detail-komik diregenerasi (box3)
 - Rotasi Release vc23949: goldens diregenerasi di runner CI sesudah token warna J Deep Ocean vc23945 (95 PNG; workflow Regenerate goldens 52023248043 generate+verify hijau, push bot ditolak ruleset GH013, diteruskan via API)
 - Rotasi P0 vc23948: Mihon signer keiyoushi tidak lagi diblokir — ApkTrust selalu minta GET_SIGNATURES+GET_SIGNING_CERTIFICATES untuk arsip APK (signingInfo null di Android 13/API28-29 tanpa itu), fallback signer lineage terakhir/signatures; signer beda tetap hard-reject (node-b)

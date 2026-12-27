@@ -45,7 +45,8 @@ Future<bool> resolveAppleTv({
   String? operatingSystemVersion,
   @visibleForTesting Duration timeout = const Duration(seconds: 3),
 }) async {
-  if (_appleTv != null) return _appleTv!;
+  final cached = _appleTv;
+  if (cached != null) return cached;
   if (!(isIos ?? (platform ?? PlatformInfo.system()).isIos)) {
     _appleTv = false;
     return false;

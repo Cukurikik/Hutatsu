@@ -166,9 +166,10 @@ WatchNextPlan buildWatchNextPlan(
     // throws for NaN/Infinity, poisoning every launcher sync
     // while the entry lives) and the native payload must never
     // carry NaN/Infinity. Finite numbers pass through exactly.
+    final rawEpisodeNumber = e.episodeNumber;
     final episodeNumber =
-        (e.episodeNumber != null && e.episodeNumber!.isFinite)
-        ? e.episodeNumber
+        (rawEpisodeNumber != null && rawEpisodeNumber.isFinite)
+        ? rawEpisodeNumber
         : null;
     final internalId = '${e.sourceId}|${e.showId}';
     if (!seen.add(internalId)) continue;

@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import '../platform/platform_info.dart';
 
 /// A TV text box the phone keyboard can type into.
 ///
@@ -88,7 +89,8 @@ class TvKeyboardBridge {
   bool Function() isAndroid = _platformIsAndroid;
 
   /// Default for [isAndroid]: true only on a real Android device.
-  static bool _platformIsAndroid() => !kIsWeb && Platform.isAndroid;
+  static bool _platformIsAndroid() =>
+      !kIsWeb && PlatformInfo.system().isAndroid;
 
   /// Explicitly registered boxes, checked in order before the generic one.
   final _targets = <TvKeyboardTarget>[];
