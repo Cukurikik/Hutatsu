@@ -314,7 +314,7 @@ jobs:
                   v = "\\" + v
               # Java Properties.load(InputStream) is ISO-8859-1: escape
               # non-ASCII as unicode escapes so any password survives.
-              return "".join("\u0020" if c == " " else c if ord(c) < 128 else "\u%04x" % ord(c) for c in v)
+              return "".join("\\u0020" if c == " " else c if ord(c) < 128 else "\\u%04x" % ord(c) for c in v)
           lines = [
               "storePassword=" + esc(os.environ["ANDROID_KEYSTORE_PASSWORD"]),
               "keyPassword=" + esc(os.environ["ANDROID_KEY_PASSWORD"]),
