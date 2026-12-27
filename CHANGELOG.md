@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix Release vc23955: escape unicode key.properties di release.yml (SyntaxError \u), pin vc gate 23954->23955
 
 Usulan versi rilis berikutnya: **2.4.0** (MINOR — banyak fitur baru
 yang kompatibel, tanpa perubahan yang memutus kompatibilitas).
