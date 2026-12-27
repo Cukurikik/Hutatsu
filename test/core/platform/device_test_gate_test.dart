@@ -19,7 +19,7 @@ DeviceTestSnapshot ready({
   DeviceTestSigning signing = DeviceTestSigning.debug,
   bool claimedAsRelease = false,
   bool serverSuiteGreen = false,
-  List<DeviceCheckResult> results = const <DeviceCheckResult>[],
+  List<DeviceCheckResult> results = <DeviceCheckResult>[],
 }) => DeviceTestSnapshot(
   expectedVersionCode: vc,
   artifactVersionCode: vc,
@@ -36,7 +36,7 @@ DeviceTestSnapshot ready({
   results: results,
 );
 
-List<DeviceCheckResult> allPassed({int artifactVersionCode = vc}) =>
+List<DeviceCheckResult> allPassed({int? artifactVersionCode}) =>
     <DeviceCheckResult>[
       for (final surface in DeviceSurface.values)
         for (final check in requiredDeviceChecks(surface))
@@ -45,14 +45,14 @@ List<DeviceCheckResult> allPassed({int artifactVersionCode = vc}) =>
             check: check,
             status: DeviceCheckStatus.passed,
             evidence: "langkah tercatat, hasil terlihat, 06:30 JST",
-            artifactVersionCode: artifactVersionCode,
+            artifactVersionCode: artifactVersionCode ?? vc,
           ),
     ];
 
 void main() {
   group("kesiapan artefak fail-closed", () {
     test("snapshot kosong jujur: belum siap, belum device-green", () {
-      final verdict = evaluateDeviceTest(const DeviceTestSnapshot());
+      final verdict = evaluateDeviceTest(DeviceTestSnapshot());
       expect(verdict.mayStartDeviceTest, isFalse);
       expect(verdict.deviceGreen, isFalse);
       expect(
@@ -83,7 +83,7 @@ void main() {
 
     test("version code artefak beda dari rencana memblokir", () {
       final verdict = evaluateDeviceTest(
-        const DeviceTestSnapshot(
+        DeviceTestSnapshot(
           expectedVersionCode: vc,
           artifactVersionCode: vc - 1,
           applicationId: deviceTestApplicationId,
@@ -210,7 +210,7 @@ void main() {
 
     test("auto-Continue dan gate keamanan hilang memblokir", () {
       final verdict = evaluateDeviceTest(
-        const DeviceTestSnapshot(
+        DeviceTestSnapshot(
           expectedVersionCode: vc,
           artifactVersionCode: vc,
           applicationId: deviceTestApplicationId,
@@ -267,7 +267,7 @@ void main() {
     test("kegagalan tidak bisa dicuci dengan hasil ganda lulus", () {
       final results = allPassed()
         ..add(
-          const DeviceCheckResult(
+          DeviceCheckResult(
             surface: DeviceSurface.phone,
             check: DeviceCheck.player,
             status: DeviceCheckStatus.failed,
@@ -307,7 +307,7 @@ void main() {
 
     test("cek permukaan salah ditolak (D-pad di HP, ekstensi auto iOS)", () {
       final results = allPassed()
-        ..addAll(const <DeviceCheckResult>[
+        ..addAll(<DeviceCheckResult>[
           DeviceCheckResult(
             surface: DeviceSurface.phone,
             check: DeviceCheck.tvDpad,
