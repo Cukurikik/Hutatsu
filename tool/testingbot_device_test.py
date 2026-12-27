@@ -112,28 +112,46 @@ def session_call(method, path, key, secret, payload=None, timeout=180):
 
 
 def screenshot(session_id, out_path, key, secret):
-    status, raw = session_call(
-        "GET", f"/session/{session_id}/screenshot", key, secret)
-    if status != 200:
-        return False
-    b64 = json.loads(raw).get("value", "")
-    if not b64:
-        return False
-    with open(out_path, "wb") as f:
-        f.write(base64.b64decode(b64))
-    return os.path.getsize(out_path) > 0
+    # UiAutomator2 sessions occasionally answer empty/500 for a while
+    # (run 52053785324: Home rendered, then source+screenshot went
+    # blank); retry before giving up so one flake cannot fail the run.
+    for attempt in range(4):
+        status, raw = session_call(
+            "GET", f"/session/{session_id}/screenshot", key, secret)
+        if status == 200:
+            b64 = json.loads(raw).get("value", "")
+            if b64:
+                with open(out_path, "wb") as f:
+                    f.write(base64.b64decode(b64))
+                if os.path.getsize(out_path) > 0:
+                    return True
+        time.sleep(5 * (attempt + 1))
+    return False
 
 
 def ui_source(session_id, key, secret):
-    status, raw = session_call(
-        "GET", f"/session/{session_id}/source", key, secret)
-    if status != 200:
-        return ""
-    return json.loads(raw).get("value", "") or ""
+    for attempt in range(4):
+        status, raw = session_call(
+            "GET", f"/session/{session_id}/source", key, secret)
+        if status == 200:
+            value = json.loads(raw).get("value", "") or ""
+            if value:
+                return value
+        time.sleep(5 * (attempt + 1))
+    return ""
 
 
 def tap_text(session_id, texts, key, secret):
     """Tap first element whose text/content-desc matches; return hit text."""
+    for _attempt in range(3):
+        hit = _tap_text_once(session_id, texts, key, secret)
+        if hit:
+            return hit
+        time.sleep(6)
+    return None
+
+
+def _tap_text_once(session_id, texts, key, secret):
     for text in texts:
         xpath = (
             f"//*[@text='{text}' or @content-desc='{text}']"
@@ -178,6 +196,15 @@ def tap_element(session_id, element_id, key, secret):
 
 def tap_text_last(session_id, texts, key, secret):
     """Tap the LAST exact match (bottom dock items sit late in the tree)."""
+    for _attempt in range(3):
+        hit = _tap_text_last_once(session_id, texts, key, secret)
+        if hit:
+            return hit
+        time.sleep(6)
+    return None
+
+
+def _tap_text_last_once(session_id, texts, key, secret):
     for text in texts:
         xpath = f"//*[@text='{text}' or @content-desc='{text}']"
         ids = find_elements(session_id, xpath, key, secret)
