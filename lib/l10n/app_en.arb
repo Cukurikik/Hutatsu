@@ -3275,6 +3275,23 @@
 		}
 	},
 	"communityExtensionConfirmBody": "This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.",
+	"communityInstallWarningTitle": "Community extension warning",
+	"communityInstallWarningBody": "{name} comes from a community source. It is not an official Hutatsu extension and Hutatsu has not reviewed it. Installing it carries security and content risks: the extension runs with full access inside the app and its content is outside Hutatsu's control.\n\nName: {name}\nSigner: {signer}\nRepository: {repo}\n\nContinue only if you trust this source. The signer is still verified during install; if it differs from the declared signer or cannot be read, the install is rejected.",
+	"@communityInstallWarningBody": {
+		"placeholders": {
+			"name": {
+				"type": "String"
+			},
+			"signer": {
+				"type": "String"
+			},
+			"repo": {
+				"type": "String"
+			}
+		}
+	},
+	"communityInstallWarningSignerUnknown": "not declared by the repository (verified during install)",
+	"communityInstallContinue": "Continue",
 	"communityCatalogFailed": "Could not load the community catalogue.",
 	"communityCatalogEmpty": "No community extensions to show.",
 	"communityCatalogHidden": "Community extensions are unavailable for this profile.",

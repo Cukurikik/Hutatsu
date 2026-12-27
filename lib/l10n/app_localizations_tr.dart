@@ -5952,6 +5952,21 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu topluluk uzantısı doğrulanmamış. Hutatsu yalnızca paket karmasını, imza tutarlılığını ve temel taramayı denetledi. Yalnızca kaynak deposuna güveniyorsanız devam edin.';
 
   @override
+  String get communityInstallWarningTitle => 'Topluluk uzantısı uyarısı';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name bir topluluk kaynağından geliyor. Resmi bir Hutatsu uzantısı değildir ve Hutatsu tarafından incelenmemiştir. Kurmak güvenlik ve içerik riskleri taşır: uzantı uygulama içinde tam erişimle çalışır ve içeriği Hutatsu\'nun kontrolü dışındadır.\n\nAd: $name\nİmzalayan: $signer\nDepo: $repo\n\nYalnızca bu kaynağa güveniyorsan devam et. İmzalayan kurulum sırasında yine doğrulanır; beyan edilen imzalayandan farklıysa veya okunamıyorsa kurulum reddedilir.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'depo tarafından beyan edilmedi (kurulumda doğrulanır)';
+
+  @override
+  String get communityInstallContinue => 'Devam et';
+
+  @override
   String get communityCatalogFailed => 'Topluluk kataloğu yüklenemedi.';
 
   @override

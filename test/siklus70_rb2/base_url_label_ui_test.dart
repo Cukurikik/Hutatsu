@@ -66,6 +66,8 @@ void main() {
       expect(find.text('Install'), findsNWidgets(3));
 
       await tester.tap(find.text('Install').first);
+      await tester.pumpAndSettle(); // peringatan komunitas
+      await tester.tap(find.text('Continue'));
       await tester.pump();
       await tester.pump();
       expect(installed?.name, 'Jellyfinlike');

@@ -5963,6 +5963,21 @@ class AppLocalizationsId extends AppLocalizations {
       'Ekstensi komunitas ini belum terverifikasi. Hutatsu hanya memeriksa hash paket, konsistensi tanda tangan, dan pindai dasarnya. Lanjutkan hanya bila kamu percaya repositori asalnya.';
 
   @override
+  String get communityInstallWarningTitle => 'Peringatan ekstensi komunitas';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name berasal dari sumber komunitas, bukan ekstensi resmi Hutatsu dan belum diperiksa Hutatsu. Memasangnya berisiko keamanan dan konten: ekstensi berjalan dengan akses penuh di dalam aplikasi dan kontennya di luar kendali Hutatsu.\n\nNama: $name\nPenandatangan: $signer\nRepositori: $repo\n\nLanjut hanya bila kamu percaya sumber ini. Penandatangan tetap diverifikasi saat pasang; bila berbeda dari yang dinyatakan atau tidak terbaca, pemasangan ditolak.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'tidak dinyatakan repositori (diverifikasi saat pasang)';
+
+  @override
+  String get communityInstallContinue => 'Lanjut';
+
+  @override
   String get communityCatalogFailed => 'Katalog komunitas gagal dimuat.';
 
   @override

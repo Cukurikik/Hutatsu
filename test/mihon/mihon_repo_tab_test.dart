@@ -220,6 +220,8 @@ void main() {
       await tester.pump();
 
       await tester.tap(find.text('Install'));
+      await tester.pumpAndSettle(); // peringatan komunitas
+      await tester.tap(find.text('Continue'));
       await tester.pump(); // install is now in flight, awaiting `gate`
 
       // The row leaves the tree while the download is still running. The
@@ -278,6 +280,9 @@ void main() {
 
       // Tap it.
       await tester.tap(find.text('Install'));
+      await tester.pumpAndSettle();  // peringatan komunitas
+      expect(installCalled, isFalse);
+      await tester.tap(find.text('Continue'));
       await tester.pump();  // kick off install
       await tester.pump();  // fakeInstall completes
       await tester.pump();  // setState rebuilds

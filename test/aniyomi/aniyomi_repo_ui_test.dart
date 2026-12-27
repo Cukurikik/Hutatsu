@@ -178,6 +178,9 @@ void main() {
 
       // Tap it.
       await tester.tap(find.text('Install'));
+      await tester.pumpAndSettle();  // peringatan komunitas
+      expect(installCalled, isFalse);
+      await tester.tap(find.text('Continue'));
       await tester.pump();  // kick off install
       await tester.pump();  // fakeInstall completes
       await tester.pump();  // setState rebuilds

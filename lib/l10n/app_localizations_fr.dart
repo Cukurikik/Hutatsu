@@ -5984,6 +5984,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette extension communautaire n\'est pas vérifiée. Hutatsu a seulement vérifié l\'empreinte de son paquet, la cohérence de signature et une analyse de base. Continuez seulement si vous faites confiance à son dépôt source.';
 
   @override
+  String get communityInstallWarningTitle =>
+      'Avertissement : extension communautaire';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name provient d\'une source communautaire. Ce n\'est pas une extension officielle Hutatsu et Hutatsu ne l\'a pas examinée. Son installation présente des risques de sécurité et de contenu : l\'extension s\'exécute avec un accès complet dans l\'application et son contenu échappe au contrôle de Hutatsu.\n\nNom : $name\nSignataire : $signer\nDépôt : $repo\n\nNe continuez que si vous faites confiance à cette source. Le signataire reste vérifié pendant l\'installation ; s\'il diffère du signataire déclaré ou est illisible, l\'installation est rejetée.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'non déclaré par le dépôt (vérifié à l\'installation)';
+
+  @override
+  String get communityInstallContinue => 'Continuer';
+
+  @override
   String get communityCatalogFailed =>
       'Impossible de charger le catalogue communautaire.';
 

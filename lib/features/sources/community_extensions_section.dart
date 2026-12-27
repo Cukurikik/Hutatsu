@@ -4,6 +4,7 @@ import '../../core/community/community_extension_catalog.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../l10n/l10n.dart';
+import 'community_install_warning_dialog.dart';
 
 /// Katalog ekstensi komunitas: label belum terverifikasi di setiap
 /// item, unduh/pasang hanya dari ketukan eksplisit pengguna per item
@@ -183,23 +184,14 @@ class _CommunityExtensionTile extends StatelessWidget {
   }
 
   Future<void> _confirmAndInstall(BuildContext context) async {
-    final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.communityExtensionConfirmTitle(entry.name)),
-        content: Text(l10n.communityExtensionConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.communityExtensionDownloadInstall),
-          ),
-        ],
-      ),
+    // Peringatan komunitas wajib: bukan resmi Hutatsu, risiko
+    // keamanan/konten, nama+penandatangan+repositori, Lanjut/Batal
+    // pilihan pengguna sendiri. Batal = tidak memasang apa pun.
+    final confirmed = await showCommunityInstallWarning(
+      context,
+      name: entry.name,
+      signer: entry.signerFingerprint ?? '',
+      repo: entry.sourceRepoLabel,
     );
     if (confirmed != true || !context.mounted) return;
     // Rencana ulang pada saat ketukan terkonfirmasi memakai

@@ -284,9 +284,10 @@ void main() {
       await tester.pumpAndSettle();
       // Dialog open: still nothing installed before confirmation.
       expect(installed, isEmpty);
-      expect(find.text('Install Demo Provider?'), findsOneWidget);
+      expect(find.text('Community extension warning'), findsOneWidget);
+      expect(find.textContaining('not an official Hutatsu'), findsOneWidget);
 
-      await tester.tap(find.text('Download & install').last);
+      await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(installed, ['cs:demo']);
     });

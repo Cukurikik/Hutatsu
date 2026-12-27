@@ -5807,6 +5807,20 @@ class AppLocalizationsZh extends AppLocalizations {
       '此社区扩展未经验证。Hutatsu 仅检查了其包哈希、签名一致性和基本扫描。仅当你信任其来源仓库时才继续。';
 
   @override
+  String get communityInstallWarningTitle => '社区扩展警告';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name 来自社区来源。它不是 Hutatsu 官方扩展，Hutatsu 也未对其进行审查。安装它存在安全和内容风险：扩展在应用内以完全访问权限运行，其内容不受 Hutatsu 控制。\n\n名称：$name\n签名者：$signer\n仓库：$repo\n\n仅当您信任此来源时才继续。安装时仍会验证签名者；如果与声明的签名者不同或无法读取，安装将被拒绝。';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown => '仓库未声明（安装时验证）';
+
+  @override
+  String get communityInstallContinue => '继续';
+
+  @override
   String get communityCatalogFailed => '无法加载社区目录。';
 
   @override
@@ -16373,6 +16387,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get communityExtensionConfirmBody =>
       '此社群擴充功能未經驗證。Hutatsu 僅檢查了其套件雜湊、簽署一致性和基本掃描。僅當你信任其來源儲存庫時才繼續。';
+
+  @override
+  String get communityInstallWarningTitle => '社群擴充功能警告';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name 來自社群來源。它不是 Hutatsu 官方擴充功能，Hutatsu 也未對其進行審查。安裝它存在安全和內容風險：擴充功能在應用程式內以完全存取權限運行，其內容不受 Hutatsu 控制。\n\n名稱：$name\n簽署者：$signer\n存放庫：$repo\n\n僅當您信任此來源時才繼續。安裝時仍會驗證簽署者；如果與宣告的簽署者不同或無法讀取，安裝將被拒絕。';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown => '存放庫未宣告（安裝時驗證）';
+
+  @override
+  String get communityInstallContinue => '繼續';
 
   @override
   String get communityCatalogFailed => '無法載入社群目錄。';

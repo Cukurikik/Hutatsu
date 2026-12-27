@@ -6018,6 +6018,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه الإضافة المجتمعية غير موثّقة. تحقق Hutatsu فقط من بصمة حزمتها واتساق توقيعها وفحص أساسي. تابع فقط إذا كنت تثق بمستودع مصدرها.';
 
   @override
+  String get communityInstallWarningTitle => 'تحذير إضافة مجتمع';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name يأتي من مصدر مجتمعي. إنه ليس إضافة Hutatsu رسمية ولم تراجعه Hutatsu. تثبيته ينطوي على مخاطر أمنية ومخاطر محتوى: تعمل الإضافة بوصول كامل داخل التطبيق ومحتواها خارج سيطرة Hutatsu.\n\nالاسم: $name\nالموقّع: $signer\nالمستودع: $repo\n\nتابع فقط إذا كنت تثق بهذا المصدر. ما يزال يتم التحقق من الموقّع أثناء التثبيت؛ إذا اختلف عن الموقّع المعلن أو تعذرت قراءته، يُرفض التثبيت.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'غير معلن من المستودع (يُتحقق منه أثناء التثبيت)';
+
+  @override
+  String get communityInstallContinue => 'متابعة';
+
+  @override
   String get communityCatalogFailed => 'تعذّر تحميل كتالوج المجتمع.';
 
   @override

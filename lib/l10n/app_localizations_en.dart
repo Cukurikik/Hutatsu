@@ -5938,6 +5938,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.';
 
   @override
+  String get communityInstallWarningTitle => 'Community extension warning';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name comes from a community source. It is not an official Hutatsu extension and Hutatsu has not reviewed it. Installing it carries security and content risks: the extension runs with full access inside the app and its content is outside Hutatsu\'s control.\n\nName: $name\nSigner: $signer\nRepository: $repo\n\nContinue only if you trust this source. The signer is still verified during install; if it differs from the declared signer or cannot be read, the install is rejected.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'not declared by the repository (verified during install)';
+
+  @override
+  String get communityInstallContinue => 'Continue';
+
+  @override
   String get communityCatalogFailed =>
       'Could not load the community catalogue.';
 

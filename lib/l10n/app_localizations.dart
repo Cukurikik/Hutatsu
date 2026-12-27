@@ -10384,6 +10384,30 @@ abstract class AppLocalizations {
   /// **'This community extension is unverified. Hutatsu has only checked its package hash, signing consistency, and a basic scan. Continue only if you trust its source repository.'**
   String get communityExtensionConfirmBody;
 
+  /// No description provided for @communityInstallWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Community extension warning'**
+  String get communityInstallWarningTitle;
+
+  /// No description provided for @communityInstallWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} comes from a community source. It is not an official Hutatsu extension and Hutatsu has not reviewed it. Installing it carries security and content risks: the extension runs with full access inside the app and its content is outside Hutatsu\'s control.\n\nName: {name}\nSigner: {signer}\nRepository: {repo}\n\nContinue only if you trust this source. The signer is still verified during install; if it differs from the declared signer or cannot be read, the install is rejected.'**
+  String communityInstallWarningBody(String name, String signer, String repo);
+
+  /// No description provided for @communityInstallWarningSignerUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'not declared by the repository (verified during install)'**
+  String get communityInstallWarningSignerUnknown;
+
+  /// No description provided for @communityInstallContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get communityInstallContinue;
+
   /// No description provided for @communityCatalogFailed.
   ///
   /// In en, this message translates to:

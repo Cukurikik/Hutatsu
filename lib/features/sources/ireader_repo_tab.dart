@@ -25,6 +25,7 @@ import '../../l10n/l10n.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 import '../../core/dexgate/dex_trust.dart';
+import 'community_install_warning_dialog.dart';
 import 'dex_trust_dialog.dart';
 
 /// Hive box name for persisted IReader repo URLs.
@@ -971,6 +972,17 @@ class _IReaderExtensionRowState extends State<_IReaderExtensionRow> {
   }
 
   Future<void> _install() async {
+    // Peringatan komunitas wajib sebelum unduh/pasang: bukan resmi
+    // Hutatsu, risiko keamanan/konten, nama+penandatangan+repo,
+    // Lanjut/Batal pilihan pengguna. Batal = nol unduhan/pasang.
+    // Gerbang signer DEX R52 tetap berjalan sesudah Lanjut.
+    final proceed = await showCommunityInstallWarning(
+      context,
+      name: _entry.name,
+      signer: _entry.signingKey.value ?? '',
+      repo: communityRepoLabel(_entry.apkUrl),
+    );
+    if (!proceed || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     // Captured BEFORE the download, alongside the messenger and for the same
     // reason: the row can be gone by the time it finishes — the user leaves,

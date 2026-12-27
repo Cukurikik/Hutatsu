@@ -5849,6 +5849,21 @@ class AppLocalizationsJa extends AppLocalizations {
       'このコミュニティ拡張機能は未検証です。Hutatsu はパッケージのハッシュ、署名の一貫性、基本スキャンのみ確認しています。ソースリポジトリを信頼できる場合のみ続行してください。';
 
   @override
+  String get communityInstallWarningTitle => 'コミュニティ拡張機能の警告';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name はコミュニティのソースから提供されています。Hutatsu 公式の拡張機能ではなく、Hutatsu の審査も受けていません。インストールにはセキュリティとコンテンツのリスクがあります。拡張機能はアプリ内で完全なアクセス権で動作し、そのコンテンツは Hutatsu の管理外です。\n\n名前: $name\n署名者: $signer\nリポジトリ: $repo\n\nこのソースを信頼できる場合のみ続行してください。署名者はインストール時に引き続き検証され、宣言された署名者と異なる場合や読み取れない場合はインストールが拒否されます。';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'リポジトリで宣言されていません（インストール時に検証）';
+
+  @override
+  String get communityInstallContinue => '続行';
+
+  @override
   String get communityCatalogFailed => 'コミュニティカタログを読み込めませんでした。';
 
   @override

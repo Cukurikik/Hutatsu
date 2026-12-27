@@ -5985,6 +5985,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Community-Erweiterung ist nicht verifiziert. Hutatsu hat nur ihren Paket-Hash, die Signaturkonsistenz und eine Basisprüfung kontrolliert. Fahre nur fort, wenn du ihrem Quell-Repository vertraust.';
 
   @override
+  String get communityInstallWarningTitle => 'Warnung: Community-Erweiterung';
+
+  @override
+  String communityInstallWarningBody(String name, String signer, String repo) {
+    return '$name stammt aus einer Community-Quelle. Es ist keine offizielle Hutatsu-Erweiterung und wurde von Hutatsu nicht geprüft. Die Installation birgt Sicherheits- und Inhaltsrisiken: Die Erweiterung läuft mit vollem Zugriff in der App und ihre Inhalte liegen außerhalb der Kontrolle von Hutatsu.\n\nName: $name\nSignierer: $signer\nRepository: $repo\n\nFahre nur fort, wenn du dieser Quelle vertraust. Der Signierer wird bei der Installation weiterhin geprüft; weicht er vom deklarierten Signierer ab oder ist er nicht lesbar, wird die Installation abgelehnt.';
+  }
+
+  @override
+  String get communityInstallWarningSignerUnknown =>
+      'vom Repository nicht deklariert (wird bei der Installation geprüft)';
+
+  @override
+  String get communityInstallContinue => 'Weiter';
+
+  @override
   String get communityCatalogFailed =>
       'Community-Katalog konnte nicht geladen werden.';
 
