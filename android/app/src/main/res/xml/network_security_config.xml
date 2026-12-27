@@ -16,9 +16,9 @@
 <network-security-config>
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">supabase.co</domain>
-        <domain>api.github.com</domain>
-        <domain>github.com</domain>
-        <domain>raw.githubusercontent.com</domain>
+        <domain includeSubdomains="true">api.github.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">raw.githubusercontent.com</domain>
         <!-- Same anchors as base-config: without them this domain-config
              falls back to system roots only and defeats the trusted_roots
              supplement for Hutatsu's own hosts on old TVs (review39). -->
