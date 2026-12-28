@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix CI shard 11 2.3.23+23972: pin patrol_e2e_config_test selaras perintah workflow patrol test --verbose (verbose ditambah 2.3.21 tanpa update pin, CI 52202314997 merah 1 test)
 - Fix Patrol E2E nightly 2.3.22+23971: RemoteMediaSessionTest posisi playing diekstrapolasi sistem, asersi rentang 12000..13000 (bukan tepat 12000)
 - Patrol nightly 2.3.21+23970: verbose + upload report androidTests saat gagal (test Patrol 2/2 lolos, Gradle execution masih merah tanpa detail)
 - Fix Detail 2.3.20+23969: galeri artwork pindah dari header ke tab Overview agar tab bar terlihat di layar pertama (header hero+Putar+Auto Resolve+aksi+Galeri memenuhi layar, tab di bawah lipatan — laporan owner Detail Spirit Circle); body Overview/Episode AlwaysScrollable agar drag body pendek tetap meng-collapse header; test drag vertikal hero/aksi/Putar + tab layar pertama (node-b)

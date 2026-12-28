@@ -71,7 +71,7 @@ void main() {
       expect(workflow, contains('android-emulator-runner'));
       expect(
         workflow,
-        contains('patrol test --target patrol_test/boot_smoke_test.dart'),
+        contains('patrol test --verbose --target patrol_test/boot_smoke_test.dart'),
       );
     });
 
