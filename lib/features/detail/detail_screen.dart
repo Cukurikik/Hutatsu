@@ -2377,18 +2377,13 @@ class _DetailViewState extends State<_DetailView>
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                  // Scrolls sideways instead of overflowing when many
-                  // actions meet a large system text size; identical
-                  // space-around layout while everything fits.
-                  child: LayoutBuilder(
-                    builder: (context, box) => DetailHorizontalFade(
-                      child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minWidth: box.maxWidth),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
+                  // Always fits the viewport width: 5-7 actions at 88dp
+                  // overflow a phone (440-616dp), and the old horizontal
+                  // scroll stole diagonal drags from the page, shifting
+                  // the row sideways and killing vertical scroll (owner
+                  // HP 29 Dec). Each action gets an equal Expanded slot instead.
+                  child: Row(
+                    children: <Widget>[
                       _IconAction(
                         icon: _inMyList
                             ? Icons.favorite_rounded
@@ -2498,11 +2493,7 @@ class _DetailViewState extends State<_DetailView>
                             chapters: eps,
                           ),
                         ),
-                          ],
-                        ),
-                      ),
-                      ),
-                    ),
+                    ].map((w) => Expanded(child: w)).toList(),
                   ),
                 ),
               ),

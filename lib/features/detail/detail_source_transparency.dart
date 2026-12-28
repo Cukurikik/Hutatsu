@@ -481,11 +481,20 @@ class _DetailSourceTransparencyState
       ProviderReposRegistry.boxName,
     ]) {
       if (Hive.isBoxOpen(boxName)) {
-        _boxWatches.add(
-          Hive.box<dynamic>(boxName).watch().listen(
-            (_) => _onManagerChanged(),
-          ),
-        );
+        try {
+          // Boot opens both boxes as Box<Map>; Hive.box<dynamic> on a
+          // typed box throws HiveError in initState, which replaced the
+          // whole Overview body with the release ErrorWidget (owner HP
+          // 29 Dec: Overview white/empty on every title).
+          _boxWatches.add(
+            Hive.box<Map>(boxName).watch().listen(
+              (_) => _onManagerChanged(),
+            ),
+          );
+        } catch (_) {
+          // Box opened under another type: no watch, candidates still
+          // re-read on every check/reset.
+        }
       }
     }
     // LNReader's manager is not a ChangeNotifier: installed

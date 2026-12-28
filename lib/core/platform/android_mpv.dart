@@ -1,4 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+/// False when libmpv failed to initialise at boot. Playback surfaces
+/// degrade with a message; boot/Home/Music UI must still render
+/// (owner HP 29 Dec: player failure gated boot, then Music threw).
+final ValueNotifier<bool> mediaKitAvailable = ValueNotifier<bool>(true);
 
 /// Resolves libmpv from Android's installed, ABI-specific native directory.
 ///

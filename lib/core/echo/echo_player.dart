@@ -52,12 +52,16 @@ abstract interface class EchoAudioBackend {
 }
 
 class MediaKitEchoBackend implements EchoAudioBackend {
-  MediaKitEchoBackend()
-    : _player = Player(
-        configuration: const PlayerConfiguration(vo: 'null'),
-      );
+  // Lazy: constructing Player throws when MediaKit never initialised
+  // (libmpv failure at boot), and EchoPlayer is built from the Music
+  // dashboard initState — that throw erased the whole Music UI
+  // (owner HP 29 Dec). The player is created on first real use;
+  // streams stay empty until then.
+  Player? _playerOrNull;
 
-  final Player _player;
+  Player get _player => _playerOrNull ??= Player(
+    configuration: const PlayerConfiguration(vo: 'null'),
+  );
 
   @override
   Future<void> open(EchoStream stream) => _player.open(
@@ -99,16 +103,16 @@ class MediaKitEchoBackend implements EchoAudioBackend {
   }
 
   @override
-  Stream<bool> get completed => _player.stream.completed;
+  Stream<bool> get completed => _playerOrNull?.stream.completed ?? const Stream.empty();
 
   @override
-  Stream<Duration> get position => _player.stream.position;
+  Stream<Duration> get position => _playerOrNull?.stream.position ?? const Stream.empty();
 
   @override
-  Stream<Duration> get duration => _player.stream.duration;
+  Stream<Duration> get duration => _playerOrNull?.stream.duration ?? const Stream.empty();
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> dispose() async => _playerOrNull?.dispose();
 }
 
 enum EchoPlaybackState { idle, resolving, playing, paused, error }

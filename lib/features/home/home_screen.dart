@@ -1331,7 +1331,7 @@ section.more == null
                       state.offline,
                       state.rateLimitedSeconds,
                       state.cloudflareUrl,
-                      state.sections.isEmpty,
+                      state.sections.isEmpty || (state.rows?.isEmpty ?? false),
                     ),
                   };
                   // Skeletons while a load is owed/running with no

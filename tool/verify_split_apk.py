@@ -65,6 +65,11 @@ def check_apk(abi: str, path: Path, mode: str) -> list[str]:
         errors.append(f"missing lib/{abi}/libflutter.so")
     if mode == "release" and f"lib/{abi}/libapp.so" not in names:
         errors.append(f"missing lib/{abi}/libapp.so (release)")
+    # libmpv comes from a Gradle-time jar download; a split without it
+    # boots to "Tidak dapat memulai Pemutar media" on the phone while
+    # CI stayed green (owner HP 29 Dec). Require it per ABI.
+    if f"lib/{abi}/libmpv.so" not in names:
+        errors.append(f"missing lib/{abi}/libmpv.so")
     return errors
 
 
@@ -86,7 +91,7 @@ def check_aab(path: Path) -> list[str]:
             f"found {sorted(present) or 'none'}"
         )
     for abi in REQUIRED_ABIS:
-        for lib in ("libapp.so", "libflutter.so"):
+        for lib in ("libapp.so", "libflutter.so", "libmpv.so"):
             if f"base/lib/{abi}/{lib}" not in names:
                 errors.append(f"AAB missing base/lib/{abi}/{lib}")
     return errors

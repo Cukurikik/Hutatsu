@@ -29,7 +29,7 @@ def ok(cond, label):
     PASS += 1
 
 
-def make_apk(path: Path, abis, libs=("libflutter.so", "libapp.so")):
+def make_apk(path: Path, abis, libs=("libflutter.so", "libapp.so", "libmpv.so")):
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("AndroidManifest.xml", "<manifest/>")
         for abi in abis:
@@ -40,7 +40,7 @@ def make_apk(path: Path, abis, libs=("libflutter.so", "libapp.so")):
 def make_aab(path: Path, abis):
     with zipfile.ZipFile(path, "w") as z:
         for abi in abis:
-            for lib in ("libflutter.so", "libapp.so"):
+            for lib in ("libflutter.so", "libapp.so", "libmpv.so"):
                 z.writestr(f"base/lib/{abi}/{lib}", b"\x7fELF fake")
 
 

@@ -72,8 +72,8 @@ class _IconAction extends StatelessWidget {
                   // ellipsises inside the same slot instead of widening
                   // its action and pushing the rest off the rail. The
                   // tooltip/semantics still carry the full name.
-                  SizedBox(
-                    width: 76,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 76),
                     child: Text(
                       label,
                       maxLines: 1,
@@ -189,45 +189,36 @@ class _ChipTabs extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final current = controller.index;
-        return LayoutBuilder(
-          builder: (context, box) => DetailHorizontalFade(
-            child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const ClampingScrollPhysics(),
-            // 4 + the chip's 48dp hit area + 4 = the delegate's 56;
-            // the 36dp visual chip stays centred where it always was.
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            // Comments sits on the right edge when there is room. On a very
-            // narrow screen the row scrolls sideways instead of overflowing.
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: box.maxWidth - 32),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < labels.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        _TabChip(
-                          label: labels[i],
-                          selected: current == i,
-                          onTap: () => controller.animateTo(i),
-                        ),
-                      ],
-                    ],
+        // 4 + the chip's 48dp hit area + 4 = the delegate's 56.
+        // No horizontal scroll: it stole diagonal drags from the page
+        // (owner HP 29 Dec). Chips flex and ellipsise to fit instead.
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                for (var i = 0; i < labels.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Flexible(
+                    child: _TabChip(
+                      label: labels[i],
+                      selected: current == i,
+                      onTap: () => controller.animateTo(i),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _TabChip(
+                ],
+                const Spacer(),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: _TabChip(
                     label: trailingLabel,
                     icon: trailingIcon,
                     selected: current == labels.length,
                     onTap: () => controller.animateTo(labels.length),
                   ),
-                ],
-              ),
-            ),
+                ),
+              ],
             ),
           ),
         );
@@ -301,12 +292,16 @@ class _TabChipState extends State<_TabChip> {
                         Icon(widget.icon, size: 16, color: fg),
                         const SizedBox(width: 6),
                       ],
-                      Text(
+                      Flexible(
+                        child: Text(
                         widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppText.caption.copyWith(
                           color: fg,
                           fontSize: 13.5,
                           fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                        ),
                         ),
                       ),
                     ],
@@ -333,15 +328,7 @@ class _FadePages extends StatelessWidget {
   final TabController controller;
   final List<Widget> children;
 
-  /// A flick this fast, sideways, moves to the neighbouring page.
-  static const double _flick = 350;
-
   static const Duration _duration = Duration(milliseconds: 240);
-
-  void _go(int delta) {
-    final next = (controller.index + delta).clamp(0, controller.length - 1);
-    if (next != controller.index) controller.animateTo(next);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -349,16 +336,10 @@ class _FadePages extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         final i = controller.index;
-        return GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          // Left flick = next page, right flick = previous. A row that scrolls
-          // sideways on its own (cast, relations) keeps its own drag.
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v <= -_flick) _go(1);
-            if (v >= _flick) _go(-1);
-          },
-          child: AnimatedSwitcher(
+        // No horizontal-drag recognizer wrapping the body: it won the
+        // gesture arena on diagonal drags and killed vertical scroll
+        // (owner HP 29 Dec). Tabs switch via the chips.
+        return AnimatedSwitcher(
             duration: _duration,
             reverseDuration: _duration,
             // Both pages fill the area; the leaving one is already gone (see
@@ -376,10 +357,9 @@ class _FadePages extends StatelessWidget {
               child: child,
             ),
             // PageStorageKey: coming back to a page restores where you were.
-            child: KeyedSubtree(
-              key: PageStorageKey<int>(i),
-              child: children[i],
-            ),
+          child: KeyedSubtree(
+            key: PageStorageKey<int>(i),
+            child: children[i],
           ),
         );
       },

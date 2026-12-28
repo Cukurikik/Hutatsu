@@ -38,6 +38,7 @@ import 'package:hutatsu/core/playback/watch_history.dart';
 import 'package:hutatsu/core/provider/cloudstream_provider.dart';
 import 'package:hutatsu/core/provider/base_provider.dart';
 import 'package:hutatsu/core/provider/provider_registry.dart';
+import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/reading/read_history.dart';
 import 'package:hutatsu/core/reading/read_store.dart';
 import 'package:hutatsu/core/reading/reader_prefs.dart';
@@ -862,5 +863,46 @@ void main() {
     final after = tester.getTopLeft(find.text('Overview')).dy;
     expect(after, lessThan(before - 120),
         reason: 'Putar drag moved tab bar $before -> $after');
+  });
+
+  testWidgets('Overview renders with provider boxes open as Box<Map>',
+      (tester) async {
+    // Boot opens both boxes typed; DetailSourceTransparency used to
+    // Hive.box<dynamic> them in initState, throwing HiveError and
+    // replacing Overview with the release ErrorWidget (owner HP
+    // 29 Dec: Overview white/empty on every title).
+    await Hive.openBox<Map>(ProviderRegistry.boxName);
+    await Hive.openBox<Map>(ProviderReposRegistry.boxName);
+    await pumpDetail(tester, detail: galleryDetail, size: const Size(390, 700));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ErrorWidget), findsNothing);
+    expect(find.text('Overview'), findsOneWidget);
+  });
+
+  testWidgets('action row fits a 360dp phone without sideways scroll',
+      (tester) async {
+    await pumpDetail(tester, detail: galleryDetail, size: const Size(360, 640));
+    for (final label in ['My List', 'Bagikan', 'Web']) {
+      final rect = tester.getRect(find.text(label));
+      expect(rect.left, greaterThanOrEqualTo(0), reason: label);
+      expect(rect.right, lessThanOrEqualTo(360), reason: label);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('diagonal drag on action row scrolls page, stays Overview',
+      (tester) async {
+    await pumpDetail(tester, detail: galleryDetail, size: const Size(390, 700));
+    final before = tester.getTopLeft(find.text('Overview')).dy;
+    await tester.timedDragFrom(
+      tester.getCenter(find.text('My List')),
+      const Offset(-60, -320),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Overview')).dy;
+    expect(after, lessThan(before - 120),
+        reason: 'diagonal drag moved tab bar $before -> $after');
+    expect(tester.takeException(), isNull);
   });
 }

@@ -146,17 +146,30 @@ Future<bool> _initFirebase() async {
 /// Chains off [appleTvFuture] so it can start the moment Apple TV detection
 /// lands, while the group still waits for both.
 Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
+  // Degraded, never gated: a libmpv failure must not stop boot on a
+  // Retry/Continue tap (owner HP 29 Dec, splash stuck at 67%). The UI
+  // comes up, mediaKitAvailable=false, playback surfaces say so.
   try {
     if (await appleTvFuture) return true;
     final library = Platform.isAndroid
         ? await resolveAndroidMpvLibrary()
         : null;
-    MediaKit.ensureInitialized(libmpv: library);
+    try {
+      MediaKit.ensureInitialized(libmpv: library);
+    } catch (e, st) {
+      if (library == null) rethrow;
+      // Absolute-path dlopen can fail where the basename through the
+      // linker namespace succeeds; try that once before degrading.
+      ErrorReporting.logError(e, st);
+      MediaKit.ensureInitialized();
+    }
+    mediaKitAvailable.value = true;
     ErrorReporting.info('[media] Native playback library initialized');
     return true;
   } catch (e, st) {
     ErrorReporting.logError(e, st);
-    return false;
+    mediaKitAvailable.value = false;
+    return true;
   }
 }
 
@@ -292,6 +305,22 @@ void bootHutatsu() {
         ErrorReporting.reportError(details.exception, details.stack);
         origOnError?.call(details);
       };
+      // Never the stock release ErrorWidget (pale grey box read as a
+      // white/empty page on the owner phone, 29 Dec): a dark surface
+      // in theme colours with an honest message instead.
+      ErrorWidget.builder = (details) => const ColoredBox(
+        color: Color(0xFF04121F),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Bagian ini gagal dimuat. Coba kembali atau buka ulang aplikasi.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFF9FC3DE), fontSize: 14),
+            ),
+          ),
+        ),
+      );
       // Errors from the engine that never reach a Dart zone — a failed
       // platform-channel reply, for one. Without this they are invisible.
       PlatformDispatcher.instance.onError = (error, stack) {
