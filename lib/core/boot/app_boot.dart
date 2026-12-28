@@ -156,7 +156,7 @@ Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
         : null;
     try {
       MediaKit.ensureInitialized(libmpv: library);
-    } catch (e, st) {
+    } catch (e) {
       if (library == null) rethrow;
       // Absolute-path dlopen can fail where the basename through the
       // linker namespace succeeds; try that once before degrading.

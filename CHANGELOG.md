@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix CI shard 0 2.3.29+23978: unused_catch_stack st di fallback MediaKit
 - Fix CI shard 13 2.3.28+23977: ErrorReporting count 56>55 dicabut logError boot, test Overview Hive openBox via runAsync (timeout fake-async CI)
 - Fix CI shard 1 2.3.27+23976: empty-catch ratchet 516>515 dari try/catch baru di DetailSourceTransparency, dicabut (tipe Box<Map> sudah benar tanpa guard)
 - Fix bukti HP owner 29 Des 2.3.26+23975: Overview Detail putih kosong (Hive.box<dynamic> pada box Box<Map> throw di DetailSourceTransparency initState, kini Box<Map> + try/catch); action row Detail overflow 440-616dp bergeser horizontal dan mencuri drag diagonal (kini FittedBox muat viewport, chip tabs sama, _FadePages tanpa recognizer horizontal); boot Pemutar media gagal tidak lagi menggerbang splash Retry/Lanjutkan (fallback basename libmpv, mediaKitAvailable=false, UI tetap naik); Musik UI hilang karena EchoPlayer membuat Player di konstruktor saat MediaKit belum init (kini lazy); Home rows kosong tampil empty-view; ErrorWidget kustom gelap Deep Ocean menggantikan kotak abu-putih bawaan; verify split APK/AAB mewajibkan libmpv.so per ABI
