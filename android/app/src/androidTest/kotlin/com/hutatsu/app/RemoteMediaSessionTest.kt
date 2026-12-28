@@ -26,7 +26,10 @@ class RemoteMediaSessionTest {
                 media.update(state)
                 assertEquals("Remote session test", requireNotNull(controller.metadata) { "metadata sesi harus terbit" }.getString(MediaMetadata.METADATA_KEY_TITLE))
                 assertEquals(PlaybackState.STATE_PLAYING, requireNotNull(controller.playbackState) { "playbackState sesi harus terbit" }.state)
-                assertEquals(12000L, requireNotNull(controller.playbackState) { "playbackState sesi harus terbit" }.position)
+                // Posisi STATE_PLAYING diekstrapolasi sistem dari updateTime
+                // (speed 1), jadi bukan tepat 12000 saat dibaca.
+                val position = requireNotNull(controller.playbackState) { "playbackState sesi harus terbit" }.position
+                assertTrue("posisi $position harus mulai 12000 dan maju wajar", position in 12000L..13000L)
                 assertEquals(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE, controller.playbackInfo.playbackType)
                 media.update(state.put("playing", false))
                 assertEquals(PlaybackState.STATE_PAUSED, requireNotNull(controller.playbackState) { "playbackState sesi harus terbit" }.state)
