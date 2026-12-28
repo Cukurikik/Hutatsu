@@ -1,13 +1,13 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:3f7db83c-ed88-5e7b-a831-8ddb5172f990",
+  "serialNumber": "urn:uuid:7e27d408-5605-5133-a488-6ee53e55f057",
   "version": 1,
   "metadata": {
     "component": {
       "type": "application",
       "name": "Hutatsu",
-      "version": "2.3.16",
+      "version": "2.3.17",
       "bom-ref": "pkg:generic/hutatsu"
     },
     "tools": [

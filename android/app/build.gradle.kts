@@ -345,8 +345,13 @@ dependencies {
     // Phone remote QR pairing scanner (Apache-2.0, see NOTICE.md).
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.zxing:core:3.5.3")
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    // Selaras patrol 4.11.0 (api runner 1.5.1 + espresso-core 3.5.0 di
+    // debugRuntimeClasspath): AGP consistent resolution mengunci
+    // androidTest ke versi runtime, jadi runner/ext-junit lebih baru
+    // di sini menggagalkan checkDebugAndroidTestAarMetadata
+    // (Patrol nightly 52174447439). Naikkan bersama patrol, bukan sendiri.
+    androidTestImplementation("androidx.test:runner:1.5.1")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestUtil("androidx.test:orchestrator:1.5.1")
     val discordSdk = rootProject.file("discord-sdk/discord_partner_sdk.aar")
     if (noDiscord) {
