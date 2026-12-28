@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Patrol nightly 2.3.21+23970: verbose + upload report androidTests saat gagal (test Patrol 2/2 lolos, Gradle execution masih merah tanpa detail)
 - Fix Detail 2.3.20+23969: galeri artwork pindah dari header ke tab Overview agar tab bar terlihat di layar pertama (header hero+Putar+Auto Resolve+aksi+Galeri memenuhi layar, tab di bawah lipatan — laporan owner Detail Spirit Circle); body Overview/Episode AlwaysScrollable agar drag body pendek tetap meng-collapse header; test drag vertikal hero/aksi/Putar + tab layar pertama (node-b)
 - Fix Patrol E2E nightly 2.3.19+23968: nama patrolTest tanpa karakter slash (Retry or Continue) agar eksekusi test diterima Patrol
 - Fix Patrol E2E nightly 2.3.18+23967: RemoteMediaSessionTest null-safety metadata/playbackState (requireNotNull, asersi utuh) + serial SBOM deterministik
