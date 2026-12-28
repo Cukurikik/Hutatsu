@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Bersihkan .monitor yang ikut ter-push 2.3.30+23979
 - Fix CI shard 0 2.3.29+23978: unused_catch_stack st di fallback MediaKit
 - Fix CI shard 13 2.3.28+23977: ErrorReporting count 56>55 dicabut logError boot, test Overview Hive openBox via runAsync (timeout fake-async CI)
 - Fix CI shard 1 2.3.27+23976: empty-catch ratchet 516>515 dari try/catch baru di DetailSourceTransparency, dicabut (tipe Box<Map> sudah benar tanpa guard)
