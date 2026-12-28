@@ -48,6 +48,23 @@ void main() {
     );
   });
 
+  test('account id dinormalisasi: kutip, huruf besar, endpoint', () {
+    // Run 52319695645: validator rapuh ^[0-9a-f]{32}$ menolak
+    // account id benar yang ter-paste berbentuk lain.
+    expect(text, contains('r2.cloudflarestorage.com'));
+    expect(text, contains("tr '[:upper:]' '[:lower:]'"));
+    expect(text, contains('[0-9a-f]{32}'));
+  });
+
+  test('commit index best-effort saat ruleset menolak GH013', () {
+    // Run 52321587529: republish+verify live sukses, push
+    // github-actions[bot] ditolak GH013 required checks
+    // build+sbom (bypass hanya admin). Index live otoritatif.
+    expect(text, contains('GH013'));
+    expect(text, contains('::warning::commit index repo ditolak'));
+    expect(text, contains('otoritatif'));
+  });
+
   test('preflight 403 write-only lolos, bukti di unggahan pertama', () {
     // Run 52286312409: HeadObject 403 Forbidden padahal objek
     // index ada di bucket; token R2 write-only sah publish.

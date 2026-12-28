@@ -105,6 +105,22 @@ jobs:
             echo "::error::Official index NOT published; missing secret(s):$missing"
             exit 1
           fi
+          # Normalisasi aman bentuk paste yang sah: kutip
+          # pembungkus, huruf besar, dan bentuk endpoint
+          # https://<id>.r2.cloudflarestorage.com[/...]
+          # diterima; selain itu tetap ditolak. Nilai tidak
+          # pernah dicetak (run 52319695645: validator rapuh
+          # ^[0-9a-f]{32}$ menolak id benar berbentuk lain).
+          R2_ACCOUNT_ID="$(printf '%s' "$R2_ACCOUNT_ID" \
+            | sed -e 's/^["'\'']//' -e 's/["'\'']$//')"
+          case "$R2_ACCOUNT_ID" in
+            https://*.r2.cloudflarestorage.com|https://*.r2.cloudflarestorage.com/*|http://*.r2.cloudflarestorage.com|http://*.r2.cloudflarestorage.com/*|*.r2.cloudflarestorage.com|*.r2.cloudflarestorage.com/*)
+              R2_ACCOUNT_ID="${R2_ACCOUNT_ID#https://}"
+              R2_ACCOUNT_ID="${R2_ACCOUNT_ID#http://}"
+              R2_ACCOUNT_ID="${R2_ACCOUNT_ID%%.*}" ;;
+          esac
+          R2_ACCOUNT_ID="$(printf '%s' "$R2_ACCOUNT_ID" \
+            | tr '[:upper:]' '[:lower:]')"
           if ! printf '%s' "$R2_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
             echo "::error::R2_ACCOUNT_ID bukan account id Cloudflare 32 hex; endpoint R2 pasti salah (nilai tidak dicetak)"
             exit 1
@@ -196,6 +212,14 @@ jobs:
   # Job commit: satu-satunya contents:write, TANPA secret R2.
   # Menerima index persis yang sudah terpublish+terverifikasi live
   # dari job republish lewat artifact, lalu commit [skip ci].
+  # Best-effort: ruleset main mewajibkan status checks build+sbom
+  # dan bypass hanya role admin, jadi push github-actions[bot]
+  # ditolak GH013 (run 52321587529) — PR dari GITHUB_TOKEN pun
+  # tidak memicu CI, jadi tidak ada jalur bot yang lolos checks.
+  # Index live R2 yang sudah terverifikasi adalah otoritatif;
+  # salinan repo menyusul push rotasi berikutnya. Penolakan
+  # GH013 = warning, bukan kegagalan run; galat push lain tetap
+  # gagal keras.
   commit-index:
     needs: republish
     if: github.event_name == 'schedule' || inputs.execute
@@ -223,4 +247,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add plugins/official/index.json
           git commit -m "chore(extensions): republish official plugin index v2 [skip ci]"
-          git push
+          set +e
+          push_out="$(git push 2>&1)"
+          push_code=$?
+          set -e
+          printf '%s\n' "$push_out"
+          if [ "$push_code" -ne 0 ]; then
+            case "$push_out" in
+              *GH013*|*"push declined due to repository rule violations"*)
+                echo "::warning::commit index repo ditolak ruleset main (GH013 required checks, bypass hanya admin); index live R2 sudah terpublish+terverifikasi dan otoritatif, salinan repo menyusul push rotasi berikutnya" ;;
+              *)
+                echo "::error::push commit index gagal bukan karena ruleset"
+                exit "$push_code" ;;
+            esac
+          fi
