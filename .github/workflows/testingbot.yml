@@ -8,10 +8,12 @@ name: TestingBot fresh-install verification
 # Kredensial HANYA GitHub secrets TB_KEY/TB_SECRET; nilai tidak pernah
 # dicetak. Absen semua = notice hijau jujur; sebagian = GAGAL fail-closed.
 
+# Jadwal mingguan DIMATIKAN 28 Des 2026: owner melewati TestingBot
+# (menit/kredit habis, run terjadwal 52287278915 gagal HTTP 402
+# Insufficient credits) dan bukti perangkat dari HP owner sendiri.
+# Jangan hidupkan cron tanpa perintah owner + kredit tersedia;
+# dispatch manual tetap ada untuk saat owner memerintahkan lagi.
 on:
-  schedule:
-    # Senin 03:17 UTC mingguan.
-    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 concurrency:

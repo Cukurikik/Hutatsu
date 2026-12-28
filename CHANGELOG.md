@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix workflow terjadwal 2.3.24+23973: preflight R2 official plugin index menerima HeadObject 403 token write-only (run 52286312409, bukti kredensial di unggahan artifact pertama sebelum index); cron ext-index dimatikan sampai secret server + manifest resmi ada (run 52287709187, keyId diselaraskan pin aplikasi hutatsu-ext-2026-12-23); cron TestingBot dimatikan sesuai keputusan owner lewati TestingBot, kredit habis HTTP 402 (run 52287278915), dispatch manual tetap
 - Fix CI shard 11 2.3.23+23972: pin patrol_e2e_config_test selaras perintah workflow patrol test --verbose (verbose ditambah 2.3.21 tanpa update pin, CI 52202314997 merah 1 test)
 - Fix Patrol E2E nightly 2.3.22+23971: RemoteMediaSessionTest posisi playing diekstrapolasi sistem, asersi rentang 12000..13000 (bukan tepat 12000)
 - Patrol nightly 2.3.21+23970: verbose + upload report androidTests saat gagal (test Patrol 2/2 lolos, Gradle execution masih merah tanpa detail)

@@ -217,7 +217,10 @@ void main() {
         expect(workflow, contains("secrets.$name"), reason: name);
       }
       expect(workflow, contains("manifest.official.json"));
-      expect(workflow, contains('cron: "17 3 * * 1"'));
+      // 28 Des 2026: cron dimatikan sampai secret server +
+      // manifest resmi ada (run 52287709187); dispatch tetap.
+      expect(workflow, contains('workflow_dispatch:'));
+      expect(workflow, isNot(contains('- cron:')));
     });
 
     test("situs: auth no-store/no-referrer, release.json jujur null", () {

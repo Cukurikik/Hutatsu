@@ -20,9 +20,12 @@ void main() {
   });
 
   group('testingbot.yml gate + build', () {
-    test('dispatch + cron mingguan, timeout job ada', () {
+    test('dispatch saja, cron mati (owner skip TestingBot), timeout ada',
+        () {
       expect(tb, contains('workflow_dispatch:'));
-      expect(tb, contains('- cron: "17 3 * * 1"'));
+      // 28 Des 2026: kredit habis (run 52287278915 HTTP 402),
+      // owner melewati TestingBot; cron mingguan dimatikan.
+      expect(tb, isNot(contains('- cron:')));
       expect(tb, contains(RegExp(r'\n    timeout-minutes: \d+')));
     });
 

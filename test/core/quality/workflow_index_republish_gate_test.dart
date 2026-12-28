@@ -48,6 +48,13 @@ void main() {
     );
   });
 
+  test('preflight 403 write-only lolos, bukti di unggahan pertama', () {
+    // Run 52286312409: HeadObject 403 Forbidden padahal objek
+    // index ada di bucket; token R2 write-only sah publish.
+    expect(text, contains('*403*|*Forbidden*)'));
+    expect(text, contains('write-only'));
+  });
+
   test('preflight head-object sebelum unggahan pertama', () {
     final preflight = text.indexOf('head-object');
     final upload = text.indexOf('aws s3 cp');

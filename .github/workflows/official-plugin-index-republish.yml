@@ -116,9 +116,16 @@ jobs:
           aws --version
           # Preflight bertanda tangan sebelum unggah apa pun:
           # 404 = kredensial+endpoint+bucket lolos tanda tangan
-          # (objek memang belum ada); galat lain (mis.
-          # SignatureDoesNotMatch/AccessDenied) berhenti di
-          # sini tanpa unggahan parsial.
+          # (objek memang belum ada). 403 pada HeadObject juga
+          # lolos dengan peringatan: token R2 write-only (Object
+          # Write tanpa Read) sah untuk publish tetapi HeadObject
+          # ditolak Forbidden (run 52286312409, 28 Des 2026,
+          # objek index terbukti ada di bucket). Bukti kredensial
+          # final adalah unggahan artifact pertama di bawah:
+          # token salah akun/scope gagal di situ, sebelum index
+          # disentuh, jadi tidak ada unggahan index parsial.
+          # Galat lain (mis. SignatureDoesNotMatch) berhenti di
+          # sini tanpa unggahan apa pun.
           set +e
           preflight="$(aws s3api head-object --bucket "$bucket" \
             --key ext-index/plugins/index.json \
@@ -129,6 +136,8 @@ jobs:
             case "$preflight" in
               *404*|*NotFound*|*NoSuchKey*)
                 echo "preflight R2 lolos (index belum ada, 404)" ;;
+              *403*|*Forbidden*)
+                echo "::warning::preflight HeadObject 403 (token R2 mungkin write-only); lanjut, unggahan artifact pertama jadi bukti kredensial sebelum index disentuh" ;;
               *)
                 echo "::error::preflight R2 gagal sebelum unggah; periksa pasangan R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY milik akun R2_ACCOUNT_ID yang sama dan scope token ke bucket $bucket"
                 printf '%s\n' "$preflight" >&2
