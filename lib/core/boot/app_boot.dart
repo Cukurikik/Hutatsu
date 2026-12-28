@@ -160,7 +160,6 @@ Future<bool> _initMediaKit(Future<bool> appleTvFuture) async {
       if (library == null) rethrow;
       // Absolute-path dlopen can fail where the basename through the
       // linker namespace succeeds; try that once before degrading.
-      ErrorReporting.logError(e, st);
       MediaKit.ensureInitialized();
     }
     mediaKitAvailable.value = true;

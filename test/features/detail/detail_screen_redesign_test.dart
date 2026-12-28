@@ -871,8 +871,10 @@ void main() {
     // Hive.box<dynamic> them in initState, throwing HiveError and
     // replacing Overview with the release ErrorWidget (owner HP
     // 29 Dec: Overview white/empty on every title).
-    await Hive.openBox<Map>(ProviderRegistry.boxName);
-    await Hive.openBox<Map>(ProviderReposRegistry.boxName);
+    await tester.runAsync(() async {
+      await Hive.openBox<Map>(ProviderRegistry.boxName);
+      await Hive.openBox<Map>(ProviderReposRegistry.boxName);
+    });
     await pumpDetail(tester, detail: galleryDetail, size: const Size(390, 700));
     expect(tester.takeException(), isNull);
     expect(find.byType(ErrorWidget), findsNothing);
