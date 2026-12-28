@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix Patrol E2E nightly 2.3.19+23968: nama patrolTest tanpa karakter slash (Retry or Continue) agar eksekusi test diterima Patrol
 - Fix Patrol E2E nightly 2.3.18+23967: RemoteMediaSessionTest null-safety metadata/playbackState (requireNotNull, asersi utuh) + serial SBOM deterministik
 - Fix Patrol E2E nightly 2.3.17+23966: androidTest runner/ext-junit diselaraskan ke versi patrol 4.11.0 (1.5.1/1.1.5) agar consistent resolution AGP tidak menggagalkan checkDebugAndroidTestAarMetadata
 - Fix Release verify 2.3.16+23965: README mark hutatsu-mark, scrim featured banner Deep Ocean selaras test, golden boot splash regenerasi UI baru, force-unwrap dan setState diturunkan di akar lib (baseline tidak naik) (node-b3)

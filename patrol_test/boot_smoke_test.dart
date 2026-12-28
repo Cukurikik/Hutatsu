@@ -45,7 +45,7 @@ void main() {
   });
 
   patrolTest(
-    'failed boot stage blocks on Retry/Continue until a tap decides',
+    'failed boot stage blocks on Retry or Continue until a tap decides',
     ($) async {
       final controller = BootProgressController();
       addTearDown(controller.dispose);
