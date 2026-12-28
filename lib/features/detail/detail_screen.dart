@@ -1936,6 +1936,25 @@ class _DetailViewState extends State<_DetailView>
                 episodes: eps,
                 isReading: isReading,
               ),
+              // Artwork gallery lives in Overview, under the tabs — in
+              // the header it pushed the tab bar below the fold on a
+              // phone (owner report 28 Dec 2026). Adult art is hidden
+              // entirely while any sensitive-media gate is closed.
+              gallery: AnimatedBuilder(
+                animation: _mediaGateChanges,
+                builder: (context, _) => _sensitiveMediaAllowed(detail)
+                    ? DetailGallerySection(
+                        art: detailGalleryArt(
+                          poster: (detail.cover ?? item.cover)?.toString(),
+                          backdrop: (banner ?? item.landscapePoster)
+                              ?.toString(),
+                        ),
+                        headers: coverHeaders,
+                        canOpen: () => _sensitiveMediaAllowed(detail),
+                        gateChanges: _mediaGateChanges,
+                      )
+                    : const SizedBox.shrink(),
+              ),
               details: DetailsTab(
                 sourceName: sourceName,
                 statusStr: statusStr,
@@ -2485,27 +2504,6 @@ class _DetailViewState extends State<_DetailView>
                       ),
                     ),
                   ),
-                ),
-              ),
-
-              // ── 6b. Artwork gallery: poster/backdrop already on the page,
-              // tap to view fullscreen with pinch zoom. Adult art is hidden
-              // entirely while any sensitive-media gate is closed.
-              SliverToBoxAdapter(
-                child: AnimatedBuilder(
-                  animation: _mediaGateChanges,
-                  builder: (context, _) => _sensitiveMediaAllowed(detail)
-                      ? DetailGallerySection(
-                          art: detailGalleryArt(
-                            poster: (detail.cover ?? item.cover)?.toString(),
-                            backdrop: (banner ?? item.landscapePoster)
-                                ?.toString(),
-                          ),
-                          headers: coverHeaders,
-                          canOpen: () => _sensitiveMediaAllowed(detail),
-                          gateChanges: _mediaGateChanges,
-                        )
-                      : const SizedBox.shrink(),
                 ),
               ),
 

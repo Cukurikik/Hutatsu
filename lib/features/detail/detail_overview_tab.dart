@@ -38,6 +38,7 @@ class OverviewTab extends StatelessWidget {
     required this.castLabel,
     this.personalSection,
     this.releaseSchedule,
+    this.gallery,
     required this.synopsis,
     this.synopsisStarted = false,
     required this.genres,
@@ -100,6 +101,13 @@ class OverviewTab extends StatelessWidget {
 
   /// Next-release schedule section, or null to omit it entirely.
   final Widget? releaseSchedule;
+
+  /// Artwork gallery section. It lives here, under the tabs, not in the
+  /// NestedScrollView header: hero + Play + Auto Resolve + actions +
+  /// gallery filled a whole phone screen and pushed the tab bar below
+  /// the fold (owner report, Detail Spirit Circle, 28 Dec 2026), so the
+  /// page read as unscrollable with its tabs unreachable.
+  final Widget? gallery;
 
   /// Cast and relations arrive on their own request after the detail does.
   final bool loading;
@@ -239,6 +247,10 @@ class OverviewTab extends StatelessWidget {
     final avatar = _avatarFor(MediaQuery.sizeOf(context).width);
     final castRowHeight = avatar + 50;
     return SingleChildScrollView(
+      // Always scrollable, like detailEmptyTab: when the overview fits
+      // the viewport a drag on the body must still collapse the header
+      // instead of dying on a scrollable with no extent.
+      physics: const AlwaysScrollableScrollPhysics(),
       // Breathing room past the last section, plus the home-indicator
       // inset so Details never ends flush against it.
       padding: EdgeInsets.only(
@@ -280,6 +292,7 @@ class OverviewTab extends StatelessWidget {
                 ],
               ),
             ),
+          ?gallery,
           ?releaseSchedule,
           ?personalSection,
           if (people.isNotEmpty)

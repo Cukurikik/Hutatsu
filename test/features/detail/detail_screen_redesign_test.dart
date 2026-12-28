@@ -240,13 +240,17 @@ class _FakeDownloadManager extends ChangeNotifier implements DownloadManager {
 class _FakeTrailerService extends TrailerService {
   _FakeTrailerService() : super(Dio());
 
+  /// Set by the scroll tests: a resolved trailer mounts the hero player
+  /// and its full-hero tap overlay, exactly as on the owner's phone.
+  static String? id;
+
   @override
   Future<String?> youtubeId({
     required String title,
     String? englishTitle,
     required ProviderType type,
     String? year,
-  }) async => null;
+  }) async => id;
 }
 
 class _FakePlaybackPrefs extends PlaybackPrefs {
@@ -335,6 +339,7 @@ void main() {
 
   setUp(() async {
     _FakeResumeStore.marks = const {};
+    _FakeTrailerService.id = null;
     TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
@@ -397,6 +402,10 @@ void main() {
       addTearDown(tester.view.reset);
     }
     final stub = _StubSourceRepository(detail);
+    if (sl.isRegistered<SourceRepository>()) {
+      await sl.unregister<SourceRepository>();
+      await sl.unregister<CatalogueRepository>();
+    }
     sl.registerSingleton<SourceRepository>(stub);
     sl.registerSingleton<CatalogueRepository>(stub);
     await tester.pumpWidget(
@@ -712,5 +721,146 @@ void main() {
       expect(tester.getBottomRight(finder).dy, lessThanOrEqualTo(640));
     }
     expect(tester.takeException(), isNull);
+  });
+
+  // ── Scroll: the header alone can fill a phone screen ─────────────────────
+  // Owner report (28 Dec 2026, Detail Spirit Circle): hero + Putar +
+  // Auto Resolve + actions + Galeri fill the screen, the tab bar sits
+  // below the fold, and the page would not scroll. A vertical drag that
+  // STARTS on the header (hero art, action row, gallery strip) must move
+  // the outer scroll so the pinned tabs come into view — dragging only
+  // the body below the fold is not reachable when the header is taller
+  // than the viewport.
+  const galleryDetail = MediaDetail(
+    id: EntityId('test-anime'),
+    title: 'Test Anime',
+    url: WebUrl('http://test/anime'),
+    type: ProviderType.anime,
+    sourceId: SourceId('test'),
+    description: 'A test synopsis.',
+    genres: ['Action', 'Fantasy'],
+    year: '2026',
+    status: MediaStatus.ongoing,
+    score: 74,
+    cover: ImageUrl('https://test/poster.jpg'),
+    banner: ImageUrl('https://test/backdrop.jpg'),
+    episodes: [
+      Episode(
+        id: EntityId('e1'),
+        title: 'Episode 1',
+        url: WebUrl('/e1'),
+        number: 1,
+      ),
+      Episode(
+        id: EntityId('e2'),
+        title: 'Episode 2',
+        url: WebUrl('/e2'),
+        number: 2,
+      ),
+    ],
+  );
+
+  Future<double> tabTopAfterDragFrom(
+    WidgetTester tester,
+    Offset start,
+  ) async {
+    await pumpDetail(
+      tester,
+      detail: galleryDetail,
+      size: const Size(390, 700),
+    );
+    final before = tester.getTopLeft(find.text('Overview')).dy;
+    await tester.dragFrom(start, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Overview')).dy;
+    // The drag must actually move the page: the tab bar travels up by a
+    // large fraction of the drag and ends inside the 700dp viewport.
+    expect(after, lessThan(before - 120),
+        reason: 'drag from $start moved tab bar $before -> $after');
+    expect(after, lessThan(700));
+    expect(tester.takeException(), isNull);
+    return after;
+  }
+
+  testWidgets('vertical drag starting on the hero scrolls the page',
+      (tester) async {
+    await tabTopAfterDragFrom(tester, const Offset(195, 140));
+  });
+
+  testWidgets('vertical drag starting on the action row scrolls the page',
+      (tester) async {
+    await pumpDetail(
+      tester,
+      detail: galleryDetail,
+      size: const Size(390, 700),
+    );
+    final start = tester.getCenter(find.text('My List'));
+    final before = tester.getTopLeft(find.text('Overview')).dy;
+    await tester.dragFrom(start, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Overview')).dy;
+    expect(after, lessThan(before - 120),
+        reason: 'drag from action row $start moved tab bar $before -> $after');
+    expect(after, lessThan(700));
+  });
+
+  testWidgets('tab bar is on the first screen even with gallery art',
+      (tester) async {
+    // The gallery used to sit in the header, between the actions and
+    // the tabs: hero + Putar + Auto Resolve + actions + Galeri filled
+    // the phone and the tabs sat below the fold (owner screenshot,
+    // Detail Spirit Circle). The gallery now lives in Overview, so the
+    // pinned tabs are visible without scrolling on a phone.
+    for (final size in [const Size(390, 700), const Size(360, 640)]) {
+      await pumpDetail(tester, detail: galleryDetail, size: size);
+      final tabBottom = tester.getBottomLeft(find.text('Overview')).dy;
+      expect(tabBottom, lessThanOrEqualTo(size.height),
+          reason: 'tab bar bottom $tabBottom at $size');
+      // The gallery is still on the page, in Overview under the tabs.
+      expect(
+        find.byKey(const ValueKey('detail-gallery-poster'),
+            skipOffstage: false),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('slow drag on hero scrolls on a short phone', (tester) async {
+    await pumpDetail(
+      tester,
+      detail: galleryDetail,
+      size: const Size(360, 640),
+    );
+    final before =
+        tester.getTopLeft(find.text('Overview', skipOffstage: false)).dy;
+    await tester.timedDragFrom(
+      const Offset(180, 140),
+      const Offset(0, -320),
+      const Duration(milliseconds: 900),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Overview')).dy;
+    expect(after, lessThan(before - 120),
+        reason: 'slow hero drag moved tab bar $before -> $after');
+    expect(after, lessThan(640));
+  });
+
+  testWidgets('drag starting on Putar scrolls the page', (tester) async {
+    await pumpDetail(
+      tester,
+      detail: galleryDetail,
+      size: const Size(390, 700),
+    );
+    final before = tester.getTopLeft(find.text('Overview')).dy;
+    await tester.dragFrom(
+      tester.getCenter(find.text('Putar')),
+      const Offset(0, -320),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.text('Overview')).dy;
+    expect(after, lessThan(before - 120),
+        reason: 'Putar drag moved tab bar $before -> $after');
   });
 }

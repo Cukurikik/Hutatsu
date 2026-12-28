@@ -772,6 +772,9 @@ class _EpisodesTabState extends State<_EpisodesTab> {
     // NestedScrollView hands it a tiny height during a layout pass
     // (the Column+Expanded version did).
     return CustomScrollView(
+      // Always scrollable, like detailEmptyTab: a short episode list
+      // must still let a body drag collapse the header.
+      physics: const AlwaysScrollableScrollPhysics(),
       scrollCacheExtent: const ScrollCacheExtent.pixels(
         DetailScrollRhythm.episodeCacheExtent,
       ),
