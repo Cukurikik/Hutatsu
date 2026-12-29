@@ -76,7 +76,7 @@ class _FakeManifestAdapter implements HttpClientAdapter {
 // through each format's manual add-repo path (locked by the dialog tests).
 void main() {
   group('suggested repo data', () {
-    test('exactly 88 entries with per-format counts locked', () {
+    test('exactly 90 entries with per-format counts locked', () {
       // 11 ronde-45 entries + 47 CloudStream (ronde 46: 45 of the 47
       // documented unique URLs; eclipsia and the Vietnamese repo
       // joined in ronde 48 after re-verification proved both index
@@ -85,12 +85,12 @@ void main() {
       // manifest-verified only) + 4 Seanime marketplaces (ronde
       // 51, index-verified only; 5rahim lists no supported
       // extension and Carloss616 answers 404).
-      expect(kSuggestedRepos, hasLength(88)); // +1 Hutatsu default repository (owner 23 Dec 2026) // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
+      expect(kSuggestedRepos, hasLength(90)); // +1 Hutatsu default repository (owner 23 Dec 2026) // +1 IReader (ronde 54), +1 wasu (14 Dec), +3 Shosetsu (ronde 56), +1 Kotatsu (ronde 57), +4 Hayase (ronde 58; NZB index absent), +1 Echo (ronde 59)
       int count(SuggestedRepoFormat f) =>
           kSuggestedRepos.where((r) => r.format == f).length;
-      expect(count(SuggestedRepoFormat.hutatsu), 1);
+      expect(count(SuggestedRepoFormat.hutatsu), 2);
       expect(count(SuggestedRepoFormat.mangayomi), 4);
-      expect(count(SuggestedRepoFormat.aniyomi), 2);
+      expect(count(SuggestedRepoFormat.aniyomi), 3);
       expect(count(SuggestedRepoFormat.mihon), 3);
       expect(count(SuggestedRepoFormat.lnreader), 1);
       expect(count(SuggestedRepoFormat.cloudstream), 47);
@@ -108,6 +108,8 @@ void main() {
     test('URLs are the exact canonical allowlist', () {
       expect(kSuggestedRepos.map((r) => r.url).toList(), [
         kDefaultRepoUrl,
+        kSecondDefaultRepoUrl,
+        kDefaultAniyomiRepoUrl,
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/anime_index.json',
         'https://raw.githubusercontent.com/Swakshan/mangayomi-swak-extensions/refs/heads/main/index.json',
         'https://raw.githubusercontent.com/Mallyd11/mangayomi-anime-extensions/main/anime_index.json',

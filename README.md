@@ -116,7 +116,7 @@ mengantar semua kebutuhan sumber konten, tanpa istilah yang membingungkan.
 - **Sumber bawaan** siap dipakai sejak instalasi pertama, termasuk
   **9 sumber manga bawaan**: sembilan sumber manga bawaan aktif
   secara default, tanpa perlu memasukkan repositori.
-- **88 saran satu-ketuk terkurasi** untuk ekosistem lain; saran
+- **90 saran satu-ketuk terkurasi** untuk ekosistem lain; saran
   satu-ketuk tidak aktif sampai kamu mengaktifkannya sendiri.
 - Direktori **557 add-on Stremio** bawaan siap dijelajahi.
 - **Ekstensi komunitas** bisa dipasang atas pilihanmu sendiri, selalu dengan
