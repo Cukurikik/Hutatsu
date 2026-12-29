@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "Hutatsu",
-      "version": "2.3.31",
+      "version": "2.3.32",
       "bom-ref": "pkg:generic/hutatsu"
     },
     "tools": [

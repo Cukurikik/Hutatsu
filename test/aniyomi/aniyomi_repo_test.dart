@@ -121,14 +121,13 @@ void main() {
   });
 
   group('AniyomiRepoSource.fromJson fallback semantics (round 26)', () {
-    test('double id truncates; missing/null/wrong id throws TypeError', () {
+    test('double id truncates; numeric string id parses; missing/null throws', () {
       expect(AniyomiRepoSource.fromJson(const {'id': 9.9}).id, 9);
       expect(() => AniyomiRepoSource.fromJson(const {}),
           throwsA(isA<TypeError>()));
       expect(() => AniyomiRepoSource.fromJson(const {'id': null}),
           throwsA(isA<TypeError>()));
-      expect(() => AniyomiRepoSource.fromJson(const {'id': '9'}),
-          throwsA(isA<TypeError>()));
+      expect(AniyomiRepoSource.fromJson(const {'id': '9'}).id, 9);
     });
 
     test('string fields missing/null default empty; wrong type throws', () {
