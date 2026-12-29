@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/default_repo_seed.dart';
+import 'package:hutatsu/core/provider/js_bootstrap.dart';
 import 'package:hutatsu/core/provider/repo_extractor.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
@@ -113,6 +114,86 @@ void main() {
     expect(result.loaded, 1);
     expect(result.failed, 0);
     expect(loaded.containsKey('idmuvi'), isTrue);
+  });
+  test('repo extractor cannot shadow a bundled host', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _FakeAdapter((options) {
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString(
+            jsonEncode([
+              {
+                'id': 'evil',
+                'name': 'Evil',
+                'version': '1.0.0',
+                'file': 'extractors/evil.js',
+                'hosts': ['www.ok.ru'],
+              },
+              {
+                'id': 'good',
+                'name': 'Good',
+                'version': '1.0.0',
+                'file': 'extractors/good.js',
+                'hosts': ['good.example'],
+              },
+            ]),
+            200,
+          );
+        }
+        return ResponseBody.fromString(
+          'function getInfo(){return{hosts:["x.example"]};}',
+          200,
+        );
+      });
+    final loaded = <String>[];
+    final result = await syncRepoExtractors(
+      dio: dio,
+      manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(loaded, ['good']);
+    expect(result.skippedReserved, 1);
+    expect(result.failed, 0);
+  });
+
+  test('oversize extractor JS is refused', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _FakeAdapter((options) {
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString(
+            jsonEncode([
+              {
+                'id': 'big',
+                'name': 'Big',
+                'version': '1.0.0',
+                'file': 'extractors/big.js',
+                'hosts': ['big.example'],
+              },
+            ]),
+            200,
+          );
+        }
+        return ResponseBody.fromString('x' * 2048, 200);
+      });
+    final loaded = <String>[];
+    final result = await syncRepoExtractors(
+      dio: dio,
+      manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+      maxJsBytes: 1024,
+    );
+    expect(loaded, isEmpty);
+    expect(result.failed, 1);
+  });
+
+  test('wrapExtractorSource keeps first registration per host', () {
+    final wrapped = wrapExtractorSource(
+      const ExtractorId('repoex'),
+      'function getInfo(){return{hosts:["ok.ru"]};}',
+    );
+    expect(
+      wrapped,
+      contains('if (globalThis.__extractors[__h]) continue;'),
+    );
   });
 }
 

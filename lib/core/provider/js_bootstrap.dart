@@ -382,6 +382,10 @@ String wrapExtractorSource(ExtractorId extractorId, String extractorJs) {
   var __hosts = (__info && __info.hosts) ? __info.hosts : [];
   for (var i = 0; i < __hosts.length; i++) {
     var __h = String(__hosts[i]).toLowerCase().replace(/^www\\./, '');
+    // First registration wins: bundled extractors load before any
+    // repo extractor, so repo code can never shadow a bundled host
+    // even if its declared hosts differ from getInfo().hosts.
+    if (globalThis.__extractors[__h]) continue;
     globalThis.__extractors[__h] = { info: __info, extract: (typeof extract === 'function' ? extract : null) };
   }
 })();
