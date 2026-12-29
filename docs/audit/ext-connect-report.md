@@ -89,3 +89,69 @@ dijalankan, hanya file terkait di atas.
 - Pemetaan `drama`→`movie` diambil sebagai perbaikan terkecil;
   bila owner ingin bucket/mode drama tersendiri, itu keputusan UI
   terpisah.
+
+---
+
+# Putaran fokus extension — 29 Des 2026 20:33 JST (dari head `70381cc`)
+
+## 1. Ringkasan
+
+1. Penghapusan repo "Hutatsu Extension" kini menghentikan sinkron
+   extractor dan membersihkan cache JS-nya.
+2. Sinkron dirantai sesudah seed repo kedua selesai, menutup balapan
+   boot pertama; boot tetap tidak menunggu jaringan.
+3. Instalasi baru (marker belum `done`) tetap mendapat sinkron.
+4. `kBundledExtractorHosts` dikunci test paritas terhadap
+   `extractors/*.js`, terbukti gagal pada percobaan negatif.
+5. Repo `hutatsu-extensions` tidak disentuh; tidak ada push ke
+   `main`; PR dibuka tanpa merge sendiri.
+
+## 2. Tabel temuan
+
+| ID | Prioritas | Path:baris | Bukti | Perbaikan | Commit |
+|---|---|---|---|---|---|
+| Q1-hapus | P1 | `lib/core/provider/default_repo_seed.dart:207-222,231` (head 70381cc) | `syncDefaultRepoExtractors` memakai `kSecondDefaultRepoUrl` tetap tanpa cek `repos.has(...)`/marker; sinkron paralel dengan seed | Cek marker `done` + repo absen ⇒ lewati sinkron, hapus cache, `skippedRemoved=true`; sinkron dirantai `.then` sesudah seed kedua | `69d98fa08` |
+| Q2-host | P2 | `lib/core/provider/repo_extractor.dart:116-128` | Daftar host tertulis tangan tanpa pengunci; gabungan `hosts` 6 berkas `extractors/*.js` (grep) sama persis sesudah normalisasi | `bundled_extractor_hosts_test.dart`: baca semua `extractors/*.js` kecuali `_`, ekstrak array `hosts:` bracket-matched, himpunan harus sama persis, pesan gagal menyebut host+berkas | `4c204d593` |
+| Q3-balapan | P2 | `lib/core/provider/default_repo_seed.dart:187-222` (head) | Seed dan sinkron sama-sama `unawaited` paralel | Rantai `.then` di Q1 menutupnya; test urutan: request `index.json` repo kedua sebelum `extractors.json`; kegagalan seed tertangkap `catchError`, boot tidak macet | `69d98fa08` |
+| Q4-docs | P2 | `docs/REPO-EXTENSION-BAWAAN.md` | Aturan penghapusan/checklist belum ada | Bagian penghapusan, paritas host, dan "Uji manual di perangkat" 9 langkah | commit ini |
+
+## 3. File diubah
+
+- `lib/core/provider/default_repo_seed.dart` — konstanta marker,
+  rantai seed→sinkron, cek penghapusan + bersihkan cache.
+- `lib/core/provider/repo_extractor.dart` — `skippedRemoved` pada
+  `ExtractorSyncResult`.
+- `test/core/provider/default_repo_seed_test.dart` — 4 test baru
+  (hapus+marker done, fresh install, offline repo ada, urutan
+  seed→sinkron); test marker-done lama kini mendaftarkan repo
+  (semantik baru: marker done + repo absen = dihapus pengguna).
+- `test/core/provider/bundled_extractor_hosts_test.dart` (baru).
+- `docs/REPO-EXTENSION-BAWAAN.md`, laporan ini.
+
+Tidak ada perubahan format file; repo `hutatsu-extensions` tidak
+disentuh sama sekali pada putaran ini.
+
+## 4. Output verifikasi
+
+Baseline head `70381cc`: analyze 4 file "No issues found";
+`default_repo_seed_test.dart` 11 passed.
+
+Sesudah perubahan:
+- `flutter analyze` 4 file diubah: **No issues found**.
+- `flutter test --no-pub` default_repo_seed (15) +
+  bundled_extractor_hosts (1) + repo_extractor (8):
+  **All tests passed (24)**.
+- Bukti negatif paritas host: tambah sementara `'negatif.example'`
+  ke `kBundledExtractorHosts` → test GAGAL dengan pesan "hosts in
+  kBundledExtractorHosts with no bundled extractor file:
+  negatif.example"; perubahan dikembalikan (`git checkout`),
+  test hijau lagi pada run 24 di atas.
+
+TIDAK TERVERIFIKASI: checklist uji manual di perangkat (Bagian 4
+prompt owner) — dikerjakan manusia/owner; suite penuh APP tidak
+dijalankan, hanya file terkait.
+
+## 5. Keputusan yang butuh owner
+
+- Merge PR branch ini ke `main` (agent dilarang merge sendiri).
+- Hasil checklist uji manual perangkat.

@@ -46,3 +46,59 @@ juga ter-seed ke `aniyomi_repos` (marker `seeded_aniyomi_v1`).
   example_embed) dilewati seluruhnya, dan registrasi host di
   runtime bersifat first-wins sehingga host bawaan tidak bisa
   ditimpa. File kosong atau lebih besar dari 512 KiB ditolak.
+
+## Penghapusan repo menghentikan sinkron extractor
+
+- Sinkron extractor mengikuti keberadaan repo "Hutatsu Extension":
+  marker `seeded_hutatsu_extensions_v1` sudah `done` tetapi repo
+  tidak lagi terdaftar di `ProviderReposRegistry` berarti pengguna
+  menghapusnya. Sinkron dilewati seluruhnya (tidak fetch, tidak
+  memuat dari cache) dan entri cache `repo_extractor_cache` untuk
+  URL repo kedua dihapus, jadi tidak ada JS basi yang tersisa.
+  Penghapusan menempel termasuk extractor-nya.
+- Instalasi baru bukan penghapusan: marker belum `done` (seed
+  pending/gagal) tetap sinkron. Sinkron dirantai sesudah future
+  seed repo kedua selesai (tetap `unawaited` di level
+  `scheduleDefaultRepoSeed`, boot tidak menunggu jaringan),
+  sehingga pada instalasi baru repo sudah terdaftar saat cek
+  penghapusan berjalan.
+- Menambah ulang URL repo secara manual menghidupkan kembali
+  sinkron extractor pada boot berikutnya.
+- `kBundledExtractorHosts` (`lib/core/provider/repo_extractor.dart`)
+  adalah daftar tertulis tangan; paritasnya dengan `hosts` di
+  `extractors/*.js` (kecuali `_template.js`, normalisasi lowercase
+  tanpa `www.`, termasuk `embed.test`) dikunci oleh
+  `test/core/provider/bundled_extractor_hosts_test.dart`. Menambah
+  extractor bawaan/host tanpa memperbarui daftar (atau sebaliknya)
+  membuat test itu gagal menyebut host dan berkas asalnya.
+
+## Uji manual di perangkat
+
+Dikerjakan manusia/owner dengan build dari branch
+`feat/connect-hutatsu-extensions` di perangkat Android sungguhan.
+Catat versi build dan hasil: LULUS / GAGAL / TIDAK DIUJI.
+
+1. **Instal bersih:** hapus data aplikasi → buka → tunggu beberapa
+   detik. Buka daftar sumber: repo "Hutatsu Extension" ada dan
+   provider anime/movie/drama terpasang (`music`/`radio-browser`
+   tidak terpasang otomatis).
+2. **Drama:** cari/buka sumber `drakor`. Harus muncul di mode
+   Streaming/film (perilaku `movie`), **bukan** di mode Anime.
+3. **Tailwind/Toroflix:** buka sumber `tailwind` dan `toroflix`;
+   beranda/pencarian harus menampilkan judul (bukan kosong/error).
+   Catat bila situs target memang mati (bedakan dari bug aplikasi).
+4. **Boot ke-2:** tutup paksa → buka lagi dengan internet. Tidak
+   ada crash, tidak ada duplikasi sumber.
+5. **Offline:** matikan internet → tutup paksa → buka. Aplikasi
+   tetap terbuka, sumber terpasang tetap terlihat, tidak ada
+   crash/layar putih.
+6. **Hapus repo:** hapus repo "Hutatsu Extension" → tutup paksa →
+   buka lagi. Repo **tidak** muncul kembali; sumbernya tidak
+   dipasang ulang.
+7. **Tambah ulang manual:** tambahkan kembali URL
+   `https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/main/index.json`
+   lewat menu tambah repository; harus berhasil.
+8. **Pemutaran:** putar satu episode/film dari sumber yang hidup;
+   catat host embed yang dipakai dan apakah berhasil.
+9. **Regresi:** Aniyomi repo bawaan masih tampil, sumber bawaan
+   lain (mis. extractor `okru`, `doodstream`) masih memutar.
