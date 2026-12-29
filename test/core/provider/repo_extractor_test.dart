@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hutatsu/core/provider/default_repo_seed.dart';
 import 'package:hutatsu/core/provider/repo_extractor.dart';
@@ -61,4 +63,71 @@ void main() {
       ),
     );
   });
+
+  test('syncRepoExtractors returns notFound=true on HTTP 404', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _FakeAdapter((options) {
+        return ResponseBody.fromString('not found', 404);
+      });
+    final loaded = <String>[];
+    final result = await syncRepoExtractors(
+      dio: dio,
+      manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(result.notFound, isTrue);
+    expect(result.loaded, 0);
+    expect(result.failed, 0);
+    expect(loaded, isEmpty);
+  });
+
+  test('syncRepoExtractors fetches and loads valid extractor JS', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _FakeAdapter((options) {
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString(
+            jsonEncode([
+              {
+                'id': 'idmuvi',
+                'name': 'idmuvi player',
+                'version': '1.0.0',
+                'file': 'extractors/idmuvi.js',
+                'hosts': ['klikxxi.stream'],
+              },
+            ]),
+            200,
+          );
+        }
+        return ResponseBody.fromString(
+          'function getInfo() { return { hosts: ["klikxxi.stream"] }; }',
+          200,
+        );
+      });
+    final loaded = <String, String>{};
+    final result = await syncRepoExtractors(
+      dio: dio,
+      manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
+      onLoadExtractor: (id, js) async => loaded[id] = js,
+    );
+    expect(result.notFound, isFalse);
+    expect(result.loaded, 1);
+    expect(result.failed, 0);
+    expect(loaded.containsKey('idmuvi'), isTrue);
+  });
+}
+
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this.handler);
+  final ResponseBody Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async =>
+      handler(options);
+
+  @override
+  void close({bool force = false}) {}
 }

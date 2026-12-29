@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
 /// A single extractor entry declared in an optional sibling `extractors.json`
@@ -105,4 +106,71 @@ DownloadUrl resolveExtractorFileUrl(
   return DownloadUrl(
     uri.replace(path: '/$dir${extractor.file}').toString(),
   );
+}
+
+/// Outcome of [syncRepoExtractors].
+class ExtractorSyncResult {
+  const ExtractorSyncResult({
+    required this.loaded,
+    required this.failed,
+    required this.notFound,
+  });
+
+  final int loaded;
+  final int failed;
+  final bool notFound;
+}
+
+/// Optionally fetches a repo's sibling `extractors.json` and loads each
+/// extractor JS file through [onLoadExtractor].
+///
+/// HTTP 404 is treated as "repo declares no extractors" ([notFound] = true,
+/// zero failures) so existing repos without `extractors.json` continue to
+/// work unchanged.
+Future<ExtractorSyncResult> syncRepoExtractors({
+  required Dio dio,
+  required WebUrl manifestUrl,
+  required Future<void> Function(ExtractorId id, String jsSource) onLoadExtractor,
+}) async {
+  final indexUrl = resolveExtractorIndexUrl(manifestUrl);
+  final Response<String> indexRes;
+  try {
+    indexRes = await dio.get<String>(
+      indexUrl,
+      options: Options(responseType: ResponseType.plain),
+    );
+  } on DioException catch (e) {
+    if (e.response?.statusCode == 404) {
+      return const ExtractorSyncResult(loaded: 0, failed: 0, notFound: true);
+    }
+    return const ExtractorSyncResult(loaded: 0, failed: 1, notFound: false);
+  }
+  final body = indexRes.data ?? '';
+  final List<RepoExtractor> extractors;
+  try {
+    extractors = parseExtractorsManifest(body);
+  } on FormatException {
+    return const ExtractorSyncResult(loaded: 0, failed: 1, notFound: false);
+  }
+  var loaded = 0;
+  var failed = 0;
+  for (final ex in extractors) {
+    try {
+      final fileUrl = resolveExtractorFileUrl(manifestUrl, ex);
+      final jsRes = await dio.get<String>(
+        fileUrl,
+        options: Options(responseType: ResponseType.plain),
+      );
+      final jsSource = jsRes.data ?? '';
+      if (jsSource.trim().isEmpty) {
+        failed++;
+        continue;
+      }
+      await onLoadExtractor(ExtractorId(ex.id), jsSource);
+      loaded++;
+    } catch (_) {
+      failed++;
+    }
+  }
+  return ExtractorSyncResult(loaded: loaded, failed: failed, notFound: false);
 }
