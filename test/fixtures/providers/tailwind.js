@@ -14,7 +14,7 @@
 // SEMUA episode dibuang -> episodes 0 padahal HTML punya -episode-1..-episode-173.
 
 var SOURCE_ID = 'tailwind';
-var VERSION = '1.0.3';
+var VERSION = '1.0.4';
 var MIRRORS = ['https://anichin.help'];
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -73,7 +73,7 @@ function absolute(href, site) {
   if (/^(javascript|mailto|data|about|tel):/i.test(u)) return '';
   if (/^https?:\/\//i.test(u)) return u;
   if (u.indexOf('//') === 0) return 'https:' + u;
-  if (u.charAt(0) === '/') return site + u.replace(/^\/+/, '');
+  if (u.charAt(0) === '/') return site + '/' + u.replace(/^\/+/, '');
   return site + '/' + u.replace(/^\.?\//, '');
 }
 

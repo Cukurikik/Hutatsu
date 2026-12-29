@@ -12,7 +12,7 @@
 // URL kanonik (query disortir), sehingga sumber trembed tidak dobel; about:blank dibuang.
 
 var SOURCE_ID = 'toroflix';
-var VERSION = '1.0.2';
+var VERSION = '1.0.3';
 var MIRRORS = ['https://anichin.co.uk', 'https://v1.anichin.space'];
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
@@ -66,7 +66,7 @@ function absolute(href, site) {
   if (/^(javascript|mailto|data|about|tel):/i.test(u)) return '';
   if (/^https?:\/\//i.test(u)) return u;
   if (u.indexOf('//') === 0) return 'https:' + u;
-  if (u.charAt(0) === '/') return site + u.replace(/^\/+/, '');
+  if (u.charAt(0) === '/') return site + '/' + u.replace(/^\/+/, '');
   return site + '/' + u.replace(/^\.?\//, '');
 }
 

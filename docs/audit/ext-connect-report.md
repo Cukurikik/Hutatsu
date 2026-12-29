@@ -21,13 +21,13 @@
 | P1-a | P1 | `lib/core/di/injector.dart:2045` (head 743eeff), `lib/core/provider/default_repo_seed.dart:187` | `grep -rn onLoadExtractor lib` hanya `default_repo_seed.dart`+`repo_extractor.dart`, tanpa pemanggil | Parameter `onLoadExtractor` di `scheduleDefaultRepoSeed`, diteruskan hanya ke repo kedua; injector meneruskan `manager.loadExtractor` instance yang sama | `c7b5f16b9` |
 | P1-b | P1 | `lib/core/provider/default_repo_seed.dart:100,151` (head) | Blok sinkron sesudah return awal marker `done` | `syncDefaultRepoExtractors()` terpisah, selalu jalan tiap boot | `80006f49e` |
 | P1-c | P1 | `lib/core/di/injector.dart:2020-2042`, `lib/core/provider/provider_manager.dart:350,1754` | Extractor bawaan dimuat ulang tiap boot dari rootBundle; tidak persisten | Sinkron tiap boot background `unawaited`, non-fatal, log tanpa URL; cache Hive `repo_extractor_cache` untuk offline; 404 membersihkan cache | `80006f49e` |
-| P1-d | P1 | EXT `extractors/idmuvi.js`, `docs/probe/raw/` | `extract(){return Promise.resolve([])}`; probe hanya `muvipro_player_content`+`data-id`, REST episode tanpa embed, host sarang-film21 000 | Pilihan (a): tidak didaftarkan, tidak ada `extractors.json`, didokumentasikan di README EXT; APP 404 = `notFound=true` (test existing + baru) | EXT `1b192e9` |
+| P1-d | P1 | EXT `extractors/idmuvi.js`, `docs/probe/raw/` | `extract(){return Promise.resolve([])}`; probe hanya `muvipro_player_content`+`data-id`, REST episode tanpa embed, host sarang-film21 000 | Pilihan (a): tidak didaftarkan, tidak ada `extractors.json`, didokumentasikan di README EXT; APP 404 = `notFound=true` (test existing + baru) | EXT upstream `6c11a3f` (sudah ada saat rebase; commit lokal duplikat dibuang) |
 | P2-host | P2 | `lib/core/provider/js_bootstrap.dart:385` (head) | `__extractors[__h] = ...` menimpa tanpa syarat | Guard Dart `kBundledExtractorHosts` (skip seluruh extractor) + JS first-wins `if (__extractors[__h]) continue;` + test tabrakan | `80006f49e` |
 | P2-size | P2 | `lib/core/provider/repo_extractor.dart` | Hanya cek kosong | Tolak kosong dan >512 KiB (`kMaxRepoExtractorJsBytes`; bawaan 0,7-2,8 KB, IndexCache 16 MiB untuk katalog utuh) + test | `80006f49e` |
 | P2-runtime | P2 | EXT `providers/tailwind.js:238`, `toroflix.js:250`; APP `js_bootstrap.dart:118-127` | `res.text` fungsi Promise, `res.body` string | Test runtime APP via ProviderManager+Dio adapter: popular() mengembalikan 1 kartu "Judul Uji" untuk kedua provider | `97e4ae707` |
 | P2-fixture | P2 | `test/fixtures/hutatsu_extensions_index.json` | Fixture bisa basi tanpa ketahuan | `tool/check_ext_fixture_sync.py` membandingkan index + tailwind/toroflix dengan EXT, cetak selisih, tanpa jaringan di suite | `97e4ae707` |
 | P2-drama | P2 | `lib/core/models/provider_info.dart:9`, `lib/core/ui/source_switcher.dart:570,579` (head), `lib/core/mode/content_mode.dart:26` | `ProviderType` tanpa drama; `asNameMap()['drama']` null → fallback anime; bucket categorizedSources: drama masuk movies (else) | `providerTypeFromManifestType`: drama→movie eksplisit di kedua resolver + test | `cf569b0c9` |
-| P2-docs | P2 | `docs/`, EXT `README.md` | Belum ada | `docs/REPO-EXTENSION-BAWAAN.md`; README EXT kontrak `res.text()`/`res.body`, `extractors.json`, keadaan idmuvi | commit ini + EXT `1b192e9` |
+| P2-docs | P2 | `docs/`, EXT `README.md` | Belum ada | `docs/REPO-EXTENSION-BAWAAN.md`; README EXT kontrak `res.text()`/`res.body`, `extractors.json`, keadaan idmuvi | commit ini + EXT upstream `6c11a3f` (sudah ada saat rebase; commit lokal duplikat dibuang) |
 
 ## 3. File diubah
 
@@ -46,9 +46,11 @@ APP (`feat/connect-hutatsu-extensions`, dari head `743eeff`):
 - `tool/check_ext_fixture_sync.py` (baru),
   `docs/REPO-EXTENSION-BAWAAN.md` (baru), laporan ini.
 
-EXT (`main`):
-- `scripts/check-manifest.mjs` — validasi `extractors.json` bila ada.
-- `README.md` — kontrak host, extractors.json, idmuvi stub.
+EXT (`main`): saat rebase, upstream `6c11a3f` ternyata sudah memuat
+validasi `extractors.json` di `scripts/check-manifest.mjs` dan
+dokumentasi kontrak host/idmuvi di `README.md` yang setara, jadi
+commit EXT lokal dibuang sebagai duplikat dan tidak ada push EXT.
+Fixture APP disinkronkan ulang ke EXT `6c11a3f` (versi provider naik).
 
 Tidak ada perubahan format file: `index.json` tetap bare-array,
 tidak ada skema baru selain sibling `extractors.json` yang disetujui.
