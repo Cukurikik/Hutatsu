@@ -108,17 +108,51 @@ DownloadUrl resolveExtractorFileUrl(
   );
 }
 
+/// Hosts already claimed by the bundled extractors loaded in the
+/// injector (okru, mp4upload, streamlare, doodstream, blogger,
+/// example_embed). A repo extractor declaring any of these is
+/// skipped whole: repo code must never shadow a bundled extractor.
+/// Normalized like [RepoExtractor.fromJson] (lowercase, no `www.`).
+const Set<String> kBundledExtractorHosts = {
+  'ok.ru', 'm.ok.ru', 'mobile.ok.ru', 'odnoklassniki.ru',
+  'mp4upload.com',
+  'streamlare.com', 'slwatch.co', 'slmaxed.com', 'sltube.org',
+  'streamlare.cc',
+  'dood.to', 'dood.so', 'dood.ws', 'dood.la', 'dood.li', 'dood.cx',
+  'dood.sh', 'dood.wf', 'dood.yt', 'dood.pm', 'dood.re', 'dood.watch',
+  'dood.work', 'doodstream.com', 'doods.pro', 'dsvplay.com',
+  'ds2play.com', 'ds2video.com', 'd000d.com', 'd0000d.com',
+  'dooood.com', 'vide0.net',
+  'blogger.com',
+  'embed.test',
+};
+
+/// Upper bound for one repo extractor JS file. Bundled extractors
+/// are 0.7-2.8 KB; 512 KiB is two orders of magnitude of headroom
+/// while still refusing a payload that is not an extractor script.
+/// (IndexCache.defaultMaxBodyBytes, 16 MiB, is sized for whole
+/// catalogues, not a single script.)
+const int kMaxRepoExtractorJsBytes = 512 * 1024;
+
 /// Outcome of [syncRepoExtractors].
 class ExtractorSyncResult {
   const ExtractorSyncResult({
     required this.loaded,
     required this.failed,
     required this.notFound,
+    this.skippedReserved = 0,
+    this.fromCache = 0,
   });
 
   final int loaded;
   final int failed;
   final bool notFound;
+
+  /// Extractors skipped because a declared host is bundled-owned.
+  final int skippedReserved;
+
+  /// Extractors loaded from the offline cache instead of the wire.
+  final int fromCache;
 }
 
 /// Optionally fetches a repo's sibling `extractors.json` and loads each
@@ -131,6 +165,10 @@ Future<ExtractorSyncResult> syncRepoExtractors({
   required Dio dio,
   required WebUrl manifestUrl,
   required Future<void> Function(ExtractorId id, String jsSource) onLoadExtractor,
+  Set<String> reservedHosts = kBundledExtractorHosts,
+  int maxJsBytes = kMaxRepoExtractorJsBytes,
+  Future<void> Function(RepoExtractor extractor, String jsSource)?
+      onCacheExtractor,
 }) async {
   final indexUrl = resolveExtractorIndexUrl(manifestUrl);
   final Response<String> indexRes;
@@ -154,7 +192,12 @@ Future<ExtractorSyncResult> syncRepoExtractors({
   }
   var loaded = 0;
   var failed = 0;
+  var skippedReserved = 0;
   for (final ex in extractors) {
+    if (ex.hosts.any(reservedHosts.contains)) {
+      skippedReserved++;
+      continue;
+    }
     try {
       final fileUrl = resolveExtractorFileUrl(manifestUrl, ex);
       final jsRes = await dio.get<String>(
@@ -162,15 +205,24 @@ Future<ExtractorSyncResult> syncRepoExtractors({
         options: Options(responseType: ResponseType.plain),
       );
       final jsSource = jsRes.data ?? '';
-      if (jsSource.trim().isEmpty) {
+      if (jsSource.trim().isEmpty ||
+          utf8.encode(jsSource).length > maxJsBytes) {
         failed++;
         continue;
       }
       await onLoadExtractor(ExtractorId(ex.id), jsSource);
+      if (onCacheExtractor != null) {
+        await onCacheExtractor(ex, jsSource);
+      }
       loaded++;
     } catch (_) {
       failed++;
     }
   }
-  return ExtractorSyncResult(loaded: loaded, failed: failed, notFound: false);
+  return ExtractorSyncResult(
+    loaded: loaded,
+    failed: failed,
+    notFound: false,
+    skippedReserved: skippedReserved,
+  );
 }

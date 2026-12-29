@@ -253,6 +253,94 @@ void main() {
     },
   );
 
+  test('extractor sync runs even when seed marker already done', () async {
+    // Pre-mark both seeds done: seed must skip, extractor sync must not.
+    final markerBox = await Hive.openBox<Map>('default_repo_seed');
+    await markerBox.put('seeded_v1', {'done': true});
+    await markerBox.put('seeded_hutatsu_extensions_v1', {'done': true});
+    final dio = Dio()
+      ..httpClientAdapter = _RoutingAdapter((options) {
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString(
+            jsonEncode([
+              {
+                'id': 'repoex',
+                'name': 'Repo Ex',
+                'version': '1.0.0',
+                'file': 'extractors/repoex.js',
+                'hosts': ['repoex.example'],
+              },
+            ]),
+            200,
+          );
+        }
+        if (options.uri.path.endsWith('/extractors/repoex.js')) {
+          return ResponseBody.fromString(
+            'function getInfo(){return{hosts:["repoex.example"]};}',
+            200,
+          );
+        }
+        return ResponseBody.fromString('[]', 200);
+      });
+    final repos = ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+    final loaded = <String>[];
+    await scheduleDefaultRepoSeed(
+      repos: repos,
+      registry: registry(),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(loaded, ['repoex']);
+  });
+
+  test('offline boot loads cached extractor JS, no cache no crash',
+      () async {
+    ProviderReposRegistry reposFailing() {
+      final dio = Dio()
+        ..httpClientAdapter = _RoutingAdapter(
+          (options) => ResponseBody.fromString('down', 500),
+        );
+      return ProviderReposRegistry(
+        dio: dio,
+        indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+      );
+    }
+
+    // No cache yet: failure is reported, nothing throws.
+    final loaded = <String>[];
+    final noCache = await syncDefaultRepoExtractors(
+      repos: reposFailing(),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(noCache.failed, 1);
+    expect(noCache.fromCache, 0);
+    expect(loaded, isEmpty);
+
+    // Seed the cache as a previous online boot would have.
+    final box = Hive.box<Map>(kRepoExtractorCacheBox);
+    await box.put(kSecondDefaultRepoUrl, {
+      'entries': [
+        {
+          'id': 'repoex',
+          'name': 'Repo Ex',
+          'version': '1.0.0',
+          'file': 'extractors/repoex.js',
+          'hosts': ['repoex.example'],
+          'js': 'function getInfo(){return{hosts:["repoex.example"]};}',
+        },
+      ],
+    });
+    final cached = await syncDefaultRepoExtractors(
+      repos: reposFailing(),
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(cached.fromCache, 1);
+    expect(loaded, ['repoex']);
+  });
+
   test('default Aniyomi repo seeded once, removal sticks', () async {
     expect(await ensureDefaultAniyomiRepoSeed(), isTrue);
     final box = Hive.box<String>('aniyomi_repos');

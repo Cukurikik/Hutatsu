@@ -90,7 +90,6 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
   String label = kDefaultRepoLabel,
   String marker = 'seeded_v1',
   Set<String> installTypes = kDefaultRepoInstallTypes,
-  Future<void> Function(ExtractorId id, String jsSource)? onLoadExtractor,
 }) async {
   const boxName = 'default_repo_seed';
   final box = Hive.isBoxOpen(boxName)
@@ -148,18 +147,6 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
       ErrorReporting.debug('[DefaultRepoSeed] install ${source.id} failed: $e');
     }
   }
-  if (onLoadExtractor != null) {
-    final exResult = await syncRepoExtractors(
-      dio: repos.dio,
-      manifestUrl: WebUrl(repoUrl),
-      onLoadExtractor: onLoadExtractor,
-    );
-    if (exResult.failed > 0) {
-      ErrorReporting.debug(
-        '[DefaultRepoSeed] extractor sync had ${exResult.failed} failure(s)',
-      );
-    }
-  }
   final done = failed == 0;
   if (done) {
     await box.put(marker, {'done': true});
@@ -198,9 +185,6 @@ Future<void> scheduleDefaultRepoSeed({
       label: kSecondDefaultRepoLabel,
       marker: 'seeded_hutatsu_extensions_v1',
       installTypes: kSecondDefaultRepoInstallTypes,
-      // Only the second (hutatsu-extensions) repo may ship repo
-      // extractors; the first repo never receives this callback.
-      onLoadExtractor: onLoadExtractor,
     ),
   ]) {
     unawaited(
@@ -217,6 +201,95 @@ Future<void> scheduleDefaultRepoSeed({
       ),
     );
   }
+  // Extractors live only in the JS runtime, so they must be
+  // re-synced every boot -- independent of the one-shot seed
+  // marker above. Only the second repo ships repo extractors.
+  if (onLoadExtractor != null) {
+    unawaited(
+      syncDefaultRepoExtractors(
+        repos: repos,
+        onLoadExtractor: onLoadExtractor,
+      ).catchError((Object e) {
+        ErrorReporting.debug('repo extractor sync failed (non-fatal): $e');
+        return const ExtractorSyncResult(
+          loaded: 0,
+          failed: 1,
+          notFound: false,
+        );
+      }),
+    );
+  }
+}
+
+/// Hive box holding the last successfully downloaded repo
+/// extractor JS, keyed by manifest URL, for offline boots.
+const String kRepoExtractorCacheBox = 'repo_extractor_cache';
+
+/// Syncs the second repo's extractors into the JS runtime. Runs
+/// every boot (also when the seed marker is already done), in the
+/// background from [scheduleDefaultRepoSeed]. Fresh downloads are
+/// cached; when the wire fails, the cache is loaded instead so an
+/// offline boot keeps yesterday's extractors. A proven 404 clears
+/// the cache (repo declares no extractors anymore). No URL is
+/// logged.
+Future<ExtractorSyncResult> syncDefaultRepoExtractors({
+  required ProviderReposRegistry repos,
+  required Future<void> Function(ExtractorId id, String jsSource)
+      onLoadExtractor,
+}) async {
+  final box = Hive.isBoxOpen(kRepoExtractorCacheBox)
+      ? Hive.box<Map>(kRepoExtractorCacheBox)
+      : await openBoxSafely<Map>(kRepoExtractorCacheBox);
+  final loadedIds = <String>{};
+  final fresh = <Map<String, dynamic>>[];
+  final result = await syncRepoExtractors(
+    dio: repos.dio,
+    manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
+    onLoadExtractor: (id, js) async {
+      loadedIds.add(id);
+      await onLoadExtractor(id, js);
+    },
+    onCacheExtractor: (ex, js) async {
+      fresh.add({...ex.toJson(), 'js': js});
+    },
+  );
+  if (result.notFound) {
+    await box.delete(kSecondDefaultRepoUrl);
+    return result;
+  }
+  if (fresh.isNotEmpty) {
+    await box.put(kSecondDefaultRepoUrl, {'entries': fresh});
+  }
+  if (result.failed == 0) return result;
+  // Wire failed (offline/5xx/partial): fall back to cached JS for
+  // every extractor not already loaded fresh this boot.
+  final cached = box.get(kSecondDefaultRepoUrl)?['entries'];
+  if (cached is! List) return result;
+  var fromCache = 0;
+  for (final entry in cached.whereType<Map>()) {
+    final id = entry['id'] as String? ?? '';
+    final js = entry['js'] as String? ?? '';
+    final hosts = (entry['hosts'] as List? ?? const [])
+        .whereType<String>()
+        .toList();
+    if (id.isEmpty || js.trim().isEmpty || loadedIds.contains(id)) {
+      continue;
+    }
+    if (hosts.any(kBundledExtractorHosts.contains)) continue;
+    try {
+      await onLoadExtractor(ExtractorId(id), js);
+      fromCache++;
+    } catch (e) {
+      ErrorReporting.debug('[RepoExtractor] cache load $id failed: $e');
+    }
+  }
+  return ExtractorSyncResult(
+    loaded: result.loaded + fromCache,
+    failed: result.failed,
+    notFound: false,
+    skippedReserved: result.skippedReserved,
+    fromCache: fromCache,
+  );
 }
 
 /// Seeds the owner Aniyomi repository into `aniyomi_repos` once, so
