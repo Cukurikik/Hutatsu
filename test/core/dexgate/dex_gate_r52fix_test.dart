@@ -455,11 +455,9 @@ void main() {
       'android/app/src/main/kotlin/com/hutatsu/app/dexgate/DexTrust.kt',
     ).readAsStringSync();
     expect(source, contains('apkContentsSigners'));
-    expect(
-      source,
-      isNot(contains('signingCertificateHistory')),
-      reason: 'lineage history must not pose as the current signer set',
-    );
+    // Single-signer archive fallback may read history, but only its
+    // LAST entry (active signer), never the whole lineage.
+    expect(source, contains('signingCertificateHistory.last()'));
   });
 
   test('Mihon installs into the mihon directory boot verification reads', () {

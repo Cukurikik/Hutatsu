@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Fix CI shard 11/13 2.3.33+23982: pin signer history terakhir saja + dynamic ratchet turun
 - Fix CI shard 7 2.3.32+23981: pin id string Aniyomi diperbarui (id string numerik kini sah)
 - Extension siap pasang 2.3.31+23980: repo bawaan kedua Hutatsu Extension (hutatsu-extensions, index array polos kini terbaca) + repo Aniyomi bawaan Cukurikik/Extension ter-seed; signer APK single-signer fallback signingCertificateHistory terakhir (Mihon/Aniyomi tidak lagi ditolak signer kosong); id sumber Aniyomi string terbaca
 - Bersihkan .monitor yang ikut ter-push 2.3.30+23979

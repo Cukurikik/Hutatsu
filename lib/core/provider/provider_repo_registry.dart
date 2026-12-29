@@ -265,7 +265,7 @@ class ProviderReposRegistry {
       final decoded = jsonDecode(utf8.decode(bytes));
       // Owner repo hutatsu-extensions publishes a bare JSON array of
       // sources (no {name,sources} wrapper); accept both shapes.
-      final Map<String, dynamic> manifest = decoded is List
+      final manifest = decoded is List
           ? {'name': 'Hutatsu Extension', 'sources': decoded}
           : decoded is Map<String, dynamic>
               ? decoded
