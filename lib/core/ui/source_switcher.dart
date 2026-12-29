@@ -507,6 +507,18 @@ SourceBuckets categorizedSources() {
 /// and search by content mode. Mirrors [categorizedSources]' own anime/movie
 /// bucketing default, so an id with no cached manifest type still counts as
 /// anime (matching today's behavior when a mode filter isn't applied).
+
+/// Maps a repo-manifest type string to [ProviderType]. `drama`
+/// (hutatsu-extensions `drakor`) is a video type with no enum value
+/// of its own: it behaves as `movie` everywhere (Streaming mode,
+/// movies bucket in [categorizedSources], search, home, player --
+/// same JS contract), instead of silently falling back to `anime`.
+ProviderType providerTypeFromManifestType(String? t) {
+  if (t == null) return ProviderType.anime;
+  if (t == 'drama') return ProviderType.movie;
+  return ProviderType.values.asNameMap()[t] ?? ProviderType.anime;
+}
+
 ProviderType sourceTypeOf(EntityId id) {
   // Hutatsu Mode's pseudo source has no manifest to type — its "type" is
   // whatever catalogue kind is currently browsed. `movie`/`anime`/`tv` all
@@ -567,9 +579,9 @@ ProviderType sourceTypeOf(EntityId id) {
   // watch-app-manga-novel-support). Fix then: read the loaded extension's
   // own declared type instead of assuming video-only.
   if (id.startsWith('ani:')) return ProviderType.anime; // Aniyomi is video-only
-  final t = sl<ProviderRegistry>().typeOf(SourceId(id));
-  if (t == null) return ProviderType.anime;
-  return ProviderType.values.asNameMap()[t] ?? ProviderType.anime;
+  return providerTypeFromManifestType(
+    sl<ProviderRegistry>().typeOf(SourceId(id)),
+  );
 }
 
 /// Same resolution as [sourceTypeOf], but reads a precomputed id->type map
@@ -613,9 +625,7 @@ ProviderType _typeOfFromMap(EntityId id, Map<String, String> typeMap) {
     };
   }
   if (id.startsWith('ani:')) return ProviderType.anime; // Aniyomi is video-only
-  final t = typeMap[id];
-  if (t == null) return ProviderType.anime;
-  return ProviderType.values.asNameMap()[t] ?? ProviderType.anime;
+  return providerTypeFromManifestType(typeMap[id]);
 }
 
 /// Splits video rows by the ecosystem they came from — Hutatsu's own JS
