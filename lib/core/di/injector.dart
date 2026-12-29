@@ -2045,8 +2045,6 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   await scheduleDefaultRepoSeed(
     repos: repos,
     registry: registry,
-    // Same manager instance that loaded the bundled extractors above,
-    // so repo extractors register in the same JS runtime.
     onLoadExtractor: (id, js) =>
         manager.loadExtractor(extractorId: id, jsSource: js),
   );

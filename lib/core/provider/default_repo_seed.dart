@@ -166,6 +166,9 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
 }
 
 
+void _logNonFatal(String what, Object e) =>
+    ErrorReporting.debug('$what failed (non-fatal): $e');
+
 /// Boot wiring: seed in the background so boot is never held on
 /// the network. Failures are non-fatal and logged without the
 /// index URL.
@@ -185,7 +188,7 @@ Future<void> scheduleDefaultRepoSeed({
   unawaited(
     ensureDefaultRepoSeed(repos: repos, registry: registry).catchError(
       (Object e) {
-        ErrorReporting.debug('default repo seed failed (non-fatal): $e');
+        _logNonFatal('default repo seed', e);
         return const DefaultRepoSeedResult(
           seeded: false,
           installed: 0,
@@ -203,7 +206,7 @@ Future<void> scheduleDefaultRepoSeed({
     marker: kSecondDefaultRepoSeedMarker,
     installTypes: kSecondDefaultRepoInstallTypes,
   ).catchError((Object e) {
-    ErrorReporting.debug('default repo seed failed (non-fatal): $e');
+    _logNonFatal('default repo seed', e);
     return const DefaultRepoSeedResult(
       seeded: false,
       installed: 0,
@@ -227,7 +230,7 @@ Future<void> scheduleDefaultRepoSeed({
           onLoadExtractor: onLoadExtractor,
         ),
       ).catchError((Object e) {
-        ErrorReporting.debug('repo extractor sync failed (non-fatal): $e');
+        _logNonFatal('repo extractor sync', e);
         return const ExtractorSyncResult(
           loaded: 0,
           failed: 1,
@@ -281,7 +284,7 @@ Future<ExtractorSyncResult> syncDefaultRepoExtractors({
     );
   }
   final loadedIds = <String>{};
-  final fresh = <Map<String, dynamic>>[];
+  final fresh = <Map<String, Object?>>[];
   final result = await syncRepoExtractors(
     dio: repos.dio,
     manifestUrl: const WebUrl(kSecondDefaultRepoUrl),
@@ -320,7 +323,7 @@ Future<ExtractorSyncResult> syncDefaultRepoExtractors({
       await onLoadExtractor(ExtractorId(id), js);
       fromCache++;
     } catch (e) {
-      ErrorReporting.debug('[RepoExtractor] cache load $id failed: $e');
+      _logNonFatal('repo extractor cache load $id', e);
     }
   }
   return ExtractorSyncResult(

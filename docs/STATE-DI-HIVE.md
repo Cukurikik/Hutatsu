@@ -213,6 +213,7 @@ baris basi untuk box yang sudah hilang.
 | `reader_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/core/reading/reader_prefs.dart (boxName) | - |
 | `release_subscriptions` | lib/core/schedule/release_subscription_store.dart (boxName) | - |
 | `remote_prefs` | lib/core/backup/settings_backup.dart (boxNames); lib/features/companion/remote_prefs.dart (boxName) | - |
+| `repo_extractor_cache` | lib/core/provider/default_repo_seed.dart (kRepoExtractorCacheBox) | - |
 | `resume_positions` | lib/core/playback/resume_store.dart (boxName) | - |
 | `saved_links` | lib/core/share/saved_links_store.dart (boxName) | - |
 | `saved_searches` | lib/core/backup/settings_backup.dart (boxNames); lib/core/search/saved_search.dart (boxName) | - |

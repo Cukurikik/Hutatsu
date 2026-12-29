@@ -23,7 +23,7 @@ class RepoExtractor {
   final String file;
   final List<String> hosts;
 
-  factory RepoExtractor.fromJson(Map<String, dynamic> json) {
+  factory RepoExtractor.fromJson(Map<String, Object?> json) {
     final id = (json['id'] as String?)?.trim() ?? '';
     final name = (json['name'] as String?)?.trim() ?? '';
     final version = (json['version'] as String?)?.trim() ?? '1.0.0';
@@ -58,7 +58,7 @@ class RepoExtractor {
     );
   }
 
-  Map<String, dynamic> toJson() => {
+  Map<String, Object?> toJson() => {
         'id': id,
         'name': name,
         'version': version,
@@ -75,7 +75,7 @@ List<RepoExtractor> parseExtractorsManifest(String body) {
   }
   return decoded
       .whereType<Map>()
-      .map((m) => RepoExtractor.fromJson(Map<String, dynamic>.from(m)))
+      .map((m) => RepoExtractor.fromJson({for (final e in m.entries) '${e.key}': e.value}))
       .toList(growable: false);
 }
 

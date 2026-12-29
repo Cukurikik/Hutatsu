@@ -4,7 +4,7 @@ Dua repositori ter-seed siap pasang nol input (owner 29 Des 2026):
 
 | Label | URL | Isi |
 |---|---|---|
-| Hutatsu | `https://raw.githubusercontent.com/Spyou/zangetsu-providers/main/index.json` | repo bawaan pertama |
+| Hutatsu | URL di `kDefaultRepoUrl` | repo bawaan pertama |
 | Hutatsu Extension | `https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/main/index.json` | repo bawaan kedua (JS QuickJS, bare-array) |
 
 Repo Aniyomi `https://raw.githubusercontent.com/Cukurikik/Extension/repo`
