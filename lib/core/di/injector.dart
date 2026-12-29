@@ -2042,7 +2042,12 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   }
 
   await seedBuiltinSources(registry);
-  await scheduleDefaultRepoSeed(repos: repos, registry: registry);
+  await scheduleDefaultRepoSeed(
+    repos: repos,
+    registry: registry,
+    onLoadExtractor: (id, js) =>
+        manager.loadExtractor(extractorId: id, jsSource: js),
+  );
   // Push every saved per-provider settings row into the runtime so the
   // first provider call sees the user's choices. Strip the repoUrl prefix
   // off the composite key → sourceId.
