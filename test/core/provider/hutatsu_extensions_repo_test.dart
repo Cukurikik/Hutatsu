@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+import 'package:hutatsu/core/cache/index_cache.dart';
 import 'package:hutatsu/core/provider/default_repo_seed.dart';
 import 'package:hutatsu/core/provider/provider_repo_registry.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
@@ -54,13 +57,25 @@ void main() {
     expect(skippedMusic.first.id, EntityId('radio-browser'));
   });
 
-  test('resolveFileUrl joins relative provider paths against manifest directory', () {
-    final animestream = sources.firstWhere((s) => s.id == EntityId('animestream'));
-    final resolved = _resolveFileUrlForTest(repo, animestream);
-    expect(
-      resolved,
-      'https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/main/providers/animestream.js',
-    );
+  test('resolveFileUrl joins relative provider paths against manifest directory', () async {
+    final dir = await Directory.systemTemp.createTemp('hutatsu-ext-repo-test');
+    try {
+      Hive.init(dir.path);
+      final repos = ProviderReposRegistry(
+        dio: Dio(),
+        indexCache: IndexCache(boxName: 'index_cache_ext_repo_test'),
+      );
+      final animestream = sources.firstWhere((s) => s.id == EntityId('animestream'));
+      expect(
+        repos.resolveFileUrl(repo, animestream),
+        const DownloadUrl(
+          'https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/main/providers/animestream.js',
+        ),
+      );
+    } finally {
+      await Hive.close();
+      await dir.delete(recursive: true);
+    }
   });
 
   test('resolveLogoUrl preserves absolute favicon URLs', () {
@@ -70,15 +85,4 @@ void main() {
       ImageUrl('https://anichin.my/favicon.ico'),
     );
   });
-}
-
-String _resolveFileUrlForTest(ProviderRepo repo, RepoSource source) {
-  if (source.file.startsWith('http://') || source.file.startsWith('https://')) {
-    return source.file;
-  }
-  final uri = Uri.parse(repo.url);
-  final segs = List<String>.from(uri.pathSegments);
-  if (segs.isNotEmpty) segs.removeLast();
-  final dir = segs.isEmpty ? '' : '${segs.join('/')}/';
-  return uri.replace(path: '/$dir${source.file}').toString();
 }

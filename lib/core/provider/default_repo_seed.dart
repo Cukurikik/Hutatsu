@@ -7,6 +7,7 @@ import 'package:hutatsu/core/types/id_url_types.dart';
 
 import 'provider_registry.dart';
 import 'provider_repo_registry.dart';
+import 'repo_extractor.dart';
 
 /// Owner order 23 Dec 2026: this repository is the built-in default
 /// for anime, film, comic and novel -- not Stremio. The manifest
@@ -89,6 +90,7 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
   String label = kDefaultRepoLabel,
   String marker = 'seeded_v1',
   Set<String> installTypes = kDefaultRepoInstallTypes,
+  Future<void> Function(ExtractorId id, String jsSource)? onLoadExtractor,
 }) async {
   const boxName = 'default_repo_seed';
   final box = Hive.isBoxOpen(boxName)
@@ -144,6 +146,18 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
     } catch (e) {
       failed++;
       ErrorReporting.debug('[DefaultRepoSeed] install ${source.id} failed: $e');
+    }
+  }
+  if (onLoadExtractor != null) {
+    final exResult = await syncRepoExtractors(
+      dio: repos.dio,
+      manifestUrl: WebUrl(repoUrl),
+      onLoadExtractor: onLoadExtractor,
+    );
+    if (exResult.failed > 0) {
+      ErrorReporting.debug(
+        '[DefaultRepoSeed] extractor sync had ${exResult.failed} failure(s)',
+      );
     }
   }
   final done = failed == 0;
