@@ -650,6 +650,7 @@ void main() {
       'dexgate',
       'download',
       'echo',
+      'extension',
       'ireader',
       'kotatsu',
       'mihon',
@@ -793,6 +794,22 @@ void main() {
           'TsundokuExtensionLoader.kt': 3,
         },
       },
+      // Secondary APK extension (POC): kode ekstensi berjalan
+      // out-of-process di APK-nya sendiri, host hanya discovery
+      // (queries intent BIND_SERVICE, tanpa uses-permission baru)
+      // + bind Binder IPC. Nol loader DEX/refleksi/network/file/
+      // prefs/WebView; permukaan pkg = queryIntentServices +
+      // getPackageInfo (metadata + signing certificates) di
+      // HutatsuExtensionDiscovery.kt, 8 situs PackageManager.
+      'extension': {
+        'network': {},
+        'file': {},
+        'prefs': {},
+        'webview': {},
+        'pkg': {
+          'HutatsuExtensionDiscovery.kt': 8,
+        },
+      },
       // Siklus47 jarum review46 #4: cast/download/tiles dulu hanya
       // dipin nama dir, danger/kategori tidak discan. Kini masuk
       // peta yang sama (basis 2f6b74a9: cast 2 file + tiles 1 file
@@ -879,6 +896,7 @@ void main() {
       },
       'mihon': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'tsundoku': {'OkHttpClient': {}, 'HttpURLConnection': {}},
+      'extension': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'cast': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'download': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'tiles': {'OkHttpClient': {}, 'HttpURLConnection': {}},
