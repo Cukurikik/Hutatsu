@@ -182,7 +182,10 @@ android {
         }
     }
 
-    buildFeatures { prefab = true }
+    buildFeatures {
+        prefab = true
+        aidl = true
+    }
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
