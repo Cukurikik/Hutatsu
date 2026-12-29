@@ -272,7 +272,7 @@ void main() {
           .where((r) => r.nsfw == SuggestedRepoNsfw.clean)
           .map((r) => r.name)
           .toList();
-      expect(clean, ['Hutatsu', 'Swakshan (anime)']);
+      expect(clean, ['Hutatsu', 'Hutatsu Aniyomi', 'Swakshan (anime)']);
       final mixed = kSuggestedRepos
           .where((r) => r.nsfw == SuggestedRepoNsfw.mixed)
           .map((r) => r.name)
