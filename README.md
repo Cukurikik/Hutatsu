@@ -99,7 +99,7 @@ Antarmuka tersedia dalam **12 bahasa antarmuka**.
 
 | Pengujian | Bahasa antarmuka | Saran satu-ketuk | Add-on Stremio |
 | :---: | :---: | :---: | :---: |
-| **14646** | **12** | **88** | **557** |
+| **14646** | **12** | **90** | **557** |
 
 ---
 
