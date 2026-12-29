@@ -55,7 +55,6 @@ const Set<String> kSecondDefaultRepoInstallTypes = {
   'anime',
   'movie',
   'drama',
-  'music',
 };
 
 class DefaultRepoSeedResult {

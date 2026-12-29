@@ -181,7 +181,7 @@ void main() {
       installTypes: kSecondDefaultRepoInstallTypes,
     );
     expect(result.seeded, isTrue);
-    expect(result.installed, 2);
+    expect(result.installed, 1);
     expect(repos.get(const WebUrl(kSecondDefaultRepoUrl))!.displayName,
         'Hutatsu Extension');
   });

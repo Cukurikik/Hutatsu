@@ -44,9 +44,14 @@ void main() {
       expect(s.name.isNotEmpty, isTrue);
       expect(s.version.isNotEmpty, isTrue);
       expect(s.file.startsWith('providers/'), isTrue);
-      expect(kSecondDefaultRepoInstallTypes.contains(s.type), isTrue,
-          reason: '${s.id} has type ${s.type} not in kSecondDefaultRepoInstallTypes');
     }
+    final installable = sources
+        .where((s) => kSecondDefaultRepoInstallTypes.contains(s.type))
+        .toList();
+    final skippedMusic = sources.where((s) => s.type == 'music').toList();
+    expect(installable.length, 13);
+    expect(skippedMusic.length, 1);
+    expect(skippedMusic.first.id, EntityId('radio-browser'));
   });
 
   test('resolveFileUrl joins relative provider paths against manifest directory', () {
