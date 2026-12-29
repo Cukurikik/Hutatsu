@@ -187,6 +187,7 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
 Future<void> scheduleDefaultRepoSeed({
   required ProviderReposRegistry repos,
   required ProviderRegistry registry,
+  Future<void> Function(ExtractorId id, String jsSource)? onLoadExtractor,
 }) async {
   for (final seed in [
     ensureDefaultRepoSeed(repos: repos, registry: registry),
@@ -197,6 +198,9 @@ Future<void> scheduleDefaultRepoSeed({
       label: kSecondDefaultRepoLabel,
       marker: 'seeded_hutatsu_extensions_v1',
       installTypes: kSecondDefaultRepoInstallTypes,
+      // Only the second (hutatsu-extensions) repo may ship repo
+      // extractors; the first repo never receives this callback.
+      onLoadExtractor: onLoadExtractor,
     ),
   ]) {
     unawaited(

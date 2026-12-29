@@ -84,7 +84,8 @@ void main() {
     }
     expect(kDefaultRepoLabel, 'Hutatsu');
     final tile = kSuggestedRepos.singleWhere(
-      (r) => r.format == SuggestedRepoFormat.hutatsu && r.url == kDefaultRepoUrl,
+      (r) =>
+          r.format == SuggestedRepoFormat.hutatsu && r.url == kDefaultRepoUrl,
     );
     expect(tile.name, 'Hutatsu');
     expect(tile.url, kDefaultRepoUrl);
@@ -167,8 +168,22 @@ void main() {
   });
   test('second Hutatsu repo bare-array index seeds drama+music', () async {
     final bare = jsonEncode([
-      {'id': 'dra1', 'name': 'Dra One', 'version': '1.0.0', 'type': 'drama', 'lang': 'id', 'file': 'providers/dra1.js'},
-      {'id': 'mus1', 'name': 'Mus One', 'version': '1.0.0', 'type': 'music', 'lang': 'id', 'file': 'providers/mus1.js'},
+      {
+        'id': 'dra1',
+        'name': 'Dra One',
+        'version': '1.0.0',
+        'type': 'drama',
+        'lang': 'id',
+        'file': 'providers/dra1.js',
+      },
+      {
+        'id': 'mus1',
+        'name': 'Mus One',
+        'version': '1.0.0',
+        'type': 'music',
+        'lang': 'id',
+        'file': 'providers/mus1.js',
+      },
     ]);
     final repos = reposWith(bare);
     final reg = registry();
@@ -182,9 +197,61 @@ void main() {
     );
     expect(result.seeded, isTrue);
     expect(result.installed, 1);
-    expect(repos.get(const WebUrl(kSecondDefaultRepoUrl))!.displayName,
-        'Hutatsu Extension');
+    expect(
+      repos.get(const WebUrl(kSecondDefaultRepoUrl))!.displayName,
+      'Hutatsu Extension',
+    );
   });
+
+  test(
+    'scheduleDefaultRepoSeed loads extractors only for second repo',
+    () async {
+      final requested = <String>[];
+      final dio = Dio()
+        ..httpClientAdapter = _RoutingAdapter((options) {
+          requested.add(options.uri.toString());
+          if (options.uri.path.endsWith('/extractors.json')) {
+            return ResponseBody.fromString(
+              jsonEncode([
+                {
+                  'id': 'repoex',
+                  'name': 'Repo Ex',
+                  'version': '1.0.0',
+                  'file': 'extractors/repoex.js',
+                  'hosts': ['repoex.example'],
+                },
+              ]),
+              200,
+            );
+          }
+          if (options.uri.path.endsWith('/extractors/repoex.js')) {
+            return ResponseBody.fromString(
+              'function getInfo(){return{hosts:["repoex.example"]};}',
+              200,
+            );
+          }
+          // Both repo manifests: empty bare array installs nothing.
+          return ResponseBody.fromString('[]', 200);
+        });
+      final repos = ProviderReposRegistry(
+        dio: dio,
+        indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+      );
+      final loaded = <String>[];
+      await scheduleDefaultRepoSeed(
+        repos: repos,
+        registry: registry(),
+        onLoadExtractor: (id, js) async => loaded.add(id),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(loaded, ['repoex']);
+      // extractors.json fetched exactly once, for the second repo only.
+      expect(requested.where((u) => u.endsWith('/extractors.json')).toList(), [
+        'https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/'
+            'main/extractors.json',
+      ]);
+    },
+  );
 
   test('default Aniyomi repo seeded once, removal sticks', () async {
     expect(await ensureDefaultAniyomiRepoSeed(), isTrue);
@@ -194,7 +261,6 @@ void main() {
     expect(await ensureDefaultAniyomiRepoSeed(), isFalse);
     expect(box.values, isEmpty);
   });
-
 }
 
 class _ManifestAdapter implements HttpClientAdapter {
@@ -254,4 +320,19 @@ class _NoopLoader implements ProviderRuntimeLoader {
 
   @override
   void remove(EntityId id) {}
+}
+
+class _RoutingAdapter implements HttpClientAdapter {
+  _RoutingAdapter(this.handler);
+  final ResponseBody Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => handler(options);
+
+  @override
+  void close({bool force = false}) {}
 }
