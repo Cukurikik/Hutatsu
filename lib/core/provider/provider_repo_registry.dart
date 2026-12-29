@@ -60,7 +60,7 @@ class RepoSource {
   @JsonKey(defaultValue: '1.0.0')
   final String version;
 
-  /// `'anime'` or `'movie'`.
+  /// `'anime'`, `'movie'`, `'drama'`, or `'music'`.
   @JsonKey(defaultValue: 'anime')
   final String type;
   @JsonKey(defaultValue: 'en')
