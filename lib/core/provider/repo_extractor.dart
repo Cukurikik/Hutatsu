@@ -142,6 +142,7 @@ class ExtractorSyncResult {
     required this.notFound,
     this.skippedReserved = 0,
     this.fromCache = 0,
+    this.skippedRemoved = false,
   });
 
   final int loaded;
@@ -153,6 +154,10 @@ class ExtractorSyncResult {
 
   /// Extractors loaded from the offline cache instead of the wire.
   final int fromCache;
+
+  /// True when sync was skipped because the user removed the repo
+  /// (seed marker done but repo no longer registered).
+  final bool skippedRemoved;
 }
 
 /// Optionally fetches a repo's sibling `extractors.json` and loads each

@@ -27,6 +27,12 @@ const String kDefaultRepoLabel = 'Hutatsu';
 const String kSecondDefaultRepoUrl =
     'https://raw.githubusercontent.com/Cukurikik/hutatsu-extensions/main/index.json';
 const String kSecondDefaultRepoLabel = 'Hutatsu Extension';
+
+/// One-shot seed marker for the second repo (box `default_repo_seed`).
+/// Marker done + repo absent from the registry means the user removed
+/// it, so extractor sync must stop too; marker not done means the seed
+/// is still pending (fresh install), so sync must not be skipped.
+const String kSecondDefaultRepoSeedMarker = 'seeded_hutatsu_extensions_v1';
 const String kDefaultAniyomiRepoUrl =
     'https://raw.githubusercontent.com/Cukurikik/Extension/repo';
 const String kDefaultAniyomiRepoIndexUrl =
@@ -176,39 +182,50 @@ Future<void> scheduleDefaultRepoSeed({
   required ProviderRegistry registry,
   Future<void> Function(ExtractorId id, String jsSource)? onLoadExtractor,
 }) async {
-  for (final seed in [
-    ensureDefaultRepoSeed(repos: repos, registry: registry),
-    ensureDefaultRepoSeed(
-      repos: repos,
-      registry: registry,
-      repoUrl: kSecondDefaultRepoUrl,
-      label: kSecondDefaultRepoLabel,
-      marker: 'seeded_hutatsu_extensions_v1',
-      installTypes: kSecondDefaultRepoInstallTypes,
+  unawaited(
+    ensureDefaultRepoSeed(repos: repos, registry: registry).catchError(
+      (Object e) {
+        ErrorReporting.debug('default repo seed failed (non-fatal): $e');
+        return const DefaultRepoSeedResult(
+          seeded: false,
+          installed: 0,
+          failed: 1,
+          skipped: false,
+        );
+      },
     ),
-  ]) {
-    unawaited(
-      seed.catchError(
-        (Object e) {
-          ErrorReporting.debug('default repo seed failed (non-fatal): $e');
-          return const DefaultRepoSeedResult(
-            seeded: false,
-            installed: 0,
-            failed: 1,
-            skipped: false,
-          );
-        },
-      ),
+  );
+  final secondSeed = ensureDefaultRepoSeed(
+    repos: repos,
+    registry: registry,
+    repoUrl: kSecondDefaultRepoUrl,
+    label: kSecondDefaultRepoLabel,
+    marker: kSecondDefaultRepoSeedMarker,
+    installTypes: kSecondDefaultRepoInstallTypes,
+  ).catchError((Object e) {
+    ErrorReporting.debug('default repo seed failed (non-fatal): $e');
+    return const DefaultRepoSeedResult(
+      seeded: false,
+      installed: 0,
+      failed: 1,
+      skipped: false,
     );
-  }
+  });
   // Extractors live only in the JS runtime, so they must be
   // re-synced every boot -- independent of the one-shot seed
   // marker above. Only the second repo ships repo extractors.
+  // Sync is chained AFTER the second seed settles (still unawaited
+  // at this level, so boot never waits on the network): on a fresh
+  // install the repo is registered by then, and the removal check
+  // in syncDefaultRepoExtractors can tell "user removed it"
+  // (marker done, repo absent) from "seed still pending".
   if (onLoadExtractor != null) {
     unawaited(
-      syncDefaultRepoExtractors(
-        repos: repos,
-        onLoadExtractor: onLoadExtractor,
+      secondSeed.then(
+        (_) => syncDefaultRepoExtractors(
+          repos: repos,
+          onLoadExtractor: onLoadExtractor,
+        ),
       ).catchError((Object e) {
         ErrorReporting.debug('repo extractor sync failed (non-fatal): $e');
         return const ExtractorSyncResult(
@@ -218,6 +235,8 @@ Future<void> scheduleDefaultRepoSeed({
         );
       }),
     );
+  } else {
+    unawaited(secondSeed);
   }
 }
 
@@ -227,11 +246,17 @@ const String kRepoExtractorCacheBox = 'repo_extractor_cache';
 
 /// Syncs the second repo's extractors into the JS runtime. Runs
 /// every boot (also when the seed marker is already done), in the
-/// background from [scheduleDefaultRepoSeed]. Fresh downloads are
-/// cached; when the wire fails, the cache is loaded instead so an
-/// offline boot keeps yesterday's extractors. A proven 404 clears
-/// the cache (repo declares no extractors anymore). No URL is
-/// logged.
+/// background from [scheduleDefaultRepoSeed], chained after the
+/// second seed settles. Fresh downloads are cached; when the wire
+/// fails, the cache is loaded instead so an offline boot keeps
+/// yesterday's extractors. A proven 404 clears the cache (repo
+/// declares no extractors anymore). No URL is logged.
+///
+/// Removal sticks: marker done + repo no longer registered means
+/// the user removed "Hutatsu Extension", so nothing is fetched or
+/// loaded and the cached JS is deleted. Marker not done (fresh
+/// install, seed pending or failed) is NOT a removal and sync
+/// proceeds.
 Future<ExtractorSyncResult> syncDefaultRepoExtractors({
   required ProviderReposRegistry repos,
   required Future<void> Function(ExtractorId id, String jsSource)
@@ -240,6 +265,21 @@ Future<ExtractorSyncResult> syncDefaultRepoExtractors({
   final box = Hive.isBoxOpen(kRepoExtractorCacheBox)
       ? Hive.box<Map>(kRepoExtractorCacheBox)
       : await openBoxSafely<Map>(kRepoExtractorCacheBox);
+  const markerBoxName = 'default_repo_seed';
+  final markerBox = Hive.isBoxOpen(markerBoxName)
+      ? Hive.box<Map>(markerBoxName)
+      : await openBoxSafely<Map>(markerBoxName);
+  final seedDone =
+      markerBox.get(kSecondDefaultRepoSeedMarker)?['done'] == true;
+  if (seedDone && !repos.has(const WebUrl(kSecondDefaultRepoUrl))) {
+    await box.delete(kSecondDefaultRepoUrl);
+    return const ExtractorSyncResult(
+      loaded: 0,
+      failed: 0,
+      notFound: false,
+      skippedRemoved: true,
+    );
+  }
   final loadedIds = <String>{};
   final fresh = <Map<String, dynamic>>[];
   final result = await syncRepoExtractors(

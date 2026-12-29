@@ -254,10 +254,13 @@ void main() {
   );
 
   test('extractor sync runs even when seed marker already done', () async {
-    // Pre-mark both seeds done: seed must skip, extractor sync must not.
+    // Pre-mark both seeds done and keep the second repo registered:
+    // seed must skip, extractor sync must not.
     final markerBox = await Hive.openBox<Map>('default_repo_seed');
     await markerBox.put('seeded_v1', {'done': true});
     await markerBox.put('seeded_hutatsu_extensions_v1', {'done': true});
+    await Hive.box<Map>(ProviderReposRegistry.boxName)
+        .put(kSecondDefaultRepoUrl, {'url': kSecondDefaultRepoUrl});
     final dio = Dio()
       ..httpClientAdapter = _RoutingAdapter((options) {
         if (options.uri.path.endsWith('/extractors.json')) {
@@ -339,6 +342,142 @@ void main() {
     );
     expect(cached.fromCache, 1);
     expect(loaded, ['repoex']);
+  });
+
+  // Owner 29 Dec 2026 (ext focus): removing "Hutatsu Extension"
+  // must stop extractor sync too, and clear the cached JS.
+  test('repo removed + marker done: no sync, cache cleared', () async {
+    final markerBox = await Hive.openBox<Map>('default_repo_seed');
+    await markerBox.put(kSecondDefaultRepoSeedMarker, {'done': true});
+    final cacheBox = await Hive.openBox<Map>(kRepoExtractorCacheBox);
+    await cacheBox.put(kSecondDefaultRepoUrl, {
+      'entries': [
+        {
+          'id': 'repoex',
+          'hosts': ['repoex.example'],
+          'js': 'function getInfo(){return{hosts:["repoex.example"]};}',
+        },
+      ],
+    });
+    var requests = 0;
+    final dio = Dio()
+      ..httpClientAdapter = _RoutingAdapter((options) {
+        requests++;
+        return ResponseBody.fromString('[]', 200);
+      });
+    final repos = ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+    final loaded = <String>[];
+    final result = await syncDefaultRepoExtractors(
+      repos: repos,
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(result.skippedRemoved, isTrue);
+    expect(result.loaded, 0);
+    expect(loaded, isEmpty);
+    expect(requests, 0);
+    expect(cacheBox.get(kSecondDefaultRepoUrl), isNull);
+  });
+
+  test('fresh install (no repo, marker not done) still syncs', () async {
+    final dio = Dio()
+      ..httpClientAdapter = _RoutingAdapter((options) {
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString(
+            jsonEncode([
+              {
+                'id': 'repoex',
+                'name': 'Repo Ex',
+                'version': '1.0.0',
+                'file': 'extractors/repoex.js',
+                'hosts': ['repoex.example'],
+              },
+            ]),
+            200,
+          );
+        }
+        return ResponseBody.fromString(
+          'function getInfo(){return{hosts:["repoex.example"]};}',
+          200,
+        );
+      });
+    final repos = ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+    final loaded = <String>[];
+    final result = await syncDefaultRepoExtractors(
+      repos: repos,
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(result.skippedRemoved, isFalse);
+    expect(loaded, ['repoex']);
+  });
+
+  test('offline + repo present falls back to cache', () async {
+    final markerBox = await Hive.openBox<Map>('default_repo_seed');
+    await markerBox.put(kSecondDefaultRepoSeedMarker, {'done': true});
+    await Hive.box<Map>(ProviderReposRegistry.boxName)
+        .put(kSecondDefaultRepoUrl, {'url': kSecondDefaultRepoUrl});
+    final cacheBox = await Hive.openBox<Map>(kRepoExtractorCacheBox);
+    await cacheBox.put(kSecondDefaultRepoUrl, {
+      'entries': [
+        {
+          'id': 'repoex',
+          'hosts': ['repoex.example'],
+          'js': 'function getInfo(){return{hosts:["repoex.example"]};}',
+        },
+      ],
+    });
+    final dio = Dio()
+      ..httpClientAdapter = _RoutingAdapter(
+        (options) => ResponseBody.fromString('down', 500),
+      );
+    final repos = ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+    final loaded = <String>[];
+    final result = await syncDefaultRepoExtractors(
+      repos: repos,
+      onLoadExtractor: (id, js) async => loaded.add(id),
+    );
+    expect(result.skippedRemoved, isFalse);
+    expect(result.fromCache, 1);
+    expect(loaded, ['repoex']);
+    expect(cacheBox.get(kSecondDefaultRepoUrl), isNotNull);
+  });
+
+  test('sync runs after second seed settles, not in parallel', () async {
+    final requested = <String>[];
+    final dio = Dio()
+      ..httpClientAdapter = _RoutingAdapter((options) {
+        requested.add(options.uri.toString());
+        if (options.uri.path.endsWith('/extractors.json')) {
+          return ResponseBody.fromString('[]', 200);
+        }
+        return ResponseBody.fromString('[]', 200);
+      });
+    final repos = ProviderReposRegistry(
+      dio: dio,
+      indexCache: IndexCache(boxName: 'index_cache_seed_test'),
+    );
+    await scheduleDefaultRepoSeed(
+      repos: repos,
+      registry: registry(),
+      onLoadExtractor: (id, js) async {},
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final seedIdx = requested.indexWhere(
+      (u) => u == kSecondDefaultRepoUrl,
+    );
+    final syncIdx = requested.indexWhere(
+      (u) => u.endsWith('/extractors.json'),
+    );
+    expect(seedIdx, greaterThanOrEqualTo(0));
+    expect(syncIdx, greaterThan(seedIdx));
   });
 
   test('default Aniyomi repo seeded once, removal sticks', () async {
