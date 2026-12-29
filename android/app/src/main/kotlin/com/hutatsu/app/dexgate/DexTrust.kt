@@ -130,10 +130,14 @@ object ApkTrust {
                 .orEmpty()
             when {
                 current.isNotEmpty() -> current
-                // Legacy current-signer field, populated because
-                // GET_SIGNATURES is always requested above. Still
-                // current signers only, never lineage history
-                // (R52 review MEDIUM-7).
+                // Single-signer APKs on some ROMs return empty
+                // apkContentsSigners for archive files; Mihon reads
+                // signingCertificateHistory in that branch. Take only
+                // the LAST history entry (the active signer), never
+                // the whole lineage (R52 review MEDIUM-7).
+                signingInfo?.hasMultipleSigners() == false &&
+                    !signingInfo.signingCertificateHistory.isNullOrEmpty() ->
+                    listOf(signingInfo.signingCertificateHistory.last().toByteArray())
                 else -> pkgInfo.signatures?.map { it.toByteArray() }
                     ?: emptyList()
             }

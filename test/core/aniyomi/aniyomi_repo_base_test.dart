@@ -67,4 +67,15 @@ void main() {
       'https://raw.githubusercontent.com/salmanbappi/extensions-repo/main/apk/x-v1.apk',
     );
   });
+  test('owner Extension index string source ids parse', () {
+    const json = '[{"name":"Aniyomi: AniWatch","pkg":"eu.kanade.tachiyomi.animeextension.en.aniwatch","apk":"aniyomi-en.aniwatch-v14.4-release.apk","lang":"en","code":4,"version":"14.4","nsfw":0,"sources":[{"name":"AniWatch","lang":"en","id":"8875918538894472758","baseUrl":"https://aniwatchtv.ws"}]}]';
+    final entries = AniyomiRepo.parseIndex(json,
+        repoBaseUrl: RepoUrl(
+            'https://raw.githubusercontent.com/Cukurikik/Extension/repo'));
+    expect(entries, hasLength(1));
+    expect(entries.single.sources.single.id.toString(), '8875918538894472758');
+    expect(entries.single.apkUrl,
+        'https://raw.githubusercontent.com/Cukurikik/Extension/repo/apk/aniyomi-en.aniwatch-v14.4-release.apk');
+  });
+
 }

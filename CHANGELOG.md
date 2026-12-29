@@ -14,6 +14,7 @@ perilaku/tampilan), `Deprecated` (akan dihapus), `Removed` (dihapus),
 kosong tidak ditampilkan.
 
 ## [Unreleased]
+- Extension siap pasang 2.3.31+23980: repo bawaan kedua Hutatsu Extension (hutatsu-extensions, index array polos kini terbaca) + repo Aniyomi bawaan Cukurikik/Extension ter-seed; signer APK single-signer fallback signingCertificateHistory terakhir (Mihon/Aniyomi tidak lagi ditolak signer kosong); id sumber Aniyomi string terbaca
 - Bersihkan .monitor yang ikut ter-push 2.3.30+23979
 - Fix CI shard 0 2.3.29+23978: unused_catch_stack st di fallback MediaKit
 - Fix CI shard 13 2.3.28+23977: ErrorReporting count 56>55 dicabut logError boot, test Overview Hive openBox via runAsync (timeout fake-async CI)

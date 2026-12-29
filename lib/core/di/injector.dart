@@ -2063,6 +2063,7 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
       if (!Hive.isBoxOpen('aniyomi_repos')) {
         await openBoxSafely<String>('aniyomi_repos');
       }
+      await ensureDefaultAniyomiRepoSeed();
       // Icon URLs picked up from repo indexes, read synchronously by the
       // source picker. Shared with Mihon.
       if (!Hive.isBoxOpen(SourceIconStore.boxName)) {

@@ -689,9 +689,10 @@ void main() {
       final hutatsu = kSuggestedRepos
           .where((r) => r.format == SuggestedRepoFormat.hutatsu)
           .toList();
-      expect(hutatsu, hasLength(1));
-      expect(hutatsu.single.name, 'Hutatsu');
-      expect(hutatsu.single.url, kDefaultRepoUrl);
+      expect(hutatsu, hasLength(2));
+      expect(hutatsu.first.name, 'Hutatsu');
+      expect(hutatsu.first.url, kDefaultRepoUrl);
+      expect(hutatsu.last.url, kSecondDefaultRepoUrl);
     });
 
     test('discord rich presence is not configured under the old app', () {

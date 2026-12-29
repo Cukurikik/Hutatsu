@@ -145,6 +145,24 @@ const List<SuggestedRepo> kSuggestedRepos = [
     url: kDefaultRepoUrl,
     nsfw: SuggestedRepoNsfw.clean,
   ),
+  // Owner order 29 Dec 2026: second built-in Hutatsu JS repository,
+  // index verified live (14 entries anime/movie/drama/music).
+  SuggestedRepo(
+    name: kSecondDefaultRepoLabel,
+    format: SuggestedRepoFormat.hutatsu,
+    kind: SuggestedRepoKind.anime,
+    url: kSecondDefaultRepoUrl,
+    nsfw: SuggestedRepoNsfw.unverified,
+  ),
+  // Owner order 29 Dec 2026: built-in Aniyomi repository, index
+  // verified live (8 entries en/id, nsfw:0).
+  SuggestedRepo(
+    name: 'Hutatsu Aniyomi',
+    format: SuggestedRepoFormat.aniyomi,
+    kind: SuggestedRepoKind.anime,
+    url: kDefaultAniyomiRepoUrl,
+    nsfw: SuggestedRepoNsfw.clean,
+  ),
   // Mangayomi — Swakshan anime sampled index: 15 entries, all
   // `isNsfw: false`. The manga index makes no clean claim here.
   SuggestedRepo(

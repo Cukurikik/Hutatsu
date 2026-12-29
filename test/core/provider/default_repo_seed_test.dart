@@ -84,7 +84,7 @@ void main() {
     }
     expect(kDefaultRepoLabel, 'Hutatsu');
     final tile = kSuggestedRepos.singleWhere(
-      (r) => r.format == SuggestedRepoFormat.hutatsu,
+      (r) => r.format == SuggestedRepoFormat.hutatsu && r.url == kDefaultRepoUrl,
     );
     expect(tile.name, 'Hutatsu');
     expect(tile.url, kDefaultRepoUrl);
@@ -165,6 +165,36 @@ void main() {
     );
     expect(manager.installations, isEmpty);
   });
+  test('second Hutatsu repo bare-array index seeds drama+music', () async {
+    final bare = jsonEncode([
+      {'id': 'dra1', 'name': 'Dra One', 'version': '1.0.0', 'type': 'drama', 'lang': 'id', 'file': 'providers/dra1.js'},
+      {'id': 'mus1', 'name': 'Mus One', 'version': '1.0.0', 'type': 'music', 'lang': 'id', 'file': 'providers/mus1.js'},
+    ]);
+    final repos = reposWith(bare);
+    final reg = registry();
+    final result = await ensureDefaultRepoSeed(
+      repos: repos,
+      registry: reg,
+      repoUrl: kSecondDefaultRepoUrl,
+      label: kSecondDefaultRepoLabel,
+      marker: 'seeded_hutatsu_extensions_v1',
+      installTypes: kSecondDefaultRepoInstallTypes,
+    );
+    expect(result.seeded, isTrue);
+    expect(result.installed, 2);
+    expect(repos.get(const WebUrl(kSecondDefaultRepoUrl))!.displayName,
+        'Hutatsu Extension');
+  });
+
+  test('default Aniyomi repo seeded once, removal sticks', () async {
+    expect(await ensureDefaultAniyomiRepoSeed(), isTrue);
+    final box = Hive.box<String>('aniyomi_repos');
+    expect(box.values, contains(kDefaultAniyomiRepoUrl));
+    await box.clear();
+    expect(await ensureDefaultAniyomiRepoSeed(), isFalse);
+    expect(box.values, isEmpty);
+  });
+
 }
 
 class _ManifestAdapter implements HttpClientAdapter {

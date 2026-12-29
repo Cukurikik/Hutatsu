@@ -263,10 +263,14 @@ class ProviderReposRegistry {
         : existing?.customName;
     ProviderRepo parseManifest(List<int> bytes, DateTime syncedAt) {
       final decoded = jsonDecode(utf8.decode(bytes));
-      if (decoded is! Map<String, dynamic>) {
-        throw const FormatException('manifest is not a JSON object');
-      }
-      final rawSources = decoded['sources'];
+      // Owner repo hutatsu-extensions publishes a bare JSON array of
+      // sources (no {name,sources} wrapper); accept both shapes.
+      final Map<String, dynamic> manifest = decoded is List
+          ? {'name': 'Hutatsu Extension', 'sources': decoded}
+          : decoded is Map<String, dynamic>
+              ? decoded
+              : throw const FormatException('manifest is not a JSON object');
+      final rawSources = manifest['sources'];
       if (rawSources is! List) {
         throw const FormatException('manifest has no sources list');
       }
@@ -281,8 +285,8 @@ class ProviderReposRegistry {
       }
       return ProviderRepo(
         url: WebUrl(trimmed),
-        name: (decoded['name'] as String?) ?? 'Unnamed repo',
-        description: (decoded['description'] as String?) ?? '',
+        name: (manifest['name'] as String?) ?? 'Unnamed repo',
+        description: (manifest['description'] as String?) ?? '',
         sources: sources,
         customName: resolvedCustomName,
         lastSyncedAt: syncedAt,

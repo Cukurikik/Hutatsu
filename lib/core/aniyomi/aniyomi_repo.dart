@@ -38,6 +38,8 @@ class AniyomiRepoSource {
     return AniyomiRepoSource(
       id: EntityNumericId(switch (json['id']) {
         num value => value.toInt(),
+        // Owner Extension repo index.min.json carries ids as strings.
+        String value => int.parse(value),
         final other => (other as num).toInt(),
       }),
       lang: switch (json['lang']) {
