@@ -1648,14 +1648,11 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   );
   sl.registerSingleton<TrackerHub>(
     await TrackerHub.withPersistentQueue([
-      sl<AniListService>(),
-      sl<MalService>(),
-      sl<SimklService>(),
+      sl<AniListService>(), sl<MalService>(), sl<SimklService>(),
       // Reading-only: MangaBaka has no anime library, so TrackerHub.forMode
       // keeps it out of anime contexts the way it already keeps Simkl out of
       // reading ones.
-      sl<MangaBakaService>(),
-      sl<BetaSeriesService>(),
+      sl<MangaBakaService>(), sl<BetaSeriesService>(),
     ]),
   );
   // Manual match corrections (the sync sheet's "Change match"): show → chosen
@@ -1665,10 +1662,8 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   // TV relay: packs/unpacks tracker sessions to move a login from phone to TV.
   sl.registerLazySingleton<TrackerRelay>(
     () => TrackerRelay({
-      'anilist': sl<AniListService>(),
-      'mal': sl<MalService>(),
-      'simkl': sl<SimklService>(),
-      'mangabaka': sl<MangaBakaService>(),
+      'anilist': sl<AniListService>(), 'mal': sl<MalService>(),
+      'simkl': sl<SimklService>(), 'mangabaka': sl<MangaBakaService>(),
       'betaseries': sl<BetaSeriesService>(),
     }),
   );
@@ -1702,18 +1697,21 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   sl.registerSingleton<AuthCubit>(
     AuthCubit(
       sl<SupabaseService>(),
-      mfaGateContext: () => MfaGateContext(
-        identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
-            sl<ViewerProfileStore>().isLoadedForCurrentUser,
-        incognito: IncognitoMode.on,
-      ),
+      mfaGateContext: () {
+        final profileStore = sl.isRegistered<ViewerProfileStore>()
+            ? sl<ViewerProfileStore>()
+            : null;
+        return MfaGateContext(
+          identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
+          incognito: IncognitoMode.on,
+        );
+      },
       isAccountTombstoned: (accountId) =>
           sl.isRegistered<AccountTombstoneStore>() &&
           sl<AccountTombstoneStore>().isTombstoned(accountId),
       sessionWipe: sessionWipe,
       authCallbackLinks: authCallbackLinkStream(isAppleTv: isAppleTv),
-      initialAuthCallbackLink:
-          authCallbackInitialLink(isAppleTv: isAppleTv),
+      initialAuthCallbackLink: authCallbackInitialLink(isAppleTv: isAppleTv),
     ),
   );
 

@@ -141,12 +141,12 @@ class AuthCubit extends Cubit<AuthState> {
   /// Provider callback watcher (auth_callback.dart): a callback
   /// the Supabase observer drops still exchanges or errors
   /// visibly instead of stranding the user signed-out.
-  late final AuthCallbackWatcher _authCallbackWatcher;
+  AuthCallbackWatcher? _authCallbackWatcher;
 
   /// Handles one `hutatsu://auth-callback` link (see
   /// [AuthCallbackWatcher.handle]).
   Future<void> handleAuthCallbackUri(Uri uri) =>
-      _authCallbackWatcher.handle(uri);
+      _authCallbackWatcher?.handle(uri) ?? Future<void>.value();
 
   /// Until when a `signedIn` event is one this app asked for
   /// (password flow, TV pairing). Provider sign-in uses the
@@ -497,7 +497,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   @override
   Future<void> close() async {
-    await _authCallbackWatcher.close();
+    await _authCallbackWatcher?.close();
     await _authChanges?.cancel();
     return super.close();
   }
