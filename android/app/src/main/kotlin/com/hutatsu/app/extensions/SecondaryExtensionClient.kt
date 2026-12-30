@@ -7,6 +7,9 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import com.hutatsu.app.extension.ExtensionApiCompatibility
+import com.hutatsu.app.extension.ExtensionApiVerdict
+import com.hutatsu.app.extension.HutatsuExtensionApi
 import com.hutatsu.extension.api.IHutatsuExtensionService
 import java.security.MessageDigest
 
@@ -15,9 +18,15 @@ data class DiscoveredSecondaryExtension(
     val extensionId: String,
     val category: String,
     val language: String,
-    val apiVersion: Int,
+    val apiVersion: Int?,
     val nsfw: Boolean,
-)
+    val compatibilityStatus: ExtensionApiCompatibility,
+    val incompatibilityReason: String?,
+) {
+    /** Hanya status compatible yang boleh bind. */
+    val canBind: Boolean
+        get() = compatibilityStatus == ExtensionApiCompatibility.COMPATIBLE
+}
 
 /**
  * Client helper for binding to Hutatsu Secondary Extension APKs (Model B).
@@ -43,18 +52,52 @@ class SecondaryExtensionClient(
             val pkg = info.serviceInfo.packageName
             if (!isPackageTrusted(pkg)) return@mapNotNull null
             val meta = info.serviceInfo.applicationInfo?.metaData
-            val id = meta?.getString(META_EXTENSION_ID) ?: return@mapNotNull null
-            val apiVersion = meta.getInt(META_API_VERSION, -1)
-            if (apiVersion < MIN_API_VERSION) return@mapNotNull null
+            val id = meta?.getString(META_EXTENSION_ID)
+                ?.takeIf { it.isNotBlank() } ?: pkg
+            // Extension tidak kompatibel tetap terlihat di manager
+            // beserta alasannya; yang disembunyikan hanya paket yang
+            // tidak terpercaya (signature tidak dikenal).
+            val verdict = HutatsuExtensionApi.evaluate(
+                HutatsuExtensionApi.readApiVersion(meta),
+            )
             DiscoveredSecondaryExtension(
                 packageName = pkg,
                 extensionId = id,
-                category = meta.getString(META_CATEGORY).orEmpty(),
-                language = meta.getString(META_LANGUAGE).orEmpty(),
-                apiVersion = apiVersion,
-                nsfw = meta.getBoolean(META_NSFW, false),
+                category = meta?.getString(META_CATEGORY).orEmpty(),
+                language = meta?.getString(META_LANGUAGE).orEmpty(),
+                apiVersion = verdict.apiVersion,
+                nsfw = meta?.getBoolean(META_NSFW, false) ?: false,
+                compatibilityStatus = verdict.status,
+                incompatibilityReason = verdict.reason,
             )
         }.distinctBy { it.packageName }
+    }
+
+    /**
+     * Nilai ulang kompatibilitas [targetPackage] dari metadata paket
+     * yang terpasang SEKARANG. Wajib dipanggil sebelum bind dan
+     * sebelum memakai ulang binding lama: extension bisa diperbarui
+     * ke versi API lain sesudah discovery.
+     */
+    fun checkCompatibility(targetPackage: String): ExtensionApiVerdict {
+        val meta = try {
+            val flags = PackageManager.GET_META_DATA
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(
+                    targetPackage,
+                    PackageManager.PackageInfoFlags.of(flags.toLong()),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(targetPackage, flags)
+            }
+            info.applicationInfo?.metaData
+        } catch (_: Throwable) {
+            null
+        }
+        return HutatsuExtensionApi.evaluate(
+            HutatsuExtensionApi.readApiVersion(meta),
+        )
     }
 
     fun bind(
@@ -63,6 +106,7 @@ class SecondaryExtensionClient(
         onDisconnected: () -> Unit = {},
     ): ServiceConnection? {
         if (!isPackageTrusted(targetPackage)) return null
+        if (!checkCompatibility(targetPackage).canBind) return null
         val connection = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 val aidl = IHutatsuExtensionService.Stub.asInterface(service) ?: return
@@ -120,11 +164,9 @@ class SecondaryExtensionClient(
 
     companion object {
         const val ACTION_BIND_SERVICE = "com.hutatsu.extension.BIND_SERVICE"
-        const val META_API_VERSION = "hutatsu.extension.api_version"
         const val META_EXTENSION_ID = "hutatsu.extension.id"
         const val META_CATEGORY = "hutatsu.extension.category"
         const val META_LANGUAGE = "hutatsu.extension.lang"
         const val META_NSFW = "hutatsu.extension.nsfw"
-        const val MIN_API_VERSION = 1
     }
 }

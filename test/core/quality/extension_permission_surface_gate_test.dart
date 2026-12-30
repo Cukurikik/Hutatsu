@@ -841,7 +841,8 @@ void main() {
       // Extension APK sekunder (PR #13): klien AIDL/Binder ke
       // aplikasi extension terpasang terpisah. Permukaan izin
       // hanya PackageManager (discovery intent service +
-      // verifikasi signature/cert pinning, 8 situs di
+      // verifikasi signature/cert pinning + cek ulang metadata
+      // versi API sebelum bind, 10 situs di
       // SecondaryExtensionClient.kt); network/file/prefs/
       // WebView nol — kode extension tidak jalan in-process.
       'extensions': {
@@ -850,7 +851,7 @@ void main() {
         'prefs': {},
         'webview': {},
         'pkg': {
-          'SecondaryExtensionClient.kt': 8,
+          'SecondaryExtensionClient.kt': 10,
         },
       },
     };

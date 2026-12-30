@@ -7,6 +7,7 @@ import 'package:hive/hive.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import '../cache/index_cache.dart';
+import '../extensions/secondary_extension_client.dart';
 import '../profiles/profile_sources.dart';
 import 'suggested_repo_url.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
@@ -24,6 +25,18 @@ part 'provider_repo_registry.g.dart';
 EntityId _trimmedIdFromJson(String value) => EntityId(value.trim());
 String _trimmedFromJson(String value) => value.trim();
 bool? _nsfwToJson(bool value) => value ? true : null;
+
+/// `apiVersion` repo bersifat opsional demi backward compatibility:
+/// index lama tanpa field ini tetap terbaca (null = legacy, dinilai
+/// kompatibel). Nilai rusak menjadi -1 supaya statusnya `invalid`,
+/// bukan diam-diam dianggap kompatibel.
+int? _apiVersionFromJson(Object? value) => switch (value) {
+  null => null,
+  final int v => v,
+  final num v when v % 1 == 0 => v.toInt(),
+  final String v => int.tryParse(v.trim()) ?? -1,
+  _ => -1,
+};
 List<RepoSource> _repoSourcesFromJson(Object? value) =>
     ((value as List<dynamic>?) ?? const [])
         .whereType<Map>()
@@ -50,6 +63,7 @@ class RepoSource {
     required this.file,
     this.logo,
     this.nsfw = false,
+    this.apiVersion,
   });
 
   /// Stable id used in URLs / source-switcher rows. Lowercase, no spaces.
@@ -74,6 +88,22 @@ class RepoSource {
   final ImageUrl? logo;
   @JsonKey(includeIfNull: false, toJson: _nsfwToJson)
   final bool nsfw;
+
+  /// Versi API extension yang dinyatakan repo, bila ada. Opsional:
+  /// index lama tanpa field ini (null) tetap kompatibel; bila
+  /// dinyatakan, dinilai terhadap rentang host sebelum pasang/bind.
+  @JsonKey(includeIfNull: false, fromJson: _apiVersionFromJson)
+  final int? apiVersion;
+
+  /// Status kompatibilitas entri repo ini. Tanpa [apiVersion]
+  /// (legacy) dianggap compatible; metadata terpasang di APK tetap
+  /// dinilai ulang native sebelum bind.
+  SecondaryExtensionCompatibility get apiCompatibility => apiVersion == null
+      ? SecondaryExtensionCompatibility.compatible
+      : SecondaryExtensionApi.evaluate(apiVersion);
+
+  String? get apiIncompatibilityReason =>
+      SecondaryExtensionApi.reasonFor(apiCompatibility, apiVersion);
 
   Map<String, dynamic> toJson() => _$RepoSourceToJson(this);
 
@@ -145,8 +175,11 @@ class ProviderRepoException implements Exception {
 /// Manifests are JSON files listing every source the repo offers:
 /// `{name, description, sources:[{id,name,version,type,lang,file,logo,nsfw}]}`.
 class ProviderReposRegistry {
-  ProviderReposRegistry({required this.dio, this.profiles, IndexCache? indexCache})
-    : _indexCache = indexCache ?? IndexCache.shared;
+  ProviderReposRegistry({
+    required this.dio,
+    this.profiles,
+    IndexCache? indexCache,
+  }) : _indexCache = indexCache ?? IndexCache.shared;
 
   final Dio dio;
 
@@ -188,15 +221,17 @@ class ProviderReposRegistry {
       try {
         out.add(ProviderRepo.fromJson(Map<String, dynamic>.from(raw)));
       } catch (e) {
-        ErrorReporting.debug('ProviderReposRegistry.getAll: corrupt entry — $e');
+        ErrorReporting.debug(
+          'ProviderReposRegistry.getAll: corrupt entry — $e',
+        );
       }
     }
     // Sort so the user's most-recently-synced repo floats to the top.
     return stableSorted(
       out,
-      ((ProviderRepo a, ProviderRepo b) => b.lastSyncedAt.compareTo(a.lastSyncedAt))
-          .thenBy((r) => r.name.toLowerCase())
-          .thenBy((r) => r.url),
+      ((ProviderRepo a, ProviderRepo b) => b.lastSyncedAt.compareTo(
+        a.lastSyncedAt,
+      )).thenBy((r) => r.name.toLowerCase()).thenBy((r) => r.url),
     );
   }
 
@@ -268,8 +303,8 @@ class ProviderReposRegistry {
       final manifest = decoded is List
           ? {'name': 'Hutatsu Extension', 'sources': decoded}
           : decoded is Map<String, dynamic>
-              ? decoded
-              : throw const FormatException('manifest is not a JSON object');
+          ? decoded
+          : throw const FormatException('manifest is not a JSON object');
       final rawSources = manifest['sources'];
       if (rawSources is! List) {
         throw const FormatException('manifest has no sources list');
@@ -303,7 +338,11 @@ class ProviderReposRegistry {
         url: uri,
         ttl: IndexCacheTtl.jsIndex,
         force: force,
-        fetcher: dioIndexFetcher(dio: dio, blockPrivateHosts: true, extra: const {'hutatsu.indexCache': true}),
+        fetcher: dioIndexFetcher(
+          dio: dio,
+          blockPrivateHosts: true,
+          extra: const {'hutatsu.indexCache': true},
+        ),
         validate: (bytes) {
           parseManifest(bytes, _indexCache.clock.now());
           return true;

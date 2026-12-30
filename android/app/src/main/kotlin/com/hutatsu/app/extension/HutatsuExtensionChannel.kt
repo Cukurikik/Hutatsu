@@ -30,7 +30,9 @@ object HutatsuExtensionChannel {
                             "nsfw" to ext.nsfw,
                             "signerSha256" to ext.signerSha256.toList(),
                             "compatible" to ext.compatible,
+                            "compatibilityStatus" to ext.compatibilityStatus.wireName,
                             "incompatibilityReason" to ext.incompatibilityReason,
+                            "canBind" to ext.compatible,
                         )
                     }
                     result.success(discovered)
@@ -46,9 +48,30 @@ object HutatsuExtensionChannel {
                     }
                     val ext = HutatsuExtensionDiscovery.discover(context)
                         .firstOrNull { it.packageName == pkg }
-                    if (ext == null || !ext.compatible) {
-                        result.error("NOT_FOUND", "Extension not found or incompatible: $pkg", null)
+                    if (ext == null) {
+                        result.error("NOT_FOUND", "Extension not found: $pkg", null)
                         return@setMethodCallHandler
+                    }
+                    // Discovery di atas segar, jadi ini cek ulang
+                    // sebelum bind terhadap paket terpasang sekarang.
+                    if (!ext.compatible) {
+                        result.error(
+                            "INCOMPATIBLE_API_VERSION",
+                            ext.incompatibilityReason
+                                ?: "Versi API extension tidak kompatibel: $pkg",
+                            mapOf(
+                                "compatibilityStatus" to
+                                    ext.compatibilityStatus.wireName,
+                                "apiVersion" to ext.apiVersion,
+                            ),
+                        )
+                        return@setMethodCallHandler
+                    }
+                    val cached = clients[pkg]
+                    if (cached != null && cached.extension != ext) {
+                        // Paket berubah (update/downgrade) sejak bind
+                        // lama: putuskan, jangan pakai binder basi.
+                        clients.remove(pkg)?.disconnect()
                     }
                     val client = clients.getOrPut(pkg) { HutatsuExtensionIpcClient(context, ext) }
                     scope.launch {
@@ -56,6 +79,7 @@ object HutatsuExtensionChannel {
                             val response = client.call { svc, reqId, cb ->
                                 when (op) {
                                     "getExtensionInfo" -> svc.getExtensionInfo(reqId, cb)
+                                    "getCapabilities" -> svc.getCapabilities(reqId, cb)
                                     "getSources" -> svc.getSources(reqId, cb)
                                     "getPopular" -> svc.getPopular(reqId, requestJson, cb)
                                     "search" -> svc.search(reqId, requestJson, cb)

@@ -15,6 +15,7 @@ RepoSource _$RepoSourceFromJson(Map<String, dynamic> json) => RepoSource(
   file: _trimmedFromJson(json['file'] as String),
   logo: json['logo'] as ImageUrl?,
   nsfw: json['nsfw'] as bool? ?? false,
+  apiVersion: _apiVersionFromJson(json['apiVersion']),
 );
 
 Map<String, dynamic> _$RepoSourceToJson(RepoSource instance) =>
@@ -27,6 +28,7 @@ Map<String, dynamic> _$RepoSourceToJson(RepoSource instance) =>
       'file': instance.file,
       'logo': ?instance.logo,
       'nsfw': ?_nsfwToJson(instance.nsfw),
+      'apiVersion': ?instance.apiVersion,
     };
 
 ProviderRepo _$ProviderRepoFromJson(Map<String, dynamic> json) => ProviderRepo(

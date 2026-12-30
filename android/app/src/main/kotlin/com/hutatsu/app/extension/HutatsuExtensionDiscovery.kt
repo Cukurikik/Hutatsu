@@ -18,7 +18,8 @@ data class DiscoveredExtension(
     val extensionId: String,
     val category: String,
     val language: String,
-    val apiVersion: Int,
+    val apiVersion: Int?,
+    val compatibilityStatus: ExtensionApiCompatibility,
     val versionName: String,
     val versionCode: Long,
     val nsfw: Boolean,
@@ -29,10 +30,7 @@ data class DiscoveredExtension(
 
 object HutatsuExtensionDiscovery {
     const val ACTION_BIND_SERVICE = "com.hutatsu.extension.BIND_SERVICE"
-    const val MIN_SUPPORTED_API_VERSION = 1
-    const val MAX_SUPPORTED_API_VERSION = 1
 
-    private const val META_API_VERSION = "hutatsu.extension.api_version"
     private const val META_EXTENSION_ID = "hutatsu.extension.id"
     private const val META_CATEGORY = "hutatsu.extension.category"
     private const val META_LANGUAGE = "hutatsu.extension.lang"
@@ -72,7 +70,8 @@ object HutatsuExtensionDiscovery {
             }
 
             val meta = pkgInfo.applicationInfo?.metaData
-            val apiVersion = meta?.getInt(META_API_VERSION, 0) ?: 0
+            val apiVersion = HutatsuExtensionApi.readApiVersion(meta)
+            val verdict = HutatsuExtensionApi.evaluate(apiVersion)
             val extId = meta?.getString(META_EXTENSION_ID).orEmpty().ifBlank { pkg }
             val category = meta?.getString(META_CATEGORY).orEmpty().uppercase()
             val language = meta?.getString(META_LANGUAGE).orEmpty().ifBlank { "all" }
@@ -86,8 +85,7 @@ object HutatsuExtensionDiscovery {
             val signers = extractSignerSha256(pkgInfo)
 
             val reason = when {
-                apiVersion !in MIN_SUPPORTED_API_VERSION..MAX_SUPPORTED_API_VERSION ->
-                    "Unsupported API version: $apiVersion"
+                !verdict.canBind -> verdict.reason
                 !seenIds.add(extId) ->
                     "Duplicate extension identity: $extId"
                 signers.isEmpty() ->
@@ -103,6 +101,7 @@ object HutatsuExtensionDiscovery {
                     category = category,
                     language = language,
                     apiVersion = apiVersion,
+                    compatibilityStatus = verdict.status,
                     versionName = versionName,
                     versionCode = versionCode,
                     nsfw = nsfw,

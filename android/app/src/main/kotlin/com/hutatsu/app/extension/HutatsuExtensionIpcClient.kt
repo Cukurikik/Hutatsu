@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class HutatsuExtensionIpcClient(
     private val context: Context,
-    private val extension: DiscoveredExtension,
+    val extension: DiscoveredExtension,
 ) {
     private var service: IHutatsuExtensionService? = null
     private var bound = false
@@ -54,6 +54,15 @@ class HutatsuExtensionIpcClient(
     private var connectDeferred: CompletableDeferred<Unit>? = null
 
     suspend fun ensureConnected(timeoutMs: Long = 10_000L): IHutatsuExtensionService {
+        // Gerbang terakhir sebelum bind: status discovery yang
+        // dibawa client ini harus compatible.
+        val verdict = HutatsuExtensionApi.evaluate(extension.apiVersion)
+        if (!verdict.canBind || !extension.compatible) {
+            throw IllegalStateException(
+                verdict.reason ?: extension.incompatibilityReason
+                    ?: "Versi API extension tidak kompatibel",
+            )
+        }
         service?.let { return it }
         val deferred = CompletableDeferred<Unit>()
         connectDeferred = deferred

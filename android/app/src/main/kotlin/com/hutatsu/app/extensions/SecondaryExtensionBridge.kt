@@ -60,6 +60,9 @@ class SecondaryExtensionBridge(
                     "language" to ext.language,
                     "apiVersion" to ext.apiVersion,
                     "nsfw" to ext.nsfw,
+                    "compatibilityStatus" to ext.compatibilityStatus.wireName,
+                    "incompatibilityReason" to ext.incompatibilityReason,
+                    "canBind" to ext.canBind,
                 )
             }
             result.success(list)
@@ -108,6 +111,23 @@ class SecondaryExtensionBridge(
                     )
                 }
             }
+        }
+
+        // Cek ulang versi API dari paket terpasang sebelum bind
+        // maupun memakai ulang binding lama: extension bisa saja
+        // baru diperbarui ke API yang tidak didukung.
+        val verdict = client.checkCompatibility(packageName)
+        if (!verdict.canBind) {
+            bindings.remove(packageName)?.let { client.unbind(it.connection) }
+            result.error(
+                "incompatible_api_version",
+                verdict.reason ?: "Versi API extension tidak kompatibel",
+                mapOf(
+                    "compatibilityStatus" to verdict.status.wireName,
+                    "apiVersion" to verdict.apiVersion,
+                ),
+            )
+            return
         }
 
         val existing = bindings[packageName]?.service
@@ -160,6 +180,7 @@ class SecondaryExtensionBridge(
         try {
             when (method) {
                 "getExtensionInfo" -> service.getExtensionInfo(requestId, callback)
+                "getCapabilities" -> service.getCapabilities(requestId, callback)
                 "getSources" -> service.getSources(requestId, callback)
                 "getPopular" -> service.getPopular(requestId, requestJson, callback)
                 "search" -> service.search(requestId, requestJson, callback)
