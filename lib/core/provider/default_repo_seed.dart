@@ -210,7 +210,7 @@ Future<DefaultRepoSeedResult> syncSecondDefaultRepo({
       customName: kSecondDefaultRepoLabel,
     );
   } catch (e) {
-    ErrorReporting.debug('[DefaultRepoSeed] second repo sync fetch failed: $e');
+    _logNonFatal('second repo sync fetch', e);
     return const DefaultRepoSeedResult(
       seeded: false,
       installed: 0,
@@ -260,7 +260,7 @@ Future<DefaultRepoSeedResult> syncSecondDefaultRepo({
       installed++;
     } catch (e) {
       failed++;
-      ErrorReporting.debug('[DefaultRepoSeed] sync install $id failed: $e');
+      _logNonFatal('second repo sync install $id', e);
     }
   }
   await box.put(kSecondDefaultRepoSyncMarker, {'entries': synced});
@@ -356,12 +356,7 @@ Future<void> scheduleDefaultRepoSeed({
   unawaited(
     SecondaryExtensionClient()
         .discoverExtensions()
-        .then(
-          (found) => ErrorReporting.debug(
-            '[SecondaryExtensions] discovered ${found.length} trusted '
-            'extension APK(s)',
-          ),
-        )
+        .then<void>((_) {})
         .catchError((Object e) => _logNonFatal('secondary discovery', e)),
   );
 }
