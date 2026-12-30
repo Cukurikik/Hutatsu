@@ -5,6 +5,8 @@ import 'package:hutatsu/core/hive/safe_box.dart';
 import 'package:hutatsu/core/logging/error_reporting.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
+import 'package:hutatsu/core/extensions/secondary_extension_client.dart';
+
 import 'provider_registry.dart';
 import 'provider_repo_registry.dart';
 import 'repo_extractor.dart';
@@ -166,6 +168,113 @@ Future<DefaultRepoSeedResult> ensureDefaultRepoSeed({
 }
 
 
+/// Sync record for the second repo: source id -> last synced version.
+/// Lets every boot install providers the repo gained since the last
+/// launch and update installed ones, without resurrecting a source
+/// the user uninstalled (a known id that is no longer installed is
+/// left alone) or a repo the user removed (seed marker done + repo
+/// absent skips the whole sync, same rule as extractor sync).
+const String kSecondDefaultRepoSyncMarker = 'synced_hutatsu_extensions_v1';
+
+/// Every-boot synchronization of `Cukurikik/hutatsu-extensions` into
+/// the app. The one-shot seed alone froze existing installs at the
+/// index of their first launch: providers added to the repo later
+/// (14 -> 35 entries by 30 Dec 2026) never reached them. This sync
+/// fetches the live index each boot, installs new anime/movie/drama
+/// entries, force-updates installed entries whose index version is
+/// newer, and records what it synced. Music entries stay skipped:
+/// the app ships its own built-in radio surface for that catalog.
+/// Failures are per-source and retried next boot; nothing is
+/// recorded for a source whose install failed.
+Future<DefaultRepoSeedResult> syncSecondDefaultRepo({
+  required ProviderReposRegistry repos,
+  required ProviderRegistry registry,
+}) async {
+  const boxName = 'default_repo_seed';
+  final box = Hive.isBoxOpen(boxName)
+      ? Hive.box<Map>(boxName)
+      : await openBoxSafely<Map>(boxName);
+  final seedDone = box.get(kSecondDefaultRepoSeedMarker)?['done'] == true;
+  if (seedDone && !repos.has(const WebUrl(kSecondDefaultRepoUrl))) {
+    return const DefaultRepoSeedResult(
+      seeded: true,
+      installed: 0,
+      failed: 0,
+      skipped: true,
+    );
+  }
+  final ProviderRepo repo;
+  try {
+    repo = await repos.fetchAndCache(
+      const WebUrl(kSecondDefaultRepoUrl),
+      customName: kSecondDefaultRepoLabel,
+    );
+  } catch (e) {
+    ErrorReporting.debug('[DefaultRepoSeed] second repo sync fetch failed: $e');
+    return const DefaultRepoSeedResult(
+      seeded: false,
+      installed: 0,
+      failed: 1,
+      skipped: false,
+    );
+  }
+  final synced = <String, String>{
+    for (final e
+        in (box.get(kSecondDefaultRepoSyncMarker)?['entries'] as Map? ??
+                const {})
+            .entries)
+      e.key.toString(): e.value.toString(),
+  };
+  final installedVersions = <String, String>{
+    for (final e in registry.getAllInstalled())
+      if (e.originRepoUrl == const RepoUrl(kSecondDefaultRepoUrl))
+        e.name: e.version,
+  };
+  var installed = 0;
+  var failed = 0;
+  for (final source in repo.sources) {
+    if (!kSecondDefaultRepoInstallTypes.contains(source.type)) continue;
+    final id = source.id.toString();
+    final known = synced[id];
+    final onDevice = installedVersions[id];
+    if (known != null && onDevice == null) continue; // user uninstalled
+    if (onDevice != null &&
+        !isProviderVersionNewer(source.version, onDevice)) {
+      synced[id] = source.version;
+      continue;
+    }
+    try {
+      await registry.install(
+        sourceId: SourceId(source.id),
+        fileUrl: repos.resolveFileUrl(repo, source),
+        repoUrl: const RepoUrl(kSecondDefaultRepoUrl),
+        displayName: source.name,
+        version: source.version,
+        logoUrl: ImageUrl(
+          ProviderReposRegistry.resolveLogoUrl(repo, source) ?? '',
+        ),
+        force: onDevice != null,
+        claim: onDevice == null,
+      );
+      synced[id] = source.version;
+      installed++;
+    } catch (e) {
+      failed++;
+      ErrorReporting.debug('[DefaultRepoSeed] sync install $id failed: $e');
+    }
+  }
+  await box.put(kSecondDefaultRepoSyncMarker, {'entries': synced});
+  if (failed == 0 && !seedDone) {
+    await box.put(kSecondDefaultRepoSeedMarker, {'done': true});
+  }
+  return DefaultRepoSeedResult(
+    seeded: failed == 0,
+    installed: installed,
+    failed: failed,
+    skipped: false,
+  );
+}
+
 void _logNonFatal(String what, Object e) =>
     ErrorReporting.debug('$what failed (non-fatal): $e');
 
@@ -198,15 +307,13 @@ Future<void> scheduleDefaultRepoSeed({
       },
     ),
   );
-  final secondSeed = ensureDefaultRepoSeed(
+  // The second repo syncs every boot (new + updated providers from
+  // the live index), not just on first launch.
+  final secondSeed = syncSecondDefaultRepo(
     repos: repos,
     registry: registry,
-    repoUrl: kSecondDefaultRepoUrl,
-    label: kSecondDefaultRepoLabel,
-    marker: kSecondDefaultRepoSeedMarker,
-    installTypes: kSecondDefaultRepoInstallTypes,
   ).catchError((Object e) {
-    _logNonFatal('default repo seed', e);
+    _logNonFatal('second repo sync', e);
     return const DefaultRepoSeedResult(
       seeded: false,
       installed: 0,
@@ -241,6 +348,22 @@ Future<void> scheduleDefaultRepoSeed({
   } else {
     unawaited(secondSeed);
   }
+  // Secondary extension APKs (Model B): discover trusted installed
+  // packages at boot so the host side of the AIDL bridge is live,
+  // not just compiled in. Non-fatal everywhere: no channel on
+  // non-Android, no packages installed, or an untrusted signer all
+  // simply discover nothing.
+  unawaited(
+    SecondaryExtensionClient()
+        .discoverExtensions()
+        .then(
+          (found) => ErrorReporting.debug(
+            '[SecondaryExtensions] discovered ${found.length} trusted '
+            'extension APK(s)',
+          ),
+        )
+        .catchError((Object e) => _logNonFatal('secondary discovery', e)),
+  );
 }
 
 /// Hive box holding the last successfully downloaded repo

@@ -19,10 +19,26 @@ juga ter-seed ke `aniyomi_repos` (marker `seeded_aniyomi_v1`).
 - Tipe `drama` berperilaku sebagai `movie` di daftar sumber,
   pencarian, beranda, dan pemutar (`providerTypeFromManifestType`).
 - Marker seed: box Hive `default_repo_seed`, kunci
-  `seeded_hutatsu_extensions_v1`. Seed sekali jalan; menghapus repo
-  atau sumber sesudahnya adalah pilihan pengguna dan tidak
-  dibangkitkan lagi. Gagal fetch manifest tidak menulis marker,
-  jadi boot berikutnya mencoba lagi.
+  `seeded_hutatsu_extensions_v1`. Menghapus repo atau sumber
+  sesudahnya adalah pilihan pengguna dan tidak dibangkitkan lagi.
+  Gagal fetch manifest tidak menulis marker, jadi boot berikutnya
+  mencoba lagi.
+- **Sinkronisasi tiap boot** (`syncSecondDefaultRepo`, owner
+  31 Des 2026): index live `hutatsu-extensions` (35 entri per
+  30 Des 2026: 29 anime, 4 movie, 1 drama, 1 music) diambil tiap
+  boot di background. Entri baru terpasang otomatis, entri
+  terpasang dengan versi index lebih baru diperbarui paksa,
+  sumber yang di-uninstall pengguna tidak dibangkitkan, dan repo
+  yang dihapus pengguna menghentikan sinkron seluruhnya. Catatan
+  sinkron: kunci `synced_hutatsu_extensions_v1` (id -> versi).
+- Repo Aniyomi `Cukurikik/Extension` (branch `repo`, 8 APK per
+  30 Des 2026) katalognya diambil live tiap tab repo dibuka,
+  jadi entri APK baru langsung tampil siap pasang; APK diunduh
+  dari `repo/apk/` dan diverifikasi signer-nya saat pasang.
+- Extension APK sekunder (AIDL Model B) aktif secara default
+  (`kEnableSecondaryExtensions`); discovery paket terpercaya
+  berjalan tiap boot. Paket hanya dipercaya bila signer-nya sama
+  dengan aplikasi atau masuk allowlist sertifikat native.
 - Reset marker untuk debugging: hapus kunci
   `seeded_hutatsu_extensions_v1` dari box `default_repo_seed`
   (dan `seeded_v1` / `seeded_aniyomi_v1` untuk seed lain), lalu

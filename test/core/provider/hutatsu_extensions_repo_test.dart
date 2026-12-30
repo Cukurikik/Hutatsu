@@ -34,13 +34,13 @@ void main() {
     );
   });
 
-  test('parses all 14 hutatsu-extensions entries without error', () {
-    expect(sources.length, 14);
+  test('parses all 35 hutatsu-extensions entries without error', () {
+    expect(sources.length, 35);
     expect(repo.customName, 'Hutatsu Extension');
     expect(repo.displayName, 'Hutatsu Extension');
 
     final ids = sources.map((s) => s.id).toSet();
-    expect(ids.length, 14, reason: 'duplicate provider id in manifest');
+    expect(ids.length, 35, reason: 'duplicate provider id in manifest');
 
     for (final s in sources) {
       expect(s.id.isNotEmpty, isTrue);
@@ -52,7 +52,7 @@ void main() {
         .where((s) => kSecondDefaultRepoInstallTypes.contains(s.type))
         .toList();
     final skippedMusic = sources.where((s) => s.type == 'music').toList();
-    expect(installable.length, 13);
+    expect(installable.length, 34);
     expect(skippedMusic.length, 1);
     expect(skippedMusic.first.id, EntityId('radio-browser'));
   });
@@ -82,7 +82,7 @@ void main() {
     final animestream = sources.firstWhere((s) => s.id == EntityId('animestream'));
     expect(
       ProviderReposRegistry.resolveLogoUrl(repo, animestream),
-      ImageUrl('https://anichin.my/favicon.ico'),
+      ImageUrl('https://anichin.co/favicon.ico'),
     );
   });
 }

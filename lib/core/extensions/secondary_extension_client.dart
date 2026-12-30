@@ -2,12 +2,15 @@ import 'package:flutter/services.dart';
 
 /// Feature flag for Hutatsu Secondary Extensions (Model B, AIDL IPC).
 ///
-/// Defaults to `false` so Model A (headless JS extensions) behavior is
-/// unchanged unless explicitly enabled via
-/// `--dart-define=HUTATSU_SECONDARY_EXTENSIONS=true`.
+/// Defaults to `true` (owner order 31 Dec 2026: secondary extension
+/// APKs connected to the app, not behind a build flag nobody sets).
+/// Model A (headless JS extensions) keeps working beside it; trust
+/// is still enforced natively by signer verification before any
+/// package is discovered or bound. Disable only via
+/// `--dart-define=HUTATSU_SECONDARY_EXTENSIONS=false`.
 const bool kEnableSecondaryExtensions = bool.fromEnvironment(
   'HUTATSU_SECONDARY_EXTENSIONS',
-  defaultValue: false,
+  defaultValue: true,
 );
 
 /// Metadata for a trusted secondary extension APK discovered via

@@ -488,6 +488,79 @@ void main() {
     expect(await ensureDefaultAniyomiRepoSeed(), isFalse);
     expect(box.values, isEmpty);
   });
+  test('second repo sync installs new, updates newer, keeps removals',
+      () async {
+    String index(List<Map<String, String>> rows) => jsonEncode([
+          for (final r in rows)
+            {
+              'id': r['id'],
+              'name': r['id'],
+              'version': r['version'],
+              'type': 'anime',
+              'lang': 'id',
+              'file': 'providers/${r['id']}.js',
+            },
+        ]);
+    final reg = registry();
+    // First sync (fresh install): both entries install.
+    final first = await syncSecondDefaultRepo(
+      repos: reposWith(index([
+        {'id': 'old1', 'version': '1.0.0'},
+        {'id': 'gone1', 'version': '1.0.0'},
+      ])),
+      registry: reg,
+    );
+    expect(first.installed, 2);
+    expect(first.failed, 0);
+    // User uninstalls gone1; repo gains new1 and bumps old1.
+    await reg.uninstall(
+      ProviderRegistry.providerKey(
+        const RepoUrl(kSecondDefaultRepoUrl),
+        const SourceId('gone1'),
+      ),
+    );
+    final second = await syncSecondDefaultRepo(
+      repos: reposWith(index([
+        {'id': 'old1', 'version': '1.1.0'},
+        {'id': 'gone1', 'version': '1.0.0'},
+        {'id': 'new1', 'version': '1.0.0'},
+      ])),
+      registry: reg,
+    );
+    expect(second.installed, 2); // old1 update + new1, gone1 stays removed
+    final byName = {for (final e in reg.getAllInstalled()) e.name: e.version};
+    expect(byName, {'old1': '1.1.0', 'new1': '1.0.0'});
+    // Third sync with the same index is a no-op.
+    final third = await syncSecondDefaultRepo(
+      repos: reposWith(index([
+        {'id': 'old1', 'version': '1.1.0'},
+        {'id': 'gone1', 'version': '1.0.0'},
+        {'id': 'new1', 'version': '1.0.0'},
+      ])),
+      registry: reg,
+    );
+    expect(third.installed, 0);
+    expect(third.failed, 0);
+  });
+
+  test('second repo sync skips when user removed the repo', () async {
+    final reg = registry();
+    final repos = reposWith(jsonEncode([
+      {
+        'id': 'ani9',
+        'name': 'Ani Nine',
+        'version': '1.0.0',
+        'type': 'anime',
+        'lang': 'id',
+        'file': 'providers/ani9.js',
+      },
+    ]));
+    await syncSecondDefaultRepo(repos: repos, registry: reg);
+    await repos.remove(const WebUrl(kSecondDefaultRepoUrl));
+    final again = await syncSecondDefaultRepo(repos: repos, registry: reg);
+    expect(again.skipped, isTrue);
+    expect(repos.get(const WebUrl(kSecondDefaultRepoUrl)), isNull);
+  });
 }
 
 class _ManifestAdapter implements HttpClientAdapter {
