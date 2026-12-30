@@ -16,6 +16,7 @@ import '../../core/supabase/auth_route.dart';
 import '../../core/privacy/session_wipe.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'auth_callback.dart';
 import 'auth_guard.dart';
 import 'login_providers.dart';
 import 'mfa_totp.dart';
@@ -36,6 +37,10 @@ class AuthCubit extends Cubit<AuthState> {
     AuthAttemptLimiter? mfaAttemptLimiter,
     bool Function(String accountId)? isAccountTombstoned,
     SessionWipe? sessionWipe,
+    Stream<Uri>? authCallbackLinks,
+    Future<Uri?> Function()? initialAuthCallbackLink,
+    Future<void> Function(Uri uri)? exchangeAuthCallback,
+    Duration authCallbackFallbackDelay = const Duration(seconds: 3),
   }) : _providerLoader = providerLoader,
        _providerResultLoader = providerResultLoader,
        _sessionWipe = sessionWipe,
@@ -44,8 +49,11 @@ class AuthCubit extends Cubit<AuthState> {
        _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
        _mfaGateContext = mfaGateContext,
        _mfaAttemptLimiter = mfaAttemptLimiter ?? AuthAttemptLimiter(),
+       _exchangeAuthCallback = exchangeAuthCallback,
+       _authCallbackFallbackDelay = authCallbackFallbackDelay,
        super(const AuthState()) {
     _listenForProviderSignIn();
+    _listenForAuthCallback(authCallbackLinks, initialAuthCallbackLink);
   }
 
   final SupabaseService _sb;
@@ -106,6 +114,88 @@ class AuthCubit extends Cubit<AuthState> {
 
   StreamSubscription<supabase.AuthState>? _authChanges;
   bool _adoptingProviderSession = false;
+
+  /// Fallback exchange for the provider callback link, injected
+  /// in tests. Production exchanges through the Supabase client.
+  final Future<void> Function(Uri uri)? _exchangeAuthCallback;
+  final Duration _authCallbackFallbackDelay;
+  StreamSubscription<Uri>? _authCallbackSub;
+  final Set<String> _handledAuthCallbacks = {};
+
+  /// Watches the raw deep-link stream for the provider callback.
+  /// supabase_flutter's own observer stays primary; this watcher
+  /// exists so a callback that observer drops or fails is not
+  /// silent (see handleAuthCallbackUri).
+  void _listenForAuthCallback(
+    Stream<Uri>? links,
+    Future<Uri?> Function()? initialLink,
+  ) {
+    if (links != null) {
+      _authCallbackSub = links.listen(
+        (uri) => unawaited(handleAuthCallbackUri(uri)),
+        onError: (_) {},
+      );
+    }
+    if (initialLink != null) {
+      unawaited(() async {
+        try {
+          final uri = await initialLink();
+          if (uri != null) await handleAuthCallbackUri(uri);
+        } catch (_) {}
+      }());
+    }
+  }
+
+  /// Handles one `hutatsu://auth-callback` link.
+  ///
+  /// Error callbacks surface a visible sign-in error and close
+  /// the pending-provider window. Session callbacks give
+  /// supabase_flutter's observer a short head start; if no
+  /// session has landed by then, the code/token is exchanged
+  /// here directly, so a dropped observer can no longer strand
+  /// the user signed-out with no explanation. Each distinct
+  /// callback is handled once (initial link + stream can both
+  /// deliver it).
+  Future<void> handleAuthCallbackUri(Uri uri) async {
+    if (!isAuthCallbackUri(uri)) return;
+    if (!_handledAuthCallbacks.add(uri.toString())) return;
+    _listenForProviderSignIn();
+    final error = authCallbackError(uri);
+    if (error != null) {
+      _clearPendingProvider();
+      if (!isClosed) {
+        emit(state.copyWith(
+          busy: false,
+          error: () => 'Provider sign-in failed ($error)',
+        ));
+      }
+      return;
+    }
+    if (!authCallbackHasSessionPayload(uri)) return;
+    await Future<void>.delayed(_authCallbackFallbackDelay);
+    if (isClosed) return;
+    try {
+      if (_sb.client.auth.currentSession != null) return;
+    } catch (_) {
+      return;
+    }
+    try {
+      final exchange = _exchangeAuthCallback;
+      if (exchange != null) {
+        await exchange(uri);
+      } else {
+        await _sb.client.auth.getSessionFromUrl(uri);
+      }
+    } catch (_) {
+      _clearPendingProvider();
+      if (!isClosed && !state.isLoggedIn) {
+        emit(state.copyWith(
+          busy: false,
+          error: () => 'Provider sign-in failed',
+        ));
+      }
+    }
+  }
 
   /// Until when a `signedIn` event is one this app asked for
   /// (password flow, TV pairing). Provider sign-in uses the
@@ -456,6 +546,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   @override
   Future<void> close() async {
+    await _authCallbackSub?.cancel();
     await _authChanges?.cancel();
     return super.close();
   }

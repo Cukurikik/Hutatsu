@@ -171,8 +171,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
+            android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -248,7 +247,12 @@
                 <data android:scheme="hutatsu" android:host="room"/>
                 <!-- TV pairing QR: hutatsu://pair?code=… (see OpenLinkService). -->
                 <data android:scheme="hutatsu" android:host="pair"/>
-                <!-- Provider sign-in callback: hutatsu://auth-callback
+                <!-- Provider sign-in callback: hutatsu://auth-callback.
+                     MainActivity is singleTask with the default task
+                     affinity so this link reuses the running task and
+                     activity (onNewIntent) instead of spawning a
+                     second instance/engine that never adopts the
+                     session in the original one.
                      (see login_providers.dart). supabase_flutter's
                      session-in-URI detection consumes it; OpenLinkService
                      ignores the host. -->

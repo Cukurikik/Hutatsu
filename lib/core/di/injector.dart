@@ -1,3 +1,4 @@
+import 'package:app_links/app_links.dart';
 import 'package:hutatsu/core/notify/app_badge_service.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/network/connectivity_gate.dart';
@@ -1714,6 +1715,13 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
           sl.isRegistered<AccountTombstoneStore>() &&
           sl<AccountTombstoneStore>().isTombstoned(accountId),
       sessionWipe: sessionWipe,
+      // Provider sign-in callback watcher (auth_callback.dart):
+      // the raw link stream + cold-start link, so a callback the
+      // Supabase observer drops still exchanges or errors visibly.
+      // app_links has no tvOS implementation; TV pairs by QR.
+      authCallbackLinks: isAppleTv ? null : AppLinks().uriLinkStream,
+      initialAuthCallbackLink:
+          isAppleTv ? null : () => AppLinks().getInitialLink(),
     ),
   );
 

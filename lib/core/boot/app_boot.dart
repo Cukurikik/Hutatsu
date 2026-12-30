@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart';
@@ -250,6 +251,25 @@ void bootHutatsu() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Android 15 (targetSdk 35+) enforces edge-to-edge: the window
+      // always draws behind the status/navigation bars. Opt in
+      // explicitly on every version so Flutter's insets, the system
+      // bars, and the app's SafeArea/dock padding stay in sync
+      // instead of the enforced mode fighting the legacy decor-fit
+      // layout. Bars stay transparent over the app background with
+      // light icons (dark UI); player/reader immersive modes still
+      // override and restore to this.
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
+      );
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.light,
+          systemNavigationBarIconBrightness: Brightness.light,
+        ),
+      );
       // F6: startup-trace clock only; no SDK is touched here.
       PerformanceMonitor.noteProcessStart();
       // Ronde 24: the one bloc observer (type names only, no contents).

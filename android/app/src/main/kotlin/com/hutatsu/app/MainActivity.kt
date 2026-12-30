@@ -16,6 +16,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import android.graphics.Color
 import io.flutter.embedding.android.FlutterEngineConfigurator
 import io.flutter.embedding.android.FlutterFragment
 import com.ryanheise.audioservice.AudioServicePlugin
@@ -128,6 +130,15 @@ class MainActivity : AppCompatActivity(), FlutterEngineConfigurator {
         // would show through wherever Flutter doesn't paint (transitions, PiP).
         // The manifest meta-data is unchanged; we just have to read it ourselves.
         switchLaunchThemeForNormalTheme()
+        // Edge-to-edge on every Android version (enforced from
+        // Android 15 / targetSdk 35): content draws behind
+        // transparent system bars and Flutter receives the real
+        // insets, so the layout matches the physical screen size
+        // instead of a decor-fitted sub-rectangle. Dart sets the
+        // same mode (SystemUiMode.edgeToEdge) at boot.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
         // Create (or fetch) the cached engine BEFORE super.onCreate. After Android
         // kills the app in the background, super.onCreate restores the saved
         // FlutterFragment straight away, and that fragment asks FlutterEngineCache
