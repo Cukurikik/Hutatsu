@@ -18,6 +18,7 @@ import com.hutatsu.app.ireader.IReaderBridge
 import com.hutatsu.app.kotatsu.KotatsuBridge
 import com.hutatsu.app.echo.EchoBridge
 import com.hutatsu.app.dexgate.HutatsuExtDexBridge
+import com.hutatsu.app.extensions.SecondaryExtensionBridge
 import com.hutatsu.app.tiles.TileBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +60,14 @@ internal fun MainActivity.registerExtensionChannels(flutterEngine: FlutterEngine
     // (gerbang pin native sebelum classloader, rollback di Dart).
     val hutatsuExtChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hutatsu/ext_dex")
     HutatsuExtDexBridge.attach(applicationContext, extensionScope("hutatsu_ext"), hutatsuExtChannel)
+
+    // Secondary extension APKs (Model B, AIDL IPC). Opt-in behind a Dart feature flag;
+    // registering the channel does not alter Model A (headless JS) behavior.
+    val secondaryExtChannel = MethodChannel(
+        flutterEngine.dartExecutor.binaryMessenger,
+        SecondaryExtensionBridge.CHANNEL_NAME,
+    )
+    SecondaryExtensionBridge(applicationContext).attach(secondaryExtChannel)
 
     // Tile channel: decodes just the visible region of a tall manga/manhwa
     // page (BitmapRegionDecoder) instead of the whole page, for the reader's

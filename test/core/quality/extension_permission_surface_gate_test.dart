@@ -651,6 +651,7 @@ void main() {
       'download',
       'echo',
       'extension',
+      'extensions',
       'ireader',
       'kotatsu',
       'mihon',
@@ -837,6 +838,21 @@ void main() {
         'webview': {},
         'pkg': {},
       },
+      // Extension APK sekunder (PR #13): klien AIDL/Binder ke
+      // aplikasi extension terpasang terpisah. Permukaan izin
+      // hanya PackageManager (discovery intent service +
+      // verifikasi signature/cert pinning, 8 situs di
+      // SecondaryExtensionClient.kt); network/file/prefs/
+      // WebView nol — kode extension tidak jalan in-process.
+      'extensions': {
+        'network': {},
+        'file': {},
+        'prefs': {},
+        'webview': {},
+        'pkg': {
+          'SecondaryExtensionClient.kt': 8,
+        },
+      },
     };
     for (final eco in expected.keys) {
       final dir = '$base/$eco';
@@ -900,6 +916,7 @@ void main() {
       'cast': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'download': {'OkHttpClient': {}, 'HttpURLConnection': {}},
       'tiles': {'OkHttpClient': {}, 'HttpURLConnection': {}},
+      'extensions': {'OkHttpClient': {}, 'HttpURLConnection': {}},
     };
     for (final eco in networkPerNeedle.keys) {
       final dir = '$base/$eco';
