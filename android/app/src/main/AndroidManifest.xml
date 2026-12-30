@@ -501,6 +501,9 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
         <intent>
+            <action android:name="com.hutatsu.extension.BIND_SERVICE"/>
+        </intent>
+        <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <intent>

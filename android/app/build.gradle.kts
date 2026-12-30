@@ -184,6 +184,8 @@ android {
 
     buildFeatures {
         prefab = true
+        // Secondary APK extension Binder IPC: generate stubs from
+        // src/main/aidl (IHutatsuExtensionService/Callback).
         aidl = true
     }
     externalNativeBuild {
