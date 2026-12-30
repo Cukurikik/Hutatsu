@@ -1,4 +1,3 @@
-import 'package:app_links/app_links.dart';
 import 'package:hutatsu/core/notify/app_badge_service.dart';
 import 'package:hutatsu/core/notify/notify_sync.dart';
 import 'package:hutatsu/core/network/connectivity_gate.dart';
@@ -265,6 +264,7 @@ import '../ireader/ireader_repo.dart';
 import '../kotatsu/kotatsu_extension_service.dart';
 import '../kotatsu/kotatsu_manager.dart';
 import '../kotatsu/kotatsu_provider.dart';
+import '../../features/auth/auth_callback.dart';
 import '../../features/auth/auth_cubit.dart';
 import '../../features/auth/mfa_totp.dart';
 import '../../features/auth/tv_pairing_service.dart';
@@ -1702,26 +1702,18 @@ Future<void> _initDependenciesOnce({bool Function()? isOffline}) async {
   sl.registerSingleton<AuthCubit>(
     AuthCubit(
       sl<SupabaseService>(),
-      mfaGateContext: () {
-        final profileStore = sl.isRegistered<ViewerProfileStore>()
-            ? sl<ViewerProfileStore>()
-            : null;
-        return MfaGateContext(
-          identityLoaded: profileStore?.isLoadedForCurrentUser ?? false,
-          incognito: IncognitoMode.on,
-        );
-      },
+      mfaGateContext: () => MfaGateContext(
+        identityLoaded: sl.isRegistered<ViewerProfileStore>() &&
+            sl<ViewerProfileStore>().isLoadedForCurrentUser,
+        incognito: IncognitoMode.on,
+      ),
       isAccountTombstoned: (accountId) =>
           sl.isRegistered<AccountTombstoneStore>() &&
           sl<AccountTombstoneStore>().isTombstoned(accountId),
       sessionWipe: sessionWipe,
-      // Provider sign-in callback watcher (auth_callback.dart):
-      // the raw link stream + cold-start link, so a callback the
-      // Supabase observer drops still exchanges or errors visibly.
-      // app_links has no tvOS implementation; TV pairs by QR.
-      authCallbackLinks: isAppleTv ? null : AppLinks().uriLinkStream,
+      authCallbackLinks: authCallbackLinkStream(isAppleTv: isAppleTv),
       initialAuthCallbackLink:
-          isAppleTv ? null : () => AppLinks().getInitialLink(),
+          authCallbackInitialLink(isAppleTv: isAppleTv),
     ),
   );
 

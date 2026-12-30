@@ -10,6 +10,10 @@
 /// either a session or a visible error.
 library;
 
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+
 /// True when [uri] is the provider sign-in callback. Host and
 /// scheme must match exactly; other hutatsu:// links (open, pair,
 /// tracker auth) are not ours.
@@ -44,4 +48,113 @@ String? authCallbackError(Uri uri) {
     return 'unknown_error';
   }
   return error;
+}
+
+/// Raw callback link stream for the watcher, or null on tvOS
+/// (app_links has no tvOS implementation; TV pairs by QR).
+Stream<Uri>? authCallbackLinkStream({required bool isAppleTv}) =>
+    isAppleTv ? null : AppLinks().uriLinkStream;
+
+/// Cold-start callback link lookup, or null on tvOS (see
+/// [authCallbackLinkStream]).
+Future<Uri?> Function()? authCallbackInitialLink({
+  required bool isAppleTv,
+}) =>
+    isAppleTv ? null : () => AppLinks().getInitialLink();
+
+/// Watches the raw deep-link stream for the provider callback.
+///
+/// supabase_flutter's own observer stays primary; this watcher
+/// exists so a callback that observer drops or fails is not
+/// silent. Error callbacks are reported through [onError] with
+/// the machine code only. Session callbacks give the observer
+/// a short head start ([fallbackDelay]); if no session has
+/// landed by then, the code/token is exchanged here directly,
+/// so a dropped observer can no longer strand the user
+/// signed-out with no explanation. Each distinct callback is
+/// handled once (initial link + stream can both deliver it).
+class AuthCallbackWatcher {
+  AuthCallbackWatcher({
+    required this.onCallbackSeen,
+    required this.onError,
+    required this.onExchangeFailed,
+    required this.hasSession,
+    required this.exchange,
+    this.fallbackDelay = const Duration(seconds: 3),
+  });
+
+  /// Called for every distinct callback before it is handled
+  /// (re-arms the owner's provider sign-in listener).
+  final void Function() onCallbackSeen;
+
+  /// Called with the machine error code of an error callback.
+  final void Function(String error) onError;
+
+  /// Called when the fallback exchange itself fails.
+  final void Function() onExchangeFailed;
+
+  /// Whether a session has already landed (observer won).
+  final bool Function() hasSession;
+
+  /// Exchanges the callback code/token for a session.
+  final Future<void> Function(Uri uri) exchange;
+
+  final Duration fallbackDelay;
+
+  StreamSubscription<Uri>? _sub;
+  final Set<String> _handled = {};
+
+  /// Diagnosable status: the link stream or the cold-start
+  /// lookup failed, so a callback may have been missed.
+  bool linkStreamFailed = false;
+  bool initialLinkFailed = false;
+
+  void listen(
+    Stream<Uri>? links,
+    Future<Uri?> Function()? initialLink,
+  ) {
+    if (links != null) {
+      _sub = links.listen(
+        (uri) => unawaited(handle(uri)),
+        onError: (_) => linkStreamFailed = true,
+      );
+    }
+    if (initialLink != null) {
+      unawaited(() async {
+        try {
+          final uri = await initialLink();
+          if (uri != null) await handle(uri);
+        } catch (_) {
+          initialLinkFailed = true;
+        }
+      }());
+    }
+  }
+
+  Future<void> handle(Uri uri) async {
+    if (!isAuthCallbackUri(uri)) return;
+    if (!_handled.add(uri.toString())) return;
+    onCallbackSeen();
+    final error = authCallbackError(uri);
+    if (error != null) {
+      onError(error);
+      return;
+    }
+    if (!authCallbackHasSessionPayload(uri)) return;
+    await Future<void>.delayed(fallbackDelay);
+    try {
+      if (hasSession()) return;
+    } catch (_) {
+      return;
+    }
+    try {
+      await exchange(uri);
+    } catch (_) {
+      onExchangeFailed();
+    }
+  }
+
+  Future<void> close() async {
+    await _sub?.cancel();
+  }
 }

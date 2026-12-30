@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive/hive.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthException, FactorStatus, FactorType,
         GoTrueClientSignInProvider, LaunchMode, SignOutScope,
@@ -16,6 +15,7 @@ import '../../core/supabase/auth_route.dart';
 import '../../core/privacy/session_wipe.dart';
 import '../../core/supabase/auth_user.dart';
 import '../../core/supabase/supabase_service.dart';
+import 'auth_cache_box.dart';
 import 'auth_callback.dart';
 import 'auth_guard.dart';
 import 'login_providers.dart';
@@ -49,11 +49,34 @@ class AuthCubit extends Cubit<AuthState> {
        _attemptLimiter = attemptLimiter ?? AuthAttemptLimiter(),
        _mfaGateContext = mfaGateContext,
        _mfaAttemptLimiter = mfaAttemptLimiter ?? AuthAttemptLimiter(),
-       _exchangeAuthCallback = exchangeAuthCallback,
-       _authCallbackFallbackDelay = authCallbackFallbackDelay,
        super(const AuthState()) {
     _listenForProviderSignIn();
-    _listenForAuthCallback(authCallbackLinks, initialAuthCallbackLink);
+    _authCallbackWatcher = AuthCallbackWatcher(
+      onCallbackSeen: _listenForProviderSignIn,
+      onError: (error) {
+        _clearPendingProvider();
+        if (!isClosed) {
+          emit(state.copyWith(
+            busy: false,
+            error: () => 'Provider sign-in failed ($error)',
+          ));
+        }
+      },
+      onExchangeFailed: () {
+        _clearPendingProvider();
+        if (!isClosed && !state.isLoggedIn) {
+          emit(state.copyWith(
+            busy: false,
+            error: () => 'Provider sign-in failed',
+          ));
+        }
+      },
+      hasSession: () =>
+          isClosed || _sb.client.auth.currentSession != null,
+      exchange: exchangeAuthCallback ??
+          (uri) => _sb.client.auth.getSessionFromUrl(uri),
+      fallbackDelay: authCallbackFallbackDelay,
+    )..listen(authCallbackLinks, initialAuthCallbackLink);
   }
 
   final SupabaseService _sb;
@@ -115,87 +138,15 @@ class AuthCubit extends Cubit<AuthState> {
   StreamSubscription<supabase.AuthState>? _authChanges;
   bool _adoptingProviderSession = false;
 
-  /// Fallback exchange for the provider callback link, injected
-  /// in tests. Production exchanges through the Supabase client.
-  final Future<void> Function(Uri uri)? _exchangeAuthCallback;
-  final Duration _authCallbackFallbackDelay;
-  StreamSubscription<Uri>? _authCallbackSub;
-  final Set<String> _handledAuthCallbacks = {};
+  /// Provider callback watcher (auth_callback.dart): a callback
+  /// the Supabase observer drops still exchanges or errors
+  /// visibly instead of stranding the user signed-out.
+  late final AuthCallbackWatcher _authCallbackWatcher;
 
-  /// Watches the raw deep-link stream for the provider callback.
-  /// supabase_flutter's own observer stays primary; this watcher
-  /// exists so a callback that observer drops or fails is not
-  /// silent (see handleAuthCallbackUri).
-  void _listenForAuthCallback(
-    Stream<Uri>? links,
-    Future<Uri?> Function()? initialLink,
-  ) {
-    if (links != null) {
-      _authCallbackSub = links.listen(
-        (uri) => unawaited(handleAuthCallbackUri(uri)),
-        onError: (_) {},
-      );
-    }
-    if (initialLink != null) {
-      unawaited(() async {
-        try {
-          final uri = await initialLink();
-          if (uri != null) await handleAuthCallbackUri(uri);
-        } catch (_) {}
-      }());
-    }
-  }
-
-  /// Handles one `hutatsu://auth-callback` link.
-  ///
-  /// Error callbacks surface a visible sign-in error and close
-  /// the pending-provider window. Session callbacks give
-  /// supabase_flutter's observer a short head start; if no
-  /// session has landed by then, the code/token is exchanged
-  /// here directly, so a dropped observer can no longer strand
-  /// the user signed-out with no explanation. Each distinct
-  /// callback is handled once (initial link + stream can both
-  /// deliver it).
-  Future<void> handleAuthCallbackUri(Uri uri) async {
-    if (!isAuthCallbackUri(uri)) return;
-    if (!_handledAuthCallbacks.add(uri.toString())) return;
-    _listenForProviderSignIn();
-    final error = authCallbackError(uri);
-    if (error != null) {
-      _clearPendingProvider();
-      if (!isClosed) {
-        emit(state.copyWith(
-          busy: false,
-          error: () => 'Provider sign-in failed ($error)',
-        ));
-      }
-      return;
-    }
-    if (!authCallbackHasSessionPayload(uri)) return;
-    await Future<void>.delayed(_authCallbackFallbackDelay);
-    if (isClosed) return;
-    try {
-      if (_sb.client.auth.currentSession != null) return;
-    } catch (_) {
-      return;
-    }
-    try {
-      final exchange = _exchangeAuthCallback;
-      if (exchange != null) {
-        await exchange(uri);
-      } else {
-        await _sb.client.auth.getSessionFromUrl(uri);
-      }
-    } catch (_) {
-      _clearPendingProvider();
-      if (!isClosed && !state.isLoggedIn) {
-        emit(state.copyWith(
-          busy: false,
-          error: () => 'Provider sign-in failed',
-        ));
-      }
-    }
-  }
+  /// Handles one `hutatsu://auth-callback` link (see
+  /// [AuthCallbackWatcher.handle]).
+  Future<void> handleAuthCallbackUri(Uri uri) =>
+      _authCallbackWatcher.handle(uri);
 
   /// Until when a `signedIn` event is one this app asked for
   /// (password flow, TV pairing). Provider sign-in uses the
@@ -546,7 +497,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   @override
   Future<void> close() async {
-    await _authCallbackSub?.cancel();
+    await _authCallbackWatcher.close();
     await _authChanges?.cancel();
     return super.close();
   }
@@ -655,7 +606,7 @@ class AuthCubit extends Cubit<AuthState> {
   static const String cacheBoxName = 'auth_cache';
   static const String _userKey = 'user';
 
-  _AuthCacheBox get _cache => const _AuthCacheBox();
+  AuthCacheBox get _cache => const AuthCacheBox(cacheBoxName);
 
   /// The last-known user from the local cache, or null. Never throws.
   AuthUser? _readCachedUser() {
@@ -1806,48 +1757,4 @@ class AuthCubit extends Cubit<AuthState> {
 class _AuthGuardRefusal implements Exception {
   const _AuthGuardRefusal(this.message);
   final String message;
-}
-
-// Siklus152: box auth_cache yang terbuka tipe
-// asing/tertutup fail-closed (sesi unsolicited tetap
-// dipurge, pending provider tidak diharapkan), bukan
-// throw HiveError mentah dari Hive.box polos yang
-// mengabort keputusan purge/adopt. Hanya ejaan
-// dynamic/Object?/Object yang sah dibaca-ditulis; tipe
-// asing zero-write, box asing utuh.
-class _AuthCacheBox {
-  const _AuthCacheBox();
-
-  Box<dynamic>? get _raw {
-    if (!Hive.isBoxOpen(AuthCubit.cacheBoxName)) return null;
-    try {
-      return Hive.box<dynamic>(AuthCubit.cacheBoxName);
-    } on HiveError {
-      // Fall through to the Object spellings.
-    }
-    try {
-      return Hive.box<Object?>(AuthCubit.cacheBoxName);
-    } on HiveError {
-      // Fall through.
-    }
-    try {
-      return Hive.box<Object>(AuthCubit.cacheBoxName);
-    } on HiveError {
-      return null;
-    }
-  }
-
-  dynamic get(dynamic key) => _raw?.get(key);
-
-  Future<void> put(dynamic key, dynamic value) async {
-    if (value == null) {
-      await _raw?.delete(key);
-    } else {
-      await _raw?.put(key, value);
-    }
-  }
-
-  Future<void> delete(dynamic key) async {
-    await _raw?.delete(key);
-  }
 }
