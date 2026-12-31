@@ -103,6 +103,32 @@ jobs:
           PY
           fi
 
+      - name: Skip Firebase plist reference when absent
+        # GoogleService-Info.plist gitignored (ios/.gitignore) dan
+        # tidak ada di CI. Xcode 26 menolak build input yang hilang
+        # (run 52982815868: "Build input file cannot be found:
+        # .../GoogleService-Info.plist"), jadi referensinya dicabut
+        # dari salinan runner saja, pola yang sama dengan Discord
+        # SDK di atas. Plist palsu TIDAK dibuat: bundle bukti build
+        # tidak boleh membawa konfigurasi Firebase karangan, dan
+        # Firebase iOS runtime memang tidak terverifikasi workflow
+        # ini. Di mesin owner yang punya plist asli, step ini lewat.
+        run: |
+          if [ ! -f "ios/Runner/GoogleService-Info.plist" ]; then
+            echo "GoogleService-Info.plist absent; removing its references for CI build."
+            python3 - <<'PY'
+          p = "ios/Runner.xcodeproj/project.pbxproj"
+          with open(p, "r", encoding="utf-8") as f:
+              lines = f.readlines()
+          kept = [l for l in lines if "GoogleService-Info.plist" not in l]
+          removed = len(lines) - len(kept)
+          assert removed > 0, "expected GoogleService-Info.plist lines in project.pbxproj"
+          with open(p, "w", encoding="utf-8") as f:
+              f.writelines(kept)
+          print(f"Removed {removed} GoogleService-Info.plist lines from {p}.")
+          PY
+          fi
+
       - name: Build iOS (release, no codesign)
         # flutter build ios menjalankan pod install sendiri.
         timeout-minutes: 45

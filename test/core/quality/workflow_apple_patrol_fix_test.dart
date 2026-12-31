@@ -53,6 +53,17 @@ void main() {
       expect(apple, contains('timeout-minutes: 60'));
     });
 
+    test('plist Firebase absen dicabut referensinya, bukan dipalsukan', () {
+      // Run 52982815868 (31 Des 2026, macos-26-intel): sesudah
+      // simbol iOS 26 lolos, Xcode 26 gagal di "Build input file
+      // cannot be found: GoogleService-Info.plist" karena plist
+      // itu gitignored dan tidak ada di CI. Step CI mencabut
+      // referensinya dari salinan runner; membuat plist palsu
+      // dilarang supaya bundle tidak membawa konfigurasi karangan.
+      expect(apple, contains('Skip Firebase plist reference when absent'));
+      expect(apple, contains('ios/Runner/GoogleService-Info.plist'));
+    });
+
     test('tvOS tetap probe manual saja (skipped di schedule by-design)', () {
       expect(
         apple,
