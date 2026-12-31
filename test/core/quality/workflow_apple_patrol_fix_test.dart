@@ -36,8 +36,14 @@ void main() {
 
   group('apple-build.yml kapasitas runner macOS', () {
     test('kedua job memakai pool Intel, bukan arm64 yang kehabisan', () {
-      expect('runs-on: macos-15-intel'.allMatches(apple).length, 2);
-      expect(apple, isNot(contains('runs-on: macos-15\n')));
+      // macos-26-intel sejak run 52957964361 (31 Des 2026): image
+      // macos-15 (Xcode default 16.x, SDK iOS 18) tidak punya
+      // NWPath.isUltraConstrained (API iOS 26) yang dipakai
+      // connectivity_plus 7.3.1, Swift gagal compile. Image
+      // macos-26 membawa Xcode 26 + SDK iOS 26. Pool Intel dan
+      // jumlah job tidak berubah; pin lama macos-15-intel basi.
+      expect('runs-on: macos-26-intel'.allMatches(apple).length, 2);
+      expect(apple, isNot(contains('runs-on: macos-15')));
       expect(apple, isNot(contains('runs-on: macos-latest')));
     });
 

@@ -59,10 +59,15 @@ jobs:
   ios:
     name: iOS release build (no codesign)
     # Pool Intel terpisah dari arm64 yang kehabisan kapasitas
-    # (label resmi GitHub, 4 CPU/14 GB, tersedia sampai Agu 2027).
-    # Bukti compile+link sama; arsitektur host tidak mengubah
-    # target iphoneos arm64 yang dibangun.
-    runs-on: macos-15-intel
+    # (label resmi GitHub, 4 CPU/14 GB). Bukti compile+link sama;
+    # arsitektur host tidak mengubah target iphoneos arm64 yang
+    # dibangun.
+    # macos-26-intel (bukan macos-15-intel) sejak run 52957964361
+    # gagal: connectivity_plus 7.3.1 memakai NWPath.isUltraConstrained
+    # (API iOS 26, dijaga #available) yang tidak ada di SDK Xcode
+    # default image macos-15, jadi Swift gagal compile. Image
+    # macos-26 membawa Xcode 26 + SDK iOS 26 yang punya simbol itu.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -157,7 +162,7 @@ jobs:
   tvos-probe:
     name: tvOS probe (manual, toolchain flutter-tvos belum dipin)
     if: github.event_name == 'workflow_dispatch' && inputs.build_tvos
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
