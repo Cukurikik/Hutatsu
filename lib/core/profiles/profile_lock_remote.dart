@@ -10,26 +10,29 @@ class ProfileLockException implements Exception {
 
   String get message => switch (code) {
     'biometric_cancelled' =>
-      'Fingerprint was not enabled. Try again or cancel.',
-    'invalid_pin' => 'Choose a 4 or 6 digit PIN.',
-    'verification_failed' => 'Incorrect PIN or recovery code.',
-    'rate_limited' => 'Too many attempts. Please try again later.',
-    'sign_in_required' => 'Sign in to use a synced profile lock.',
+      'Sidik jari belum aktif. Coba lagi atau batalkan.',
+    'invalid_pin' => 'Pilih PIN 4 atau 6 digit.',
+    'verification_failed' => 'PIN atau kode pemulihan salah.',
+    'rate_limited' => 'Terlalu banyak percobaan. Coba lagi nanti.',
+    'sign_in_required' => 'Masuk dulu untuk memakai kunci profil.',
     'sync_unavailable' =>
-      'Synced profile locks are unavailable until a sync server '
-      'for this sign-in is configured.',
+      'Kunci profil tersinkron belum tersedia di aplikasi ini. '
+      'Kunci PIN lokal di perangkat ini tetap berlaku.',
     'online_required' =>
-      'Connect to the internet to check this profile’s lock.',
+      'Sambungkan ke internet untuk memeriksa kunci profil ini.',
     'offline_pin_unavailable' =>
-      'Connect once and unlock this profile with its PIN to enable offline access on this device.',
+      'Sambungkan ke internet sekali lalu buka profil ini dengan '
+      'PIN-nya untuk mengaktifkan akses offline di perangkat ini.',
     'device_limit' =>
-      'Too many fingerprint devices. Change the PIN to reset them.',
-    'profile_not_found' => 'This profile is no longer available.',
+      'Terlalu banyak perangkat sidik jari. Ganti PIN untuk '
+      'mengatur ulangnya.',
+    'profile_not_found' => 'Profil ini sudah tidak tersedia.',
     'profile_locked' =>
-      'Unlock every locked profile before accessing a full backup.',
+      'Buka semua profil terkunci sebelum mengakses cadangan penuh.',
     'backup_other_account' =>
-      'This device has profile data from another account. A full backup cannot verify that account’s locks.',
-    _ => 'Could not check the profile lock. Please try again.',
+      'Perangkat ini punya data profil dari akun lain. Cadangan '
+      'penuh tidak bisa memeriksa kunci akun itu.',
+    _ => 'Kunci profil belum bisa diperiksa. Coba lagi.',
   };
   @override
   String toString() => 'ProfileLockException($code)';

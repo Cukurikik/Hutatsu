@@ -32,6 +32,9 @@ class SyncedProfileLockStore extends ProfileLockStore {
   final _versions = <String, int>{};
   final _recoveryCodes = <String, String>{};
   final _offlineUnlocked = <String, int>{};
+  // Profiles unlocked by their legacy local PIN while no sync
+  // server is configured (sync_unavailable fallback in verify).
+  final _localUnlocked = <String>{};
   late final _offlinePins = OfflineProfilePin(_secure);
   String? _owner;
   int _lockRevision = 0;
@@ -73,6 +76,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
       _versions.clear();
       _recoveryCodes.clear();
       _offlineUnlocked.clear();
+      _localUnlocked.clear();
       super.clearSwitchApprovals();
       onGrantsChanged?.call(const {});
     }
@@ -177,21 +181,37 @@ class SyncedProfileLockStore extends ProfileLockStore {
     try {
       return await _status(id);
     } on ProfileLockException catch (error) {
-      if (error.code != 'online_required') rethrow;
-      return _cachedStatus(id, owner, statusKey);
+      if (error.code == 'online_required') {
+        return _cachedStatus(id, owner, statusKey);
+      }
+      if (error.code == 'sync_unavailable') {
+        // Shipped builds carry no VPS_SYNC_URL, so the synced-lock RPC
+        // can never answer. That must degrade to whatever lock state
+        // this device already knows (cached synced status, legacy
+        // local PIN) instead of trapping every signed-in user on the
+        // launch error screen. A cached locked status stays locked
+        // and still demands its PIN below.
+        return _cachedStatus(id, owner, statusKey, syncUnavailable: true);
+      }
+      rethrow;
     }
   }
 
   Future<Map<String, dynamic>> _cachedStatus(
     EntityId id,
     String owner,
-    String statusKey,
-  ) async {
+    String statusKey, {
+    bool syncUnavailable = false,
+  }) async {
     final saved = await _read(statusKey);
     if (_checkOwner() != owner) {
       throw const ProfileLockException('session_changed');
     }
     if (saved == null) {
+      // No synced lock was ever recorded on this device and no sync
+      // server is configured to ask: there is no lock to enforce
+      // here. (Offline with a configured server still fails closed.)
+      if (syncUnavailable) return {'locked': false};
       throw const ProfileLockException('offline_pin_unavailable');
     }
     if (saved['locked'] is! bool ||
@@ -320,7 +340,13 @@ class SyncedProfileLockStore extends ProfileLockStore {
           };
         }
       } on ProfileLockException catch (error) {
-        if (error.code != 'online_required') rethrow;
+        // sync_unavailable: no sync server in this build — fall
+        // through to legacy + cached lock badges instead of failing
+        // the whole picker.
+        if (error.code != 'online_required' &&
+            error.code != 'sync_unavailable') {
+          rethrow;
+        }
       }
     }
     if (_checkOwner() != owner) return {};
@@ -345,6 +371,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
   bool isUnlocked(ProfileId profileId) {
     final online = grantHeaders.containsKey(profileId);
     return online ||
+        _localUnlocked.contains(profileId) ||
         (_offlineUnlocked.containsKey(profileId) &&
             _offlineUnlocked[profileId] == _versions[profileId]);
   }
@@ -355,6 +382,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
     _lockRevision++;
     _grants.remove(profileId);
     _offlineUnlocked.remove(profileId);
+    _localUnlocked.remove(profileId);
     super.lockEntry(profileId);
     onGrantsChanged?.call(grantHeaders);
   }
@@ -388,6 +416,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
 
   @override
   Future<bool> verify(ProfileId profileId, String pin, {String? localPin}) async {
+    var legacyVerified = false;
     try {
       final owner = _checkOwner();
       final hasLegacy = await super.isLocked(profileId);
@@ -397,6 +426,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
       if (hasLegacy && !await super.verify(profileId, originalPin)) {
         return false;
       }
+      legacyVerified = hasLegacy;
       if (_checkOwner() != owner) {
         throw const ProfileLockException('session_changed');
       }
@@ -414,6 +444,17 @@ class SyncedProfileLockStore extends ProfileLockStore {
     } on ProfileLockException catch (error) {
       if (error.code == 'verification_failed') return false;
       if (error.code == 'online_required') {
+        return _verifyOffline(EntityId(profileId), pin);
+      }
+      if (error.code == 'sync_unavailable') {
+        // No sync server in this build: the local PIN is the lock.
+        // A legacy PIN already verified above is sufficient proof;
+        // otherwise fall back to the cached offline verifier, which
+        // still rejects a wrong PIN.
+        if (legacyVerified) {
+          _localUnlocked.add(profileId);
+          return true;
+        }
         return _verifyOffline(EntityId(profileId), pin);
       }
       rethrow;
@@ -436,17 +477,46 @@ class SyncedProfileLockStore extends ProfileLockStore {
         !await super.verify(profileId, currentPin ?? '')) {
       throw const ProfileLockException('verification_failed');
     }
-    final result = await _request(
-      'set',
-      profileId: profileId,
-      pin: currentPin,
-      newPin: pin,
-    );
-    await _accept(EntityId(profileId), result);
-    await _rememberPin(EntityId(profileId), pin);
-    await super.clear(profileId);
+    try {
+      final result = await _request(
+        'set',
+        profileId: profileId,
+        pin: currentPin,
+        newPin: pin,
+      );
+      await _accept(EntityId(profileId), result);
+      await _rememberPin(EntityId(profileId), pin);
+      await super.clear(profileId);
+      await _secure.delete(key: _key('device', profileId));
+      return true;
+    } on ProfileLockException catch (error) {
+      if (error.code != 'sync_unavailable') rethrow;
+      // No sync server in this build: keep the lock working as a
+      // device-local PIN. Replacing an existing lock still demands
+      // the current PIN first (legacy check above, cached synced
+      // lock verified here), never a silent takeover.
+      if (await isLocked(profileId) && !isUnlocked(profileId)) {
+        if (!await verify(profileId, currentPin ?? '')) {
+          throw const ProfileLockException('verification_failed');
+        }
+      }
+      await _forgetSyncedLock(profileId);
+      final ok = await super.setPin(profileId, pin);
+      if (ok) _localUnlocked.add(profileId);
+      return ok;
+    }
+  }
+
+  /// Drops cached synced-lock state so the legacy local PIN (if any)
+  /// is the only lock left on this device.
+  Future<void> _forgetSyncedLock(ProfileId profileId) async {
+    _grants.remove(profileId);
+    _versions.remove(profileId);
+    _recoveryCodes.remove(profileId);
+    _offlineUnlocked.remove(profileId);
+    await _secure.delete(key: _key('status', profileId));
     await _secure.delete(key: _key('device', profileId));
-    return true;
+    await _secure.delete(key: _key('offline_pin', profileId));
   }
 
   @override
@@ -454,7 +524,21 @@ class SyncedProfileLockStore extends ProfileLockStore {
     if (_checkOwner() == null) {
       throw const ProfileLockException('sign_in_required');
     }
-    await _request('remove', profileId: profileId, pin: pin);
+    try {
+      await _request('remove', profileId: profileId, pin: pin);
+    } on ProfileLockException catch (error) {
+      if (error.code != 'sync_unavailable') rethrow;
+      // Local-only lock removal: still demands the PIN when locked.
+      if (await isLocked(profileId) && !isUnlocked(profileId)) {
+        if (!await verify(profileId, pin ?? '')) {
+          throw const ProfileLockException('verification_failed');
+        }
+      }
+      await _forgetSyncedLock(profileId);
+      _localUnlocked.remove(profileId);
+      await super.clear(profileId);
+      return;
+    }
     _grants.remove(profileId);
     _versions.remove(profileId);
     _recoveryCodes.remove(profileId);
@@ -549,7 +633,7 @@ class SyncedProfileLockStore extends ProfileLockStore {
       throw const ProfileLockException('verification_failed');
     }
     if (!await super.authenticateBiometric(
-      'Confirm fingerprint access for this profile',
+      'Konfirmasi sidik jari untuk profil ini',
       profileId: profileId,
     )) {
       throw const ProfileLockException('biometric_cancelled');
@@ -618,7 +702,10 @@ class SyncedProfileLockStore extends ProfileLockStore {
         secret: device?['token'] as String?,
       );
     } on ProfileLockException catch (error) {
-      if (error.code != 'online_required') rethrow;
+      if (error.code != 'online_required' &&
+          error.code != 'sync_unavailable') {
+        rethrow;
+      }
       final pinKey = _key('offline_pin', profileId);
       final version = _versions[profileId];
       final available =

@@ -960,6 +960,86 @@ void main() {
       expect(hanging.calls, isZero);
     },
   );
+
+  // Regression 1 Jan 2027: shipped builds have no VPS_SYNC_URL, so the
+  // remote always answers sync_unavailable. That trapped every
+  // signed-in user on the launch error screen (only "Coba lagi").
+  group('sync server not configured (sync_unavailable)', () {
+    setUp(() => remote.failureCode = 'sync_unavailable');
+
+    test('no known lock: launch status is unlocked, not an error',
+        () async {
+      final locks = create();
+      expect(await locks.isLocked(ProfileId('private')), isFalse);
+      expect(
+        await locks.lockedProfileIds([EntityId('private')]),
+        isEmpty,
+      );
+    });
+
+    test('legacy local PIN still locks and still demands the PIN',
+        () async {
+      await ProfileLockStore(storage: storage)
+          .setPin(ProfileId('private'), '1234');
+      final locks = create();
+      expect(await locks.isLocked(ProfileId('private')), isTrue);
+      expect(
+        await locks.lockedProfileIds([EntityId('private')]),
+        {'private'},
+      );
+      expect(await locks.verify(ProfileId('private'), '0000'), isFalse);
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
+      expect(await locks.verify(ProfileId('private'), '1234'), isTrue);
+      expect(locks.isUnlocked(ProfileId('private')), isTrue);
+    });
+
+    test('cached synced lock stays locked without a PIN verifier',
+        () async {
+      storage.values['synced_profile_status_account-a_private'] =
+          jsonEncode({'locked': true, 'version': 1});
+      final locks = create();
+      expect(await locks.isLocked(ProfileId('private')), isTrue);
+      await expectLater(
+        locks.verify(ProfileId('private'), '1234'),
+        throwsA(
+          isA<ProfileLockException>().having(
+            (error) => error.code,
+            'code',
+            'offline_pin_unavailable',
+          ),
+        ),
+      );
+      expect(locks.isUnlocked(ProfileId('private')), isFalse);
+    });
+
+    test('setting a PIN falls back to a device-local lock', () async {
+      final locks = create();
+      expect(await locks.setPin(ProfileId('private'), '1234'), isTrue);
+      final restarted = create();
+      expect(await restarted.isLocked(ProfileId('private')), isTrue);
+      expect(await restarted.verify(ProfileId('private'), '0000'), isFalse);
+      expect(await restarted.verify(ProfileId('private'), '1234'), isTrue);
+      // Replacing the lock without the current PIN is refused.
+      final another = create();
+      await expectLater(
+        another.setPin(ProfileId('private'), '5678'),
+        throwsA(
+          isA<ProfileLockException>().having(
+            (error) => error.code,
+            'code',
+            'verification_failed',
+          ),
+        ),
+      );
+    });
+
+    test('sync_unavailable message is Indonesian', () {
+      expect(
+        const ProfileLockException('sync_unavailable').message,
+        contains('Kunci profil'),
+      );
+    });
+  });
 }
 
 class _HangingLockRemote implements ProfileLockRemote {
