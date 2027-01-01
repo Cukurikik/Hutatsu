@@ -127,8 +127,11 @@ void main() {
       row(deleted: '9999-12-31T00:00:00.000Z'),
     ]).reconcile();
     expect(subs.all(), hasLength(1));
+    // Sane = under the 2100 cap but after the local subscribe stamp
+    // (add() stamps now): a hardcoded near date turned into a time
+    // bomb once the calendar passed it (failed 1 Jan 2027).
     await make([
-      row(deleted: '2027-01-01T12:00:00.000Z'),
+      row(deleted: '2099-01-01T12:00:00.000Z'),
     ]).reconcile();
     expect(subs.all(), isEmpty);
   });
