@@ -22,6 +22,17 @@ String _ahead(int days) => DateTime.now()
     .split('T')
     .first;
 
+/// A date inside the CURRENT season, [offset] days after its first
+/// day, capped at today. Relative-to-now fixtures (_ago(3)) fall into
+/// the previous season during the first days of a quarter — on
+/// 1 Jan they made this test fail while production was right.
+String _thisSeason(int offset) {
+  final now = DateTime.now();
+  final start = DateTime(now.year, ((now.month - 1) ~/ 3) * 3 + 1);
+  final date = start.add(Duration(days: offset));
+  return (date.isAfter(now) ? now : date).toIso8601String().split('T').first;
+}
+
 Map<String, dynamic> _node(EntityNumericId id, String title, String? start) => {
   'node': {
     'id': id,
@@ -46,8 +57,8 @@ void main() {
               _node(EntityNumericId(21), 'One Piece', '1999-10-20'),
               _node(EntityNumericId(235), 'Conan', '1996-01-08'),
               // Actually began this season.
-              _node(EntityNumericId(1), 'Older This Season', _ago(60)),
-              _node(EntityNumericId(2), 'Newest This Season', _ago(3)),
+              _node(EntityNumericId(1), 'Older This Season', _thisSeason(0)),
+              _node(EntityNumericId(2), 'Newest This Season', _thisSeason(2)),
               // Announced, not out.
               _node(EntityNumericId(3), 'Not Out Yet', _ahead(20)),
               // No date at all.
