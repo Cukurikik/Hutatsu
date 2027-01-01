@@ -219,7 +219,7 @@ const Map<String, int> _expectedDateTimeNow = <String, int>{
   'test/core/ui/source_switcher_perf_test.dart': 2,
   'test/core/zmode/anilist_catalogue_test.dart': 1,
   'test/core/zmode/mal_airing_next_episode_test.dart': 1,
-  'test/core/zmode/mal_season_rows_test.dart': 2,
+  'test/core/zmode/mal_season_rows_test.dart': 1,
   'test/features/detail/detail_offline_cache_test.dart': 1,
   'test/features/detail/reading_detail_routing_test.dart': 1,
   'test/features/home/cubit/because_you_inputs_test.dart': 1,

@@ -11,12 +11,14 @@ import 'package:hutatsu/core/zmode/mal_catalogue.dart';
 import 'package:hutatsu/core/zmode/zmode_ids.dart';
 import 'package:hutatsu/core/types/id_url_types.dart';
 
-String _ago(int days) => DateTime.now()
+DateTime get _now => DateTime.now();
+
+String _ago(int days) => _now
     .subtract(Duration(days: days))
     .toIso8601String()
     .split('T')
     .first;
-String _ahead(int days) => DateTime.now()
+String _ahead(int days) => _now
     .add(Duration(days: days))
     .toIso8601String()
     .split('T')
@@ -27,7 +29,7 @@ String _ahead(int days) => DateTime.now()
 /// the previous season during the first days of a quarter — on
 /// 1 Jan they made this test fail while production was right.
 String _thisSeason(int offset) {
-  final now = DateTime.now();
+  final now = _now;
   final start = DateTime(now.year, ((now.month - 1) ~/ 3) * 3 + 1);
   final date = start.add(Duration(days: offset));
   return (date.isAfter(now) ? now : date).toIso8601String().split('T').first;
